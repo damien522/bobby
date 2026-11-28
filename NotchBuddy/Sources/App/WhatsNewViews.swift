@@ -2,7 +2,7 @@
 import AppKit
 import SwiftUI
 
-// MARK: - When: once, after Coucou updated itself
+// MARK: - When: once, after Bobby updated itself
 
 @MainActor
 final class WhatsNewCenter: ObservableObject {
@@ -10,7 +10,7 @@ final class WhatsNewCenter: ObservableObject {
 
     /// The version's entry, from Resources/whats-new.json; nil once seen (or none for this version).
     @Published private(set) var release: WhatsNew.Release?
-    /// 0: what the version brings. 1: your Coucou so far.
+    /// 0: what the version brings. 1: your Bobby so far.
     @Published var page = 0
     @Published private(set) var stats = WhatsNew.Stats()
 
@@ -18,7 +18,7 @@ final class WhatsNewCenter: ObservableObject {
     private static let lastSeenKey = "whatsNewLastVersion"
 
     /// First thing at launch, before anything else writes its settings: was this Mac on an older
-    /// Coucou? The version is recorded at once, so the card comes once per version.
+    /// Bobby? The version is recorded at once, so the card comes once per version.
     func noteLaunch() {
         let d = UserDefaults.standard
         let current = MacUpdater.currentVersion
@@ -32,10 +32,10 @@ final class WhatsNewCenter: ObservableObject {
         tryShow(after: 4, attempts: 12)
     }
 
-    /// Coucou 0.5.2 and earlier kept no version: settings only written once you used Coucou.
+    /// Bobby 0.5.2 and earlier kept no version: settings only written once you used Bobby.
     private static func usedBefore() -> Bool {
         let d = UserDefaults.standard
-        let keys = ["coucouHooksInstalled", "updateCheckConsent", "activeIntegrations", "recapLastShownWeek",
+        let keys = ["bobbyHooksInstalled", "updateCheckConsent", "activeIntegrations", "recapLastShownWeek",
                     "settingsSection", "soundEnabled", "openOnHover", "hotkeyEnabled"]
         if keys.contains(where: { d.object(forKey: $0) != nil }) { return true }
         let fm = FileManager.default
@@ -82,13 +82,6 @@ final class WhatsNewCenter: ObservableObject {
         NotificationCenter.default.post(name: .islandCollapse, object: nil)
     }
 
-    func openCoffee() {
-        NSWorkspace.shared.open(WhatsNew.coffeeURL)
-    }
-
-    func openBotan() {
-        NSWorkspace.shared.open(WhatsNew.botanURL)
-    }
 
     func openReleasePage() {
         NSWorkspace.shared.open(WhatsNew.releasePage(release?.version ?? MacUpdater.currentVersion))
@@ -158,7 +151,7 @@ struct WhatsNewCardView: View {
         }
     }
 
-    // Step 2: your Coucou so far, and the coffee
+    // Step 2: your Bobby so far, and the coffee
 
     @ViewBuilder private var soFar: some View {
         let chips = WhatsNew.chips(center.stats)
@@ -176,10 +169,8 @@ struct WhatsNewCardView: View {
             .foregroundColor(Color(hex: "#8E939C"))
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
-        BotanLink { center.openBotan() }
         Spacer(minLength: 0)
         HStack(spacing: 8) {
-            PrimaryButton(verbatim: "☕ " + String(localized: "whatsnew.coffee")) { center.openCoffee() }
             SecondaryButton("OK") { center.close() }
         }
     }
@@ -199,56 +190,6 @@ struct WhatsNewCardView: View {
                 }
             }
         }
-    }
-}
-
-/// "Botan: Mochi is leaving the notch. Join the founders ↗": one line, the founders list on louisraille.fr.
-private struct BotanLink: View {
-    let action: () -> Void
-    @State private var hovered = false
-
-    private static let orange = Color(hex: "#FF5A24")
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                BotanMark()
-                    .frame(width: 12, height: 12)
-                Text(String(localized: "whatsnew.botan"))
-                    .font(.system(size: 11))
-                    .foregroundColor(Color(hex: hovered ? "#D5D8DE" : "#B4B8C0"))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Text(String(localized: "whatsnew.botan.join") + " ↗")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(Self.orange.opacity(hovered ? 1 : 0.9))
-                    .underline(hovered)
-                    .lineLimit(1)
-                    .fixedSize()
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovered = $0 }
-    }
-}
-
-/// Botan's mark, as on louisraille.fr/botan: a ring, its dot off-centre, looking at the tilted pill.
-private struct BotanMark: View {
-    var body: some View {
-        Canvas { ctx, size in
-            let s = min(size.width, size.height) / 953.64
-            ctx.scaleBy(x: s, y: s)
-            ctx.translateBy(x: -664.68, y: -437.68)
-            let orange = GraphicsContext.Shading.color(Color(hex: "#FF5A24"))
-            ctx.stroke(Path(ellipseIn: CGRect(x: 745, y: 745, width: 510, height: 510)), with: orange, lineWidth: 90)
-            ctx.fill(Path(ellipseIn: CGRect(x: 1070.92 - 81, y: 944.59 - 81, width: 162, height: 162)), with: orange)
-            var pill = ctx
-            pill.translateBy(x: 1424.34, y: 668.47)
-            pill.rotate(by: .degrees(-34.95))
-            pill.fill(Path(roundedRect: CGRect(x: -172.5, y: -94.78, width: 345, height: 189.56), cornerRadius: 94.78), with: orange)
-        }
-        .accessibilityHidden(true)
     }
 }
 

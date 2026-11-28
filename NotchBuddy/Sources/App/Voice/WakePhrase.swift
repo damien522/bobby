@@ -21,11 +21,11 @@ enum WakePhrase {
     /// preserving the original casing and punctuation of the command portion.
     ///
     /// Accepted patterns (case-insensitive, after phonetic normalisation):
-    /// - "ok coucou" and variants: "okay coucou", "ok cuckoo", "ok kuku", "ok cou cou" …
-    /// - "hey coucou"
+    /// - "ok bobby" and variants: "okay bobby", "ok bobbie", "ok bob bee" …
+    /// - "hey bobby"
     ///
-    /// Word-boundary search means "euh ok coucou add" matches and returns "add".
-    /// Standalone "coucou" never matches (no preceding "ok"/"hey").
+    /// Word-boundary search means "euh ok bobby add" matches and returns "add".
+    /// Standalone "bobby" never matches (no preceding "ok"/"hey").
     static func split(_ raw: String) -> SplitResult {
         // Split original into whitespace-separated tokens (punctuation stays attached to words)
         let originalWords = raw.components(separatedBy: .whitespaces).filter { !$0.isEmpty }
@@ -37,10 +37,10 @@ enum WakePhrase {
         // Wake phrase patterns (normalised).
         // "ok cou cou" handled as a 3-token pattern in case the STT splits it.
         let patterns: [[String]] = [
-            ["ok",  "coucou"],
-            ["ok",  "cou", "cou"],
-            ["hey", "coucou"],
-            ["hey", "cou", "cou"],
+            ["ok",  "bobby"],
+            ["ok",  "bob", "bee"],
+            ["hey", "bobby"],
+            ["hey", "bob", "bee"],
         ]
 
         // Find LAST occurrence of any pattern
@@ -87,10 +87,9 @@ enum WakePhrase {
     private static func normWord(_ w: String) -> String {
         var t = normalise(w)
         t = t
-            .replacingOccurrences(of: "cuckoo", with: "coucou")
-            .replacingOccurrences(of: "kuku",   with: "coucou")
-            .replacingOccurrences(of: "kucou",  with: "coucou")
             .replacingOccurrences(of: "okay",   with: "ok")
+        // How speech recognition tends to spell "Bobby".
+        if ["bobbie", "bobbi", "bobi", "bobie", "boby", "bobbys"].contains(t) { t = "bobby" }
         return t
     }
 }

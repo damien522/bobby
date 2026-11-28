@@ -6,10 +6,10 @@ import AppKit
 struct BotCanvasView: View {
     @ObservedObject var state: AppState
     var particleOverhang: CGFloat = 0
-    /// When set, overrides island-based eye-tracking (used by desktop Mochi).
+    /// When set, overrides island-based eye-tracking (used by desktop Bobby).
     /// CGPoint in the same coord space as state.mousePosition (DesktopSpace, y-down).
     var lookOriginOverride: CGPoint? = nil
-    /// Not drawn while true (e.g. the notch copy while Mochi is on the desktop).
+    /// Not drawn while true (e.g. the notch copy while Bobby is on the desktop).
     var paused: Bool = false
 
     // One engine per view instance (main bot)
@@ -19,20 +19,20 @@ struct BotCanvasView: View {
         // 60 fps while the island is open, 30 folded in the notch (#1116: at the display rate a
         // ProMotion Mac redrew him 120 times a second, 35-60 % CPU and as much in WindowServer,
         // even folded). Each drawn frame runs the engine steps of the display frames it skipped,
-        // so Mochi moves at the same pace on every screen.
-        let fps = MochiFrameClock.fps(open: state.mode == .expanded)
-        TimelineView(.animation(minimumInterval: MochiFrameClock.interval(fps: fps),
+        // so Bobby moves at the same pace on every screen.
+        let fps = BobbyFrameClock.fps(open: state.mode == .expanded)
+        TimelineView(.animation(minimumInterval: BobbyFrameClock.interval(fps: fps),
                                 paused: state.mode == .hidden || paused)) { timeline in
             // The Canvas must capture the frame's date: a closure that doesn't change from
-            // one tick to the next is not redrawn, and Mochi froze.
+            // one tick to the next is not redrawn, and Bobby froze.
             let frame = timeline.date
             Canvas { context, size in
                 _ = frame
-                let look = lookXY(state: state)
-                engine.lookX = look.x
-                engine.lookY = look.y
+                // Bobby doesn't follow the mouse: he looks ahead and glances aside now and then (BotEngine).
+                engine.lookX = engine.glanceX
+                engine.lookY = 0
                 engine.particleOverhang = particleOverhang
-                // How the Mac feels (MochiMood.swift).
+                // How the Mac feels (BobbyMood.swift).
                 engine.moodTarget = MachineVitals.shared.mood
                 // Widen slot when file is hovering over the mailbox (morph > 0.5)
                 // Open mouth (hover=0.20R) when file dragged over box; close when not
@@ -55,7 +55,7 @@ struct BotCanvasView: View {
                         ? cgColorFromHex(state.focusTask!.color)
                         : nil
                 }
-                // A new Coucou waits and Mochi has nothing else to say: he turns blue, with an arrow.
+                // A new Bobby waits and Bobby has nothing else to say: he turns blue, with an arrow.
                 let updateHint = MacUpdater.shared.hintActive
                     && (state.effectiveState == .idle || state.effectiveState == .sleeping)
                     && state.pendingApproval == nil && state.pendingQuestion == nil
@@ -109,10 +109,10 @@ struct BotCanvasView: View {
                 else if engine.voiceSubState != .none { engine.voiceSubState = .none }
                 #endif
 
-                MochiFrameClock.advance(engine, fps: fps)
+                BobbyFrameClock.advance(engine, fps: fps)
                 var ctx = context
                 engine.applyDance(&ctx, size: size)
-                // Rigid-roll: when Mochi wears an outfit (presence > 0.05) and is rolling,
+                // Rigid-roll: when Bobby wears an outfit (presence > 0.05) and is rolling,
                 // rotate the entire body+accessories context around the body center so the
                 // whole character genuinely turns. Particles/badge (drawHandsAndExtras) are
                 // drawn outside the rotated context and do not spin.
@@ -204,38 +204,6 @@ struct BotCanvasView: View {
         }
     }
 
-    /// Where Mochi looks (the pointer), both axes at once: the island geometry and the
-    /// screen are looked up once per frame instead of twice each.
-    private func lookXY(state: AppState) -> (x: CGFloat, y: CGFloat) {
-        if let origin = lookOriginOverride {
-            return (tanh((state.mousePosition.x - origin.x) / 260),
-                    -tanh((state.mousePosition.y - origin.y) / 200))
-        }
-        let (islandW, islandH) = islandSize(mode: state.mode, view: state.view,
-                                             progress: state.uploadProgress,
-                                             nw: state.notchWidth, nh: state.notchHeight)
-        let desktopTop = IslandWindowController.desktopTop
-        // The pointer read now, not from the island poll (which slows down far from it).
-        let mouse = DesktopSpace.topDown(NSEvent.mouseLocation, desktopTop: desktopTop)
-        func botPoint(islandH: CGFloat) -> CGPoint {
-            let (botCx, botCy, _, _) = botPosition(mode: state.mode, view: state.view,
-                                                    islandW: islandW, islandH: islandH,
-                                                    uploadProgress: state.uploadProgress)
-            // Where the island really is: the notch, or its corner.
-            let island = IslandWindowController.islandScreenRect(size: CGSize(width: islandW, height: islandH))
-            return DesktopSpace.topDown(CGPoint(x: island.minX + botCx,
-                                                y: island.maxY - botCy),
-                                        desktopTop: desktopTop)
-        }
-        let botX = botPoint(islandH: islandH)
-        // The chat view grows with the conversation: vertical look uses its real height.
-        let actualH: CGFloat = (state.mode == .expanded && state.view == .prompt)
-            ? min(300, 240 + CGFloat(state.chatHistory.count) * 40)
-            : islandH
-        let botY = actualH == islandH ? botX : botPoint(islandH: actualH)
-        return (tanh((mouse.x - botX.x) / 260),
-                -tanh((mouse.y - botY.y) / 200))
-    }
 }
 
 /// Mini bot canvas (for agent pills/column)
@@ -261,13 +229,13 @@ struct MiniBotCanvasView: View {
     var body: some View {
         // 30 fps: the minis are small, and several draw at once (#1116). Paused in island
         // views that are not shown.
-        TimelineView(.animation(minimumInterval: MochiFrameClock.interval(fps: MochiFrameClock.miniFPS),
+        TimelineView(.animation(minimumInterval: BobbyFrameClock.interval(fps: BobbyFrameClock.miniFPS),
                                 paused: !viewActive)) { timeline in
             let frame = timeline.date   // see BotCanvasView: redraw on every tick
             Canvas { context, size in
                 _ = frame
                 engine.setDancing(isDancing)
-                MochiFrameClock.advance(engine, fps: MochiFrameClock.miniFPS)
+                BobbyFrameClock.advance(engine, fps: BobbyFrameClock.miniFPS)
                 var ctx = context
                 engine.applyDance(&ctx, size: size)
                 engine.draw(context: ctx, size: size)
@@ -277,7 +245,7 @@ struct MiniBotCanvasView: View {
             engine.setState(newState)
         }
         // The colour is set once, when the engine is made: a colour picked in
-        // Settings has to reach a mini Mochi that is already on screen.
+        // Settings has to reach a mini Bobby that is already on screen.
         .onChange(of: task.color) { _, newColor in
             engine.bodyColor = cgColorFromHex(newColor)
         }
@@ -298,20 +266,20 @@ struct MiniBotCanvasView: View {
 
 // MARK: - Frame clock
 
-/// Mochi's engine moves one `update(dt: 0.05)` per 60 Hz frame: his look, colour, springs and
+/// Bobby's engine moves one `update(dt: 0.05)` per 60 Hz frame: his look, colour, springs and
 /// particles are tuned to that. He is drawn at most 60 times a second (30 folded and for the
 /// minis), so a 120 Hz screen no longer doubles his speed and his CPU cost (#1116), and a frame
 /// drawn at 30 fps runs two steps. A fixed number of steps per drawn frame, not the measured
 /// time between renders: that jitter froze him (0 steps) or made him jump (2+) several times
 /// a second.
 @MainActor
-enum MochiFrameClock {
+enum BobbyFrameClock {
     /// The rate the engine is tuned to.
     static let engineFPS: Double = 60
-    /// The mini Mochis (pills, compact island, corner).
+    /// The mini Bobbys (pills, compact island, corner).
     static let miniFPS: Double = 30
 
-    /// The main Mochi: 60 while the island is open, 30 folded in the notch.
+    /// The main Bobby: 60 while the island is open, 30 folded in the notch.
     static func fps(open: Bool) -> Double { open ? 60 : 30 }
 
     /// minimumInterval for a target rate, 10 % short: display frames come every 16.6 ms

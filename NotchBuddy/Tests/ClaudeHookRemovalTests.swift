@@ -4,8 +4,8 @@
 // Run from repo root:
 //   swift NotchBuddy/Tests/ClaudeHookRemovalTests.swift
 //
-// Covers #854: install and uninstall must remove only Coucou's own nb-hook
-// entries, never whole groups that merely mention "coucou"/"NotchBuddy".
+// Covers #854: install and uninstall must remove only Bobby's own nb-hook
+// entries, never whole groups that merely mention "bobby"/"NotchBuddy".
 // Keep in sync with HookServer.swift (removeNbHookEntries + the per-event
 // cleanup in buildHooksData / uninstallClaudeHooks).
 
@@ -47,7 +47,7 @@ func removeNbHookEntries(from groups: [[String: Any]]) -> [[String: Any]] {
 }
 
 // ── Mirror of the per-event cleanup the Claude paths run ──────────────────────
-// buildHooksData removes Coucou's own previous entries, then appends a fresh one.
+// buildHooksData removes Bobby's own previous entries, then appends a fresh one.
 let nbCmd = "\"$HOME/Library/Application Support/NotchBuddy/nb-hook\""
 
 func installEvent(_ existing: [[String: Any]], timeout: Int) -> [[String: Any]] {
@@ -56,33 +56,33 @@ func installEvent(_ existing: [[String: Any]], timeout: Int) -> [[String: Any]] 
     return cleaned
 }
 
-// 1. Install keeps a user group whose command only mentions "coucou"
+// 1. Install keeps a user group whose command only mentions "bobby"
 let userLint = ["matcher": "Bash",
-                "hooks": [["type": "command", "command": "~/dev/coucou/scripts/lint.sh", "timeout": 5]]] as [String: Any]
-let coucouGroup = ["hooks": [["type": "command", "command": nbCmd, "timeout": 10]]] as [String: Any]
-check("1. install keeps the user's ~/dev/coucou lint group",
-      installEvent([userLint, coucouGroup], timeout: 10),
-      contains: ["~/dev/coucou/scripts/lint.sh", "Bash"])
+                "hooks": [["type": "command", "command": "~/dev/bobby/scripts/lint.sh", "timeout": 5]]] as [String: Any]
+let bobbyGroup = ["hooks": [["type": "command", "command": nbCmd, "timeout": 10]]] as [String: Any]
+check("1. install keeps the user's ~/dev/bobby lint group",
+      installEvent([userLint, bobbyGroup], timeout: 10),
+      contains: ["~/dev/bobby/scripts/lint.sh", "Bash"])
 
-// 2. Install replaces Coucou's own previous group without duplicating it
-let installedTwice = installEvent(installEvent([coucouGroup], timeout: 10), timeout: 10)
+// 2. Install replaces Bobby's own previous group without duplicating it
+let installedTwice = installEvent(installEvent([bobbyGroup], timeout: 10), timeout: 10)
 let nbPlainCount = installedTwice.flatMap { ($0["hooks"] as? [[String: Any]]) ?? [] }
     .filter { ($0["command"] as? String) == nbCmd }.count
 if nbPlainCount == 1 { passed += 1; print("PASS  2. reinstall leaves exactly one plain nb-hook entry") }
 else { failed += 1; print("FAIL  2. reinstall leaves exactly one plain nb-hook entry (found \(nbPlainCount))") }
 
-// 3. Uninstall keeps a user hook that merely mentions "coucou"
+// 3. Uninstall keeps a user hook that merely mentions "bobby"
 let mixed = [["matcher": "n",
-              "hooks": [["type": "command", "command": "echo coucou", "timeout": 5],
+              "hooks": [["type": "command", "command": "echo bobby", "timeout": 5],
                         ["type": "command", "command": nbCmd, "timeout": 10]]] as [String: Any]]
-check("3. uninstall keeps \"echo coucou\", drops only the nb-hook entry",
+check("3. uninstall keeps \"echo bobby\", drops only the nb-hook entry",
       removeNbHookEntries(from: mixed),
-      contains: ["echo coucou"],
+      contains: ["echo bobby"],
       notContains: ["nb-hook"])
 
-// 4. Uninstall drops a group that held only Coucou's hook
-check("4. uninstall drops coucou-only groups entirely",
-      removeNbHookEntries(from: [coucouGroup]),
+// 4. Uninstall drops a group that held only Bobby's hook
+check("4. uninstall drops bobby-only groups entirely",
+      removeNbHookEntries(from: [bobbyGroup]),
       expectEmpty: true)
 
 // 5. Uninstall keeps a user hook whose path mentions NotchBuddy but not nb-hook

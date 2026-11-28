@@ -229,7 +229,7 @@ final class RecapStore {
                 since: (turns.map(\.start) + data.decisions.map(\.date)).min())
     }
 
-    /// Today so far, for Mochi's room: minutes with an agent at work (parallel sessions counted
+    /// Today so far, for Bobby's room: minutes with an agent at work (parallel sessions counted
     /// once), permissions allowed and denied.
     func today(now: Date = Date()) -> (minutes: Int, allowed: Int, denied: Int) {
         let cal = Calendar.current

@@ -156,7 +156,7 @@ private struct RecapSharePanelView: View {
                 Button("Save…") {
                     guard let img = nsImage else { return }
                     let panel = NSSavePanel()
-                    panel.nameFieldStringValue = "coucou-weekly-recap.png"
+                    panel.nameFieldStringValue = "bobby-weekly-recap.png"
                     panel.allowedContentTypes = [.png]
                     panel.begin { result in
                         guard result == .OK, let url = panel.url else { return }
@@ -196,18 +196,13 @@ private struct RecapSharePanelView: View {
 // MARK: - Share image (1080×1920)
 
 struct RecapShareImageView: View {
-    /// Where people can find Coucou, printed under the shared image.
-    #if APPSTORE
-    static let footer = "Coucou · louis-cfm.github.io/coucou"
-    #else
-    static let footer = "Coucou · github.com/Louis-CFM/coucou"
-    #endif
+    static let footer = "Bobby"
 
     let summary: WeeklySummary
     let hideProjects: Bool
 
-    // Static BotEngine for the Mochi snapshot — idle state, no animation needed.
-    @StateObject private var mochiEngine = BotEngine()
+    // Static BotEngine for the Bobby snapshot — idle state, no animation needed.
+    @StateObject private var bobbyEngine = BotEngine()
 
     var body: some View {
         ZStack {
@@ -224,14 +219,14 @@ struct RecapShareImageView: View {
             VStack(spacing: 0) {
                 Spacer()
 
-                // Mochi character
+                // Bobby character
                 Canvas { context, size in
-                    mochiEngine.draw(context: context, size: size)
+                    bobbyEngine.draw(context: context, size: size)
                 }
                 .frame(width: 200, height: 200)
                 .padding(.bottom, 20)
 
-                Text("Coucou")
+                Text("Bobby")
                     .font(.system(size: 52, weight: .black, design: .rounded))
                     .foregroundColor(Color(hex: "#F1F2F4"))
                 Text(String(localized: "recap.title"))

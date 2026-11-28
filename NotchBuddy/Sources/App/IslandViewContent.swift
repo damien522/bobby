@@ -181,10 +181,10 @@ struct OverviewView: View {
             // ↗ jump button — last in ZStack so it renders on top; hidden while any detail is open
             #if !APPSTORE
             let hideJumpButton = showingN8nDetail || state.showingPlanDetail || activeDiffId != nil
-                || agent?.id == CoucoudoroController.pillId
+                || agent?.id == BobbydoroController.pillId
             #else
             let hideJumpButton = showingN8nDetail || activeDiffId != nil
-                || agent?.id == CoucoudoroController.pillId
+                || agent?.id == BobbydoroController.pillId
             #endif
             if !hideJumpButton {
                 Button(action: { openAgentTarget(agent) }) {
@@ -203,8 +203,8 @@ struct OverviewView: View {
         }
     }
 
-    /// Open in a corner: the card beside Mochi and his circle (CornerArcView, drawn over the
-    /// island), full height. The cards keep room on their left for Mochi at the notch; here it
+    /// Open in a corner: the card beside Bobby and his circle (CornerArcView, drawn over the
+    /// island), full height. The cards keep room on their left for Bobby at the notch; here it
     /// is cut off, so they start at the card's edge.
     private var cornerBody: some View {
         let placement = state.islandPlacement
@@ -299,7 +299,7 @@ struct OverviewView: View {
                 NSWorkspace.shared.openApplication(at: url, configuration: .init(), completionHandler: nil)
             }
             #endif
-        case "integration_coucoudoro":
+        case "integration_bobbydoro":
             break
         case "integration_crypto":
             let exchange = CryptoSettings.exchange
@@ -1835,7 +1835,7 @@ struct ChatBubble: View {
                         if isStreaming {
                             TimelineView(.periodic(from: .now, by: 0.5)) { tl in
                                 let show = Int(tl.date.timeIntervalSinceReferenceDate / 0.5).isMultiple(of: 2)
-                                // A plan being written (```coucou-mail) is not shown as raw JSON.
+                                // A plan being written (```bobby-mail) is not shown as raw JSON.
                                 Text(MailPlanParser.extract(message.content).prose + (show ? "▌" : " "))
                                     .font(.system(size: 12.5))
                                     .foregroundColor(Color(hex: "#B0B5BE"))
@@ -2080,7 +2080,7 @@ struct IntegrationCardView: View {
             #endif
         case "integration_crypto":
             return true  // public market data: no key, nothing to set up
-        case "integration_coucoudoro":
+        case "integration_bobbydoro":
             return true  // a local countdown: nothing to connect
         case "integration_portfolio":
             return PortfolioSettings.hasAnyAccount
@@ -2339,8 +2339,8 @@ struct IntegrationCardView: View {
             // Its own card in every state (loading, no coins, prices).
             CryptoCardView()
                 .transition(.opacity)
-        } else if task.id == CoucoudoroController.pillId {
-            CoucoudoroCardView()
+        } else if task.id == BobbydoroController.pillId {
+            BobbydoroCardView()
                 .transition(.opacity)
         } else if task.id == "integration_portfolio" {
             PortfolioCardView()
@@ -4245,7 +4245,7 @@ struct TickerShimmerText: View {
 
     var body: some View {
         // A 2.2 s sweep at 30 fps (#1116). Paused when hidden.
-        TimelineView(.animation(minimumInterval: MochiFrameClock.interval(fps: 30),
+        TimelineView(.animation(minimumInterval: BobbyFrameClock.interval(fps: 30),
                                 paused: paused || !viewActive)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
             let p = CGFloat(t.truncatingRemainder(dividingBy: 2.2) / 2.2)
@@ -4302,8 +4302,8 @@ struct AgentPillsView: View {
     @ViewBuilder
     private func pill(_ task: AgentTask) -> some View {
         #if !APPSTORE
-        if task.id == CoucoudoroController.pillId {
-            CoucoudoroPill(task: task, state: state, swapping: $swapping) {
+        if task.id == BobbydoroController.pillId {
+            BobbydoroPill(task: task, state: state, swapping: $swapping) {
                 swapping = true
                 state.setFocus(task.id)
                 SoundEngine.shared.play("blip")
@@ -4332,8 +4332,8 @@ struct AgentPillsView: View {
             }
         }
         #else
-        if task.id == CoucoudoroController.pillId {
-            CoucoudoroPill(task: task, state: state, swapping: $swapping) {
+        if task.id == BobbydoroController.pillId {
+            BobbydoroPill(task: task, state: state, swapping: $swapping) {
                 swapping = true
                 state.setFocus(task.id)
                 SoundEngine.shared.play("blip")
@@ -4476,7 +4476,7 @@ struct MusicPill: View {
                 .stroke(Color(hex: task.color).opacity(isHovered ? 0.55 : 0.14), lineWidth: 1)
                 .allowsHitTesting(false)
 
-            // Mini Mochi at leading edge
+            // Mini Bobby at leading edge
             HStack(spacing: 0) {
                 MiniBotCanvasView(task: task, isDancing: isPlaying)
                     .frame(width: 22 / 0.6, height: 22 / 0.6)
@@ -4580,7 +4580,7 @@ struct MusicCardView: View {
                 .padding(.leading, 108)
                 .padding(.trailing, 36)
 
-                Text("Allow Coucou to control Music")
+                Text("Allow Bobby to control Music")
                     .font(.system(size: 11))
                     .foregroundColor(Color(hex: "#8E939C"))
                     .padding(.leading, 108)
@@ -4727,7 +4727,7 @@ struct WardrobeView: View {
             return h.displayName
         }
         // Fall back to current selection
-        let sel = state.mochiOutfitSelection
+        let sel = state.bobbyOutfitSelection
         if sel == .auto {
             let seasonal = Outfit.seasonal(for: Date(), calendar: .current)
             let name = seasonal == .none ? "None" : seasonal.displayName
@@ -4760,12 +4760,12 @@ struct WardrobeView: View {
                     ForEach(withAuto, id: \.rawValue) { outfit in
                         OutfitPillView(
                             outfit: outfit,
-                            isSelected: state.mochiOutfitSelection == outfit,
+                            isSelected: state.bobbyOutfitSelection == outfit,
                             isHovered: hoveredOutfit == outfit,
                             onHover: { h in
                                 hoveredOutfit = h ? outfit : nil
                                 if h {
-                                    // Preview on main Mochi
+                                    // Preview on main Bobby
                                     let preview: Outfit = outfit == .auto
                                         ? Outfit.seasonal(for: Date(), calendar: .current)
                                         : outfit
@@ -4775,8 +4775,8 @@ struct WardrobeView: View {
                                 }
                             },
                             onTap: {
-                                guard state.mochiOutfitSelection != outfit else { return }
-                                state.mochiOutfitSelection = outfit
+                                guard state.bobbyOutfitSelection != outfit else { return }
+                                state.bobbyOutfitSelection = outfit
                                 SoundEngine.shared.play("pop")
                                 NotificationCenter.default.post(name: .triggerEmote, object: BotEmote.proud)
                             },
@@ -4849,8 +4849,8 @@ private func drawOutfitIcon(context: GraphicsContext, size: CGSize, outfit: Outf
     case .auto:
         let iconR: CGFloat = 10.0
         let rx = iconR * 1.14, ry = iconR * 0.88
-        let mH = MochiH(R: iconR, yaw: 0, pitch: 0)
-        let bodyPath = mochiOutfitPath(rx, ry)
+        let mH = BobbyH(R: iconR, yaw: 0, pitch: 0)
+        let bodyPath = bobbyOutfitPath(rx, ry)
         let iconCY = cy + iconR * 0.62
 
         // Draw the seasonal outfit behind body
@@ -4863,8 +4863,7 @@ private func drawOutfitIcon(context: GraphicsContext, size: CGSize, outfit: Outf
         var ctx = context
         ctx.translateBy(x: cx, y: iconCY)
         ctx.fill(bodyPath, with: .linearGradient(
-            Gradient(colors: [Color(red: 0.929, green: 0.929, blue: 0.937),
-                              Color(red: 0.769, green: 0.773, blue: 0.792)]),
+            Gradient(colors: [Color(cgColor: BobbyConst.baseTop), Color(cgColor: BobbyConst.baseTop)]),
             startPoint: CGPoint(x: rx*0.7, y: -ry*0.85),
             endPoint:   CGPoint(x: -rx*0.8, y: ry*0.9)
         ))
@@ -4916,11 +4915,11 @@ private func drawOutfitIcon(context: GraphicsContext, size: CGSize, outfit: Outf
         ctx.stroke(slash, with: .color(Color(hex: "#454850")), style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
 
     default:
-        // Small Mochi wearing the outfit
+        // Small Bobby wearing the outfit
         let iconR: CGFloat = 10.0
         let rx = iconR * 1.14, ry = iconR * 0.88
-        let mH = MochiH(R: iconR, yaw: 0, pitch: 0)
-        let bodyPath = mochiOutfitPath(rx, ry)
+        let mH = BobbyH(R: iconR, yaw: 0, pitch: 0)
+        let bodyPath = bobbyOutfitPath(rx, ry)
         let iconCY = cy + iconR * 0.62
 
         // Draw outfit behind
@@ -4932,8 +4931,8 @@ private func drawOutfitIcon(context: GraphicsContext, size: CGSize, outfit: Outf
         var ctx = context
         ctx.translateBy(x: cx, y: iconCY)
         let pumpkin = outfit == .pumpkin
-        let top = pumpkin ? Color(hex: "#FFA94D") : Color(red: 0.929, green: 0.929, blue: 0.937)
-        let bot = pumpkin ? Color(hex: "#E8590C") : Color(red: 0.769, green: 0.773, blue: 0.792)
+        let top = pumpkin ? Color(hex: "#FFA94D") : Color(cgColor: BobbyConst.baseTop)
+        let bot = pumpkin ? Color(hex: "#E8590C") : Color(cgColor: BobbyConst.baseTop)
         ctx.fill(bodyPath, with: .linearGradient(
             Gradient(colors: [top, bot]),
             startPoint: CGPoint(x: rx * 0.7, y: -ry * 0.85),

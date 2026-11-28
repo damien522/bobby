@@ -2,19 +2,19 @@
 import AppKit
 import SwiftUI
 
-/// Coucou window → Mochi's room: Mochi and your agents in a little room where every object is
-/// live data. Mochi naps on the bed when nothing runs, works at the desk while an agent does,
+/// Bobby window → Bobby's room: Bobby and your agents in a little room where every object is
+/// live data. Bobby naps on the bed when nothing runs, works at the desk while an agent does,
 /// and waits at the door when one asks something; the window is your CI and deploys, the frames
 /// are your connected tools, the clock is the time coded today and the plant is your streak.
-/// It only reads what Coucou already has. Off by default; off, it draws nothing.
+/// It only reads what Bobby already has. Off by default; off, it draws nothing.
 struct HubRoomPage: View {
     @ObservedObject var router: HubRouter
     @ObservedObject private var state = AppState.shared
-    @AppStorage(MochiRoom.enabledKey) private var enabled = false
-    @AppStorage(MochiRoom.doorKey) private var useDoor = true
-    @AppStorage(MochiRoom.weatherKey) private var showWeather = true
-    @AppStorage(MochiRoom.dayNightKey) private var dayNight = true
-    @AppStorage(MochiRoom.hiddenToolsKey) private var hiddenRaw = ""
+    @AppStorage(BobbyRoom.enabledKey) private var enabled = false
+    @AppStorage(BobbyRoom.doorKey) private var useDoor = true
+    @AppStorage(BobbyRoom.weatherKey) private var showWeather = true
+    @AppStorage(BobbyRoom.dayNightKey) private var dayNight = true
+    @AppStorage(BobbyRoom.hiddenToolsKey) private var hiddenRaw = ""
     @State private var connected: Set<String> = []
     @State private var today = RoomToday()
     @State private var now = Date()
@@ -51,11 +51,11 @@ struct HubRoomPage: View {
     @ViewBuilder private var room: some View {
         let waiting = state.pendingApproval != nil || state.pendingQuestion != nil
         let busy = state.tasks.contains { Self.busyStates.contains($0.state) }
-        let spot = MochiRoom.spot(waiting: waiting, busy: busy, useDoor: useDoor)
+        let spot = BobbyRoom.spot(waiting: waiting, busy: busy, useDoor: useDoor)
         RoomScene(spot: spot,
-                  mochiState: mochiState(spot: spot),
+                  bobbyState: bobbyState(spot: spot),
                   weather: showWeather ? weather : .clear,
-                  night: dayNight && MochiRoom.isNight(hour: Calendar.current.component(.hour, from: now)),
+                  night: dayNight && BobbyRoom.isNight(hour: Calendar.current.component(.hour, from: now)),
                   frames: frames,
                   coded: today.minutes,
                   streak: today.streak,
@@ -79,8 +79,8 @@ struct HubRoomPage: View {
 
     private static let busyStates: Set<BotState> = [.working, .thinking, .searching]
 
-    /// The face Mochi makes where he stands.
-    private func mochiState(spot: MochiRoom.Spot) -> BotState {
+    /// The face Bobby makes where he stands.
+    private func bobbyState(spot: BobbyRoom.Spot) -> BotState {
         switch spot {
         case .door: return state.pendingApproval != nil ? .approval : .question
         case .bed:  return .sleeping
@@ -90,8 +90,8 @@ struct HubRoomPage: View {
         }
     }
 
-    private var weather: MochiRoom.Weather {
-        MochiRoom.weather(ci: state.githubPulse?.mainCI.map(\.ci) ?? [], deploys: deploys.map(\.state))
+    private var weather: BobbyRoom.Weather {
+        BobbyRoom.weather(ci: state.githubPulse?.mainCI.map(\.ci) ?? [], deploys: deploys.map(\.state))
     }
 
     /// The Vercel deploys that ran (not cancelled), newest first.
@@ -109,7 +109,7 @@ struct HubRoomPage: View {
 
     /// One slot per tool, in order: an empty frame for a tool not connected or hidden.
     private var frames: [RoomFrame?] {
-        let hidden = MochiRoom.hiddenTools(hiddenRaw)
+        let hidden = BobbyRoom.hiddenTools(hiddenRaw)
         return RoomTool.all.map { tool in
             connected.contains(tool.id) && !hidden.contains(tool.id) ? wallFrame(for: tool) : nil
         }
@@ -118,11 +118,11 @@ struct HubRoomPage: View {
     private func wallFrame(for tool: RoomTool) -> RoomFrame {
         switch tool.id {
         case "stripe":
-            let cents = MochiRoom.paidToday(state.stripePayments.map { ($0.amount, $0.createdAt, $0.isSuccess) }, today: now)
+            let cents = BobbyRoom.paidToday(state.stripePayments.map { ($0.amount, $0.createdAt, $0.isSuccess) }, today: now)
             let money = (Double(cents) / 100).formatted(.currency(code: state.stripeCurrency.uppercased()).precision(.fractionLength(0)))
             return RoomFrame(tool: tool, value: money, label: String(localized: "room.frame.today"), dot: nil)
         case "github":
-            let stars = state.githubStats.map { "★ " + MochiRoom.shortCount($0.totalStars) } ?? "–"
+            let stars = state.githubStats.map { "★ " + BobbyRoom.shortCount($0.totalStars) } ?? "–"
             return RoomFrame(tool: tool, value: stars, label: String(localized: "room.frame.stars"), dot: nil)
         case "vercel":
             // A cancelled deploy says nothing about production: the last one that ran.
@@ -212,11 +212,11 @@ struct HubRoomPage: View {
             Spacer(minLength: 8)
             if isConnected {
                 Toggle(tool.name, isOn: Binding(
-                    get: { !MochiRoom.hiddenTools(hiddenRaw).contains(tool.id) },
+                    get: { !BobbyRoom.hiddenTools(hiddenRaw).contains(tool.id) },
                     set: { show in
-                        var hidden = MochiRoom.hiddenTools(hiddenRaw)
+                        var hidden = BobbyRoom.hiddenTools(hiddenRaw)
                         if show { hidden.remove(tool.id) } else { hidden.insert(tool.id) }
-                        hiddenRaw = MochiRoom.hiddenToolsRaw(hidden)
+                        hiddenRaw = BobbyRoom.hiddenToolsRaw(hidden)
                     }))
                     .toggleStyle(.switch)
                     .controlSize(.small)
@@ -240,12 +240,12 @@ struct HubRoomPage: View {
         guard enabled else { return }
         let recap = RecapStore.shared.today(now: now)
         today = RoomToday(minutes: recap.minutes, allowed: recap.allowed, denied: recap.denied,
-                          streak: MochiRoom.streak(days: RecapStore.shared.sessionDays(), today: now))
+                          streak: BobbyRoom.streak(days: RecapStore.shared.sessionDays(), today: now))
     }
 
     /// "2 h 14" or "38 min".
     static func duration(_ minutes: Int) -> String {
-        let d = MochiRoom.duration(minutes: minutes)
+        let d = BobbyRoom.duration(minutes: minutes)
         if d.hours == 0 { return String(format: String(localized: "hub.minutes %lld"), Int64(d.minutes)) }
         return String(format: String(localized: "hub.hours %lld %lld"), Int64(d.hours), Int64(d.minutes))
     }
@@ -295,15 +295,15 @@ struct RoomFrame: Identifiable {
 
 // MARK: - The scene
 
-/// The room: a painted picture (Assets → MochiRoom) and, over it, everything that moves or
-/// shows data, drawn in one canvas at 30 fps while the Coucou window shows and still otherwise:
+/// The room: a painted picture (Assets → BobbyRoom) and, over it, everything that moves or
+/// shows data, drawn in one canvas at 30 fps while the Bobby window shows and still otherwise:
 /// the weather in the window, the code on the screen, the clock, the plant on the shelf, the
-/// light at the door, and Mochi. The frames on the wall are buttons.
+/// light at the door, and Bobby. The frames on the wall are buttons.
 /// Every place is in the picture's pixels (`RoomArt`), scaled to the width of the page.
 private struct RoomScene: View {
-    let spot: MochiRoom.Spot
-    let mochiState: BotState
-    let weather: MochiRoom.Weather
+    let spot: BobbyRoom.Spot
+    let bobbyState: BotState
+    let weather: BobbyRoom.Weather
     let night: Bool
     /// One per slot on the wall, in `RoomTool.all` order: nil leaves the frame empty.
     let frames: [RoomFrame?]
@@ -318,12 +318,12 @@ private struct RoomScene: View {
         GeometryReader { geo in
             let s = geo.size.width / RoomArt.size.width
             ZStack(alignment: .topLeading) {
-                Image("MochiRoom")
+                Image("BobbyRoom")
                     .resizable()
                     .interpolation(.high)
                     .frame(width: geo.size.width, height: geo.size.height)
 
-                TimelineView(.animation(minimumInterval: MochiFrameClock.interval(fps: MochiFrameClock.miniFPS),
+                TimelineView(.animation(minimumInterval: BobbyFrameClock.interval(fps: BobbyFrameClock.miniFPS),
                                         paused: !visible)) { timeline in
                     let date = timeline.date
                     Canvas { context, _ in
@@ -332,10 +332,10 @@ private struct RoomScene: View {
                         RoomPainter.window(&context, t: t, weather: weather, night: night)
                         RoomPainter.screen(&context, t: t, busy: spot == .desk)
                         RoomPainter.clock(&context, date: date)
-                        RoomPainter.plant(&context, t: t, stage: MochiRoom.plant(streak: streak))
+                        RoomPainter.plant(&context, t: t, stage: BobbyRoom.plant(streak: streak))
                         RoomPainter.door(&context, t: t, lit: doorLit)
                         RoomPainter.light(&context, night: night)
-                        cast.step(spot: spot, state: mochiState)
+                        cast.step(spot: spot, state: bobbyState)
                         cast.draw(&context)
                     }
                 }
@@ -370,7 +370,7 @@ private struct RoomScene: View {
 /// Where things are in the picture, in its pixels (1344 × 752).
 enum RoomArt {
     static let size = CGSize(width: 1344, height: 752)
-    /// The glass of the window (its exact shape is the MochiRoomWindow mask).
+    /// The glass of the window (its exact shape is the BobbyRoomWindow mask).
     static let window = CGRect(x: 24, y: 80, width: 140, height: 345)
     /// The screen of the computer on the desk.
     static let screen = CGRect(x: 968, y: 269, width: 145, height: 88)
@@ -381,8 +381,8 @@ enum RoomArt {
     /// The inside of the five frames on the wall.
     static let frames: [CGRect] = [433, 520, 607, 694, 780].map { CGRect(x: $0, y: 232, width: 59, height: 79) }
 
-    /// Mochi's feet at each spot.
-    static func mochi(_ spot: MochiRoom.Spot) -> CGPoint {
+    /// Bobby's feet at each spot.
+    static func bobby(_ spot: BobbyRoom.Spot) -> CGPoint {
         switch spot {
         case .bed:  return CGPoint(x: 250, y: 452)
         case .desk: return CGPoint(x: 962, y: 486)
@@ -394,8 +394,8 @@ enum RoomArt {
 /// What moves in the room, drawn in the picture's pixels.
 @MainActor
 private enum RoomPainter {
-    static func window(_ context: inout GraphicsContext, t: Double, weather: MochiRoom.Weather, night: Bool) {
-        let mask = context.resolve(Image("MochiRoomWindow"))
+    static func window(_ context: inout GraphicsContext, t: Double, weather: BobbyRoom.Weather, night: Bool) {
+        let mask = context.resolve(Image("BobbyRoomWindow"))
         context.drawLayer { ctx in
             ctx.clipToLayer { layer in layer.draw(mask, in: CGRect(origin: .zero, size: RoomArt.size)) }
             let w = RoomArt.window
@@ -521,7 +521,7 @@ private enum RoomPainter {
     }
 
     /// The streak plant, swaying a little in its pot.
-    static func plant(_ context: inout GraphicsContext, t: Double, stage: MochiRoom.Plant) {
+    static func plant(_ context: inout GraphicsContext, t: Double, stage: BobbyRoom.Plant) {
         var ctx = context
         ctx.translateBy(x: RoomArt.pot.x, y: RoomArt.pot.y)
         ctx.rotate(by: .radians(sin(t * 1.1) * 0.05))
@@ -601,28 +601,28 @@ private enum RoomPainter {
     }
 }
 
-/// Mochi, moved frame by frame, in the picture's pixels.
+/// Bobby, moved frame by frame, in the picture's pixels.
 @MainActor
 final class RoomCast: ObservableObject {
-    static let mochiSize: CGFloat = 118
+    static let bobbySize: CGFloat = 118
 
-    let mochi: BotEngine
+    let bobby: BotEngine
     private var position: CGPoint?
     private var hop: CGFloat = 0
     private var last = CACurrentMediaTime()
 
     init() {
-        mochi = BotEngine()
-        mochi.setState(.sleeping, force: true)
+        bobby = BotEngine()
+        bobby.setState(.sleeping, force: true)
     }
 
-    func step(spot: MochiRoom.Spot, state: BotState) {
+    func step(spot: BobbyRoom.Spot, state: BotState) {
         let now = CACurrentMediaTime()
         let dt = CGFloat(min(0.1, max(0, now - last)))
         last = now
 
-        // Mochi hops to his spot, then takes its face.
-        let target = RoomArt.mochi(spot)
+        // Bobby hops to his spot, then takes its face.
+        let target = RoomArt.bobby(spot)
         var here = position ?? target
         let dx = target.x - here.x, dy = target.y - here.y
         let distance = hypot(dx, dy)
@@ -631,24 +631,24 @@ final class RoomCast: ObservableObject {
             here.x += dx / distance * move
             here.y += dy / distance * move
             hop += dt * 12
-            if mochi.state != .idle { mochi.setState(.idle) }
+            if bobby.state != .idle { bobby.setState(.idle) }
         } else {
             here = target
             hop = 0
-            if mochi.state != state { mochi.setState(state) }
+            if bobby.state != state { bobby.setState(state) }
         }
         position = here
-        MochiFrameClock.advance(mochi, fps: MochiFrameClock.miniFPS)
+        BobbyFrameClock.advance(bobby, fps: BobbyFrameClock.miniFPS)
     }
 
     func draw(_ context: inout GraphicsContext) {
         if let position {
-            let lift = abs(sin(hop)) * Self.mochiSize * 0.08
-            Self.drawMochi(mochi, at: position, size: Self.mochiSize, lift: lift, in: &context)
+            let lift = abs(sin(hop)) * Self.bobbySize * 0.08
+            Self.drawBobby(bobby, at: position, size: Self.bobbySize, lift: lift, in: &context)
         }
     }
 
-    private static func drawMochi(_ engine: BotEngine, at feet: CGPoint, size w: CGFloat, lift: CGFloat,
+    private static func drawBobby(_ engine: BotEngine, at feet: CGPoint, size w: CGFloat, lift: CGFloat,
                                   in context: inout GraphicsContext) {
         let shadow = CGRect(x: feet.x - w * 0.26, y: feet.y - w * 0.05, width: w * 0.52, height: w * 0.09)
         context.fill(Path(ellipseIn: shadow), with: .color(.black.opacity(0.3)))
