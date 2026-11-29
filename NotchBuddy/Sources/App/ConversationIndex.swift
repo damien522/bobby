@@ -82,9 +82,11 @@ enum ConversationIndex {
         for c in list {
             let t = words(c.title)
             guard !t.isEmpty else { continue }
-            let hits = t.filter(said.contains).count
-            let score = Double(hits) / Double(t.count)
-            guard hits >= min(2, t.count), score >= 0.6 else { continue }
+            // Dictation cuts words (« for » for « fork »): a word that starts the other counts.
+            let hits = t.filter { w in said.contains(w) || said.contains { $0.count >= 3 && (w.hasPrefix($0) || $0.hasPrefix(w)) } }.count
+            // A long title (a first message) is named by a few of its words: count up to 4.
+            let score = Double(hits) / Double(min(t.count, 4))
+            guard hits >= min(2, t.count), score >= 0.5 else { continue }
             if top == nil || score > top!.1 { top = (c, score) }   // list is most recent first: ties keep the recent one
         }
         return top?.0

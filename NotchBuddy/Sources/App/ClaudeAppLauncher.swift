@@ -26,7 +26,8 @@ enum ClaudeAppLauncher {
     static func wantsConversation(_ text: String) -> Bool {
         let t = text.lowercased().folding(options: .diacriticInsensitive, locale: nil)
         // A sending verb, then the conversation: « envoie ça à la conv Analyse… », « demande dans le chat Bobby… ».
-        let verb = #"\b(envoie|envoyer|envoies|demande|demander|ecris|ecrire|colle|coller|balance|mets|poste|dis(?![- ]moi)|send|ask|tell|write|post)\b"#
+        // « On voit » / « en voie » at the start: how dictation often hears « envoie ».
+        let verb = #"(^\W*(on voit|en voie)\b|\b(envoie|envoyer|envoies|envoi|envoit|demande|demander|ecris|ecrire|colle|coller|balance|mets|poste|dis(?![- ]moi)|send|ask|tell|write|post)\b)"#
         let noun = #"\b(conversation|conv|convo|discussion|session|chat)\b"#
         guard let v = t.range(of: verb, options: .regularExpression),
               let n = t.range(of: noun, options: .regularExpression) else { return false }
