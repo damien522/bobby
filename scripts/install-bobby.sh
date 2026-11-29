@@ -7,6 +7,12 @@ cd "$(dirname "$0")/.."
 IDENTITY="Bobby Local Signing"
 APP=build/Build/Products/Release/Bobby.app
 
+# What a new Mac needs (README: « Installer Bobby sur un nouveau Mac »).
+for tool in xcodebuild xcodegen cmake; do
+  command -v "$tool" >/dev/null || { echo "Il manque $tool : voir README.md (Xcode, puis brew install xcodegen cmake)."; exit 1; }
+done
+./scripts/setup-signing.sh
+
 (cd NotchBuddy && xcodegen >/dev/null)
 xcodebuild -project NotchBuddy/NotchBuddy.xcodeproj -scheme NotchBuddy -configuration Release \
   -derivedDataPath build -destination 'platform=macOS' build > build.log 2>&1 \

@@ -1,5 +1,7 @@
 # Donner Bobby à un autre Mac
 
+**Voie simple (choisie) : par GitHub.** Ton associé donne le lien du dépôt à Claude Code, qui suit le README (« Installer Bobby sur un nouveau Mac ») : un certificat local est créé sur son Mac, rien à payer. La voie ci-dessous (Developer ID et notarisation) ne sert que pour envoyer un fichier .dmg tout prêt.
+
 Aujourd'hui, Bobby est signé avec « Bobby Local Signing », un certificat qui n'existe que sur ton Mac. Sur un autre Mac, macOS le bloque. Pour que ton associé l'ouvre normalement, il faut le signer avec un **Developer ID** d'Apple et le faire **notariser** (vérifier par Apple). Le script `scripts/release-bobby.sh` fait tout ; il te manque seulement le compte.
 
 ## 1. Ce que toi seul peux faire (une fois)
