@@ -167,6 +167,7 @@
 		D09DCDAB57135163136D428F /* BobbyRoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6FD0E3208970C96D3532DCA /* BobbyRoom.swift */; };
 		D0CCA07394F9AE718FF0D45E /* MailTriage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 216717588DFD8663D35BAE8B /* MailTriage.swift */; };
 		D1C243401794E8BB087D8B10 /* FlowText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 324FEF6CF23F9D4A95799431 /* FlowText.swift */; };
+		D24C0E0E8424C5A820B89962 /* OmniVoiceEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC2F2F07517098ACB5FFD12E /* OmniVoiceEngine.swift */; };
 		D4E60449D7E33D93016192EC /* FlowSettingsBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8436291D94C826F1D9DA3130 /* FlowSettingsBox.swift */; };
 		D6169A6FDB54ED45A461060A /* WorkStreak.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF710C95C63F321C50CB4DF /* WorkStreak.swift */; };
 		D6DE7B67FD45AB9479EED0D5 /* PillColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6638AEF12BD4F182C5410275 /* PillColors.swift */; };
@@ -385,6 +386,7 @@
 		FA02B08886939FF6FE0475DD /* IslandViewContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandViewContent.swift; sourceTree = "<group>"; };
 		FA29FF3215B8371EEB91D0E2 /* NoteEcho.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEcho.swift; sourceTree = "<group>"; };
 		FA51E5B140C20812641168EA /* ShortcutLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutLogic.swift; sourceTree = "<group>"; };
+		FC2F2F07517098ACB5FFD12E /* OmniVoiceEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OmniVoiceEngine.swift; sourceTree = "<group>"; };
 		FEA33C361A28DB015A9ECDB2 /* NotchHomeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchHomeViews.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -618,6 +620,7 @@
 				EDC1DEBFCAEBE6F0EEB865F3 /* EntityResolver.swift */,
 				F39753CFF90B494D449CCD95 /* IntentParser.swift */,
 				54E47E39D2D52584FA219FA1 /* LiveVoiceControls.swift */,
+				FC2F2F07517098ACB5FFD12E /* OmniVoiceEngine.swift */,
 				F4EF48A44D82B5422E631FE0 /* SpotterGeneration.swift */,
 				787D306C2399FBAE8BBB86ED /* TurnEndPolicy.swift */,
 				A2737EC4885ADB8FDDA1C610 /* VoiceActionRunner.swift */,
@@ -855,6 +858,7 @@
 				A7B04680036A2443AC6162CD /* NoteTaker.swift in Sources */,
 				2F36E3C6C073E968A682AFA4 /* NotionPoller.swift in Sources */,
 				03FDC0AA0CEDE913B59D0F4D /* NowPlayingViews.swift in Sources */,
+				D24C0E0E8424C5A820B89962 /* OmniVoiceEngine.swift in Sources */,
 				C47046BF30AC3E2350DABFDC /* ParakeetEngine.swift in Sources */,
 				6FC29E0F42EE754FD89F9583 /* PillCatalog.swift in Sources */,
 				D6DE7B67FD45AB9479EED0D5 /* PillColors.swift in Sources */,

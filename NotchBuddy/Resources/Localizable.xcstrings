@@ -1,6 +1,21 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "voice.tts-omnivoice": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Bobby (local voice)"}}, "fr": {"stringUnit": {"state": "translated", "value": "Bobby (voix locale)"}}}},
+    "omni.model": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "OmniVoice model"}}, "fr": {"stringUnit": {"state": "translated", "value": "Modèle OmniVoice"}}}},
+    "omni.model-detail": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "About 1.4 GB, downloaded once. Runs on this Mac, nothing leaves it."}}, "fr": {"stringUnit": {"state": "translated", "value": "Environ 1,4 Go, téléchargé une fois. Tourne sur ce Mac, rien n'en sort."}}}},
+    "omni.ready": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Ready"}}, "fr": {"stringUnit": {"state": "translated", "value": "Prêt"}}}},
+    "omni.remove": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Remove"}}, "fr": {"stringUnit": {"state": "translated", "value": "Supprimer"}}}},
+    "omni.download": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Download"}}, "fr": {"stringUnit": {"state": "translated", "value": "Télécharger"}}}},
+    "omni.voices": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Voice"}}, "fr": {"stringUnit": {"state": "translated", "value": "Voix"}}}},
+    "omni.no-voice": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "No voice yet: record yours, or import a short sample (an ElevenLabs voice, for example)."}}, "fr": {"stringUnit": {"state": "translated", "value": "Aucune voix pour l'instant : enregistre la tienne, ou importe un court extrait (une voix ElevenLabs, par exemple)."}}}},
+    "omni.name": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Name (e.g. my voice)"}}, "fr": {"stringUnit": {"state": "translated", "value": "Nom (ex. ma voix)"}}}},
+    "omni.stop %lld": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Stop (%lld s)"}}, "fr": {"stringUnit": {"state": "translated", "value": "Arrêter (%lld s)"}}}},
+    "omni.record": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Record my voice"}}, "fr": {"stringUnit": {"state": "translated", "value": "Enregistrer ma voix"}}}},
+    "omni.import": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Import a file…"}}, "fr": {"stringUnit": {"state": "translated", "value": "Importer un fichier…"}}}},
+    "omni.read %@": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Read aloud, calmly: « %@ »"}}, "fr": {"stringUnit": {"state": "translated", "value": "Lis à voix haute, calmement : « %@ »"}}}},
+    "omni.how": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "The text under a voice must be exactly what it says: Bobby fills it in, correct it if needed."}}, "fr": {"stringUnit": {"state": "translated", "value": "Le texte sous une voix doit être exactement ce qu'elle dit : Bobby le remplit, corrige-le si besoin."}}}},
+    "omni.sample": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Hi, it's Bobby. This is the voice I'll answer you with."}}, "fr": {"stringUnit": {"state": "translated", "value": "Salut, c'est Bobby. C'est avec cette voix que je te répondrai."}}}},
     "  %@": {
       "localizations": {
         "ja": {

@@ -1677,6 +1677,9 @@ struct SettingsView: View {
                 Picker(String(localized: "voice.tts-engine"), selection: $ttsEngine) {
                     Text(String(localized: "voice.tts-system")).tag("system")
                     Text(verbatim: "ElevenLabs").tag("elevenlabs")
+                    #if !APPSTORE
+                    Text(String(localized: "voice.tts-omnivoice", defaultValue: "Bobby (local voice)")).tag("omnivoice")
+                    #endif
                 }
                 .labelsHidden()   // the box is already titled "Voice"
                 .frame(maxWidth: 260)
@@ -1699,6 +1702,11 @@ struct SettingsView: View {
                     }
                 }
 
+                #if !APPSTORE
+                if ttsEngine == "omnivoice" { OmniVoiceSettingsBox() }
+                #endif
+
+                if ttsEngine != "omnivoice" {
                 Picker(String(localized: "voice.tts-gender"), selection: $elevenGender) {
                     Text(String(localized: "voice.tts-female")).tag("female")
                     Text(String(localized: "voice.tts-male")).tag("male")
@@ -1706,6 +1714,7 @@ struct SettingsView: View {
                 .pickerStyle(.segmented)
                 .frame(maxWidth: 220)
                 .onChange(of: elevenGender) { _, _ in ElevenLabsTTS.shared.reset() }
+                }
 
                 if ttsEngine == "system" {
                     HStack(spacing: 8) {

@@ -1,0 +1,40 @@
+diff --git a/src/tts-server.h b/src/tts-server.h
+index a00b997..b1a610e 100644
+--- a/src/tts-server.h
++++ b/src/tts-server.h
+@@ -46,6 +46,8 @@ struct tts_request {
+     // random seed per request, matching the CLI convention; anything
+     // else forwards verbatim for reproducible output.
+     int64_t seed;
++    // Bobby: optional MaskGIT decode steps (0 = the library default, 32). 16 halves the time.
++    int     steps;
+ };
+ 
+ // One voice registration parsed from the POST /v1/audio/voices JSON body.
+@@ -173,6 +175,12 @@ static bool tts_parse_request(const std::string & body, tts_request & req, std::
+         return false;
+     }
+     req.seed = seed ? yyjson_get_sint(seed) : -1;
++    yyjson_val * steps = yyjson_obj_get(root, "steps");
++    req.steps          = (steps && yyjson_is_int(steps)) ? (int) yyjson_get_sint(steps) : 0;
++    if (req.steps < 0 || req.steps > 64) {
++        err = "'steps' must be between 1 and 64";
++        return false;
++    }
+ 
+     yyjson_doc_free(doc);
+ 
+diff --git a/tools/tts-server.cpp b/tools/tts-server.cpp
+index cf903d0..b7c26b3 100644
+--- a/tools/tts-server.cpp
++++ b/tools/tts-server.cpp
+@@ -246,6 +246,9 @@ int main(int argc, char ** argv) {
+         // fresh hardware random seed, anything else lands verbatim on
+         // the MaskGIT sampler for reproducible output.
+         p.mg_seed = (req.seed < 0) ? (uint64_t) std::random_device{}() : (uint64_t) req.seed;
++        if (req.steps > 0) {
++            p.mg_num_step = req.steps;
++        }
+ 
+         // Trampoline : the C ABI on_chunk forwards to the C++ sink.
+         const tts_sink * sink_ptr = &sink;

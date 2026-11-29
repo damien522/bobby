@@ -11,6 +11,11 @@ APP=build/Build/Products/Release/Bobby.app
 xcodebuild -project NotchBuddy/NotchBuddy.xcodeproj -scheme NotchBuddy -configuration Release \
   -derivedDataPath build -destination 'platform=macOS' build > build.log 2>&1 \
   || { grep -E 'error:' build.log | head -20; exit 1; }
+# The local voice: OmniVoice's server, built once and shipped in Resources, signed first.
+./scripts/build-omnivoice.sh
+mkdir -p "$APP/Contents/Resources/omnivoice"
+cp build/omnivoice-bin/tts-server "$APP/Contents/Resources/omnivoice/tts-server"
+codesign --force --options runtime --timestamp=none -s "$IDENTITY" "$APP/Contents/Resources/omnivoice/tts-server"
 codesign --force --deep --options runtime --timestamp=none \
   --entitlements NotchBuddy/Resources/Bobby.entitlements -s "$IDENTITY" "$APP"
 codesign --verify --deep --strict "$APP"

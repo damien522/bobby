@@ -312,7 +312,12 @@ final class FlowDictation: ObservableObject {
             // The assistant: held while you ask, the words go to it when the key comes up.
             if assistantKey.isDown(flags) {
                 appendAppLog("nb.log", "[Assistant] key down (busy: \(current != nil), phase: \(logic.phase))")
-                if current == nil, logic.phase == .idle { forAssistant = true; begin() }
+                if current == nil, logic.phase == .idle {
+                    forAssistant = true; begin()
+                    #if !APPSTORE
+                    if OmniVoice.isActive { Task { await OmniVoiceServer.shared.warmUp() } }
+                    #endif
+                }
             } else if forAssistant {
                 appendAppLog("nb.log", "[Assistant] key up")
                 finish()
