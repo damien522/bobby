@@ -871,6 +871,10 @@ final class HookServer: @unchecked Sendable {
             }
 
         case "Stop":
+            #if !APPSTORE
+            // A session Bobby ran with no window: done, it goes into the Claude app's history.
+            if BackgroundClaude.shared.isBackground(sessionId) { BackgroundClaude.shared.handOverToApp(sessionId) }
+            #endif
             // Each session finishes on its own: its sound, its "finished", its last message,
             // even while a sibling behind the same pill is still working. For a moment the pill
             // shows the session that finished (SessionBoard.finishMoment), then the busy one again.

@@ -115,18 +115,36 @@ final class BackgroundClaude {
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { if s.process.isRunning { s.process.terminate() } }
     }
 
-    /// Hands the session to the Claude app (it imports a Claude Code session by its id): the
-    /// background one closes first, so only one of them writes to it.
+    /// Sessions closing to go into the Claude app, and the app to give the front back to (nil: stay in Claude).
+    private var handOver: [String: NSRunningApplication?] = [:]
+
+    /// The button: hands the session to the Claude app and shows it there.
     func openInClaudeApp(_ id: String) {
+        guard sessions[id] != nil else { return }
+        handOver[id] = .some(nil)
         close(id)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            if let url = URL(string: "claude://resume?session=\(id)") { NSWorkspace.shared.open(url) }
-        }
+    }
+
+    /// Its task is done (Stop): the conversation goes into the Claude app's history, where the user
+    /// keeps all of them, and the user is put back where they were.
+    func handOverToApp(_ id: String) {
+        guard sessions[id] != nil, handOver[id] == nil else { return }
+        let front = NSWorkspace.shared.frontmostApplication
+        handOver[id] = front?.bundleIdentifier == ClaudeDesktopChatWatcher.bundleId ? .some(nil) : .some(front)
+        appendAppLog("nb.log", "[BackgroundClaude] \(id.prefix(8)) done: into the Claude app")
+        close(id)
     }
 
     private func ended(_ id: String) {
         guard sessions.removeValue(forKey: id) != nil else { return }
         appendAppLog("nb.log", "[BackgroundClaude] \(id.prefix(8)) ended")
+        // Only one process writes to a session: the Claude app imports it once ours has quit.
+        if let back = handOver.removeValue(forKey: id) {
+            if let url = URL(string: "claude://resume?session=\(id)") { NSWorkspace.shared.open(url) }
+            if let app = back ?? nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { app.activate() }
+            }
+        }
         if sessions.isEmpty { idleTimer?.invalidate(); idleTimer = nil }
     }
 
