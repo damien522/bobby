@@ -169,7 +169,10 @@ enum CLIRelay {
                 let web = r.connectors.map { $0.contains("Web") } ?? true
                 let connectorTools = agentConnectorTools.filter { tool in
                     r.connectors.map { families in families.contains { tool.hasPrefix("mcp__claude_ai_" + $0 + "__") } } ?? true
-                }.filter { $0 != "mcp__claude_ai_Gmail__create_draft" || ConnectorLibrary.drafts("gmail") }  // Connecteurs → Gmail → Brouillons
+                }.filter { tool in  // Connecteurs → <service> → Brouillons: the only writing tools, off by default
+                    let gated = ["mcp__claude_ai_Gmail__create_draft": "gmail", "mcp__claude_ai_Google_Drive__create_file": "googledrive"]
+                    return gated[tool].map(ConnectorLibrary.drafts) ?? true
+                }
                 let allowed = (web ? ["WebSearch", "WebFetch"] : []) + ["Read(\(path)/**)", "Write(\(path)/**)", "Edit(\(path)/**)"]
                     + connectorTools
                 var out = ["-p", "--output-format", "json"]
