@@ -268,10 +268,12 @@ final class ConnectorLibrary: ObservableObject {
         let on = LibConnector.all.filter { ids.contains($0.id) }
         guard !on.isEmpty else { return "" }
         let ro = on.filter { readOnly($0.id) && !drafts($0.id) }.map(\.name)
-        let dr = on.filter { drafts($0.id) }.map(\.name)
         var lines = ["Outils branchés : " + on.map(\.name).joined(separator: ", ") + "."]
         if !ro.isEmpty { lines.append("En lecture seule (ne rien créer, modifier ni envoyer) : " + ro.joined(separator: ", ") + ".") }
+        let wr = on.filter { !readOnly($0.id) }.map(\.name)
+        let dr = on.filter { readOnly($0.id) && drafts($0.id) }.map(\.name)
         if !dr.isEmpty { lines.append("Brouillons autorisés, jamais d'envoi sans accord : " + dr.joined(separator: ", ") + ".") }
+        if !wr.isEmpty { lines.append("Écriture autorisée (créer et modifier des docs, fichiers, brouillons ; jamais envoyer, partager ni supprimer) : " + wr.joined(separator: ", ") + ".") }
         return "\n" + lines.joined(separator: "\n")
     }
 }

@@ -102,9 +102,11 @@ struct CLIRequest: Sendable {
 let agentConnectorTools: [String] = [
     "Gmail__search_threads", "Gmail__get_thread", "Gmail__get_message", "Gmail__list_labels",
     "Gmail__list_drafts", "Gmail__get_draft", "Gmail__create_draft",
+    "Gmail__update_draft", "Gmail__label_thread", "Gmail__label_message", "Gmail__create_label",
     "Google_Drive__search_files", "Google_Drive__read_file_content", "Google_Drive__get_file_metadata",
     "Google_Drive__list_recent_files", "Google_Drive__create_file",
-    "Google_Docs__read_doc", "Google_Sheets__get_spreadsheet", "Google_Sheets__get_values",
+    "Google_Drive__update_file", "Google_Drive__copy_file",
+    "Google_Docs__read_doc", "Google_Docs__update_doc", "Google_Sheets__get_spreadsheet", "Google_Sheets__get_values",
     "Google_Calendar__list_events", "Google_Calendar__get_event",
     "Shopify__get-shop-info", "Shopify__graphql_query", "Shopify__graphql_schema",
     "Claude_Docs__read", "Claude_Docs__query", "Claude_Docs__guide", "Claude_Docs__create",
@@ -115,7 +117,7 @@ let agentSettingsJSON: String = {
     let deny = ["Bash", "NotebookEdit"] + [
         "Gmail__send_message", "Gmail__reply", "Gmail__forward", "Gmail__trash_message", "Gmail__trash_thread",
         "Gmail__delete_draft", "Gmail__delete_label", "Google_Drive__share_file", "Google_Drive__trash_file",
-        "Google_Drive__update_file", "Google_Docs__update_doc", "Claude_Docs__delete",
+        "Claude_Docs__delete",
         "Vercel", "Supabase", "Studio_creatif",
     ].map { "mcp__claude_ai_" + $0 }
     let settings: [String: Any] = ["disableAllHooks": true, "permissions": ["deny": deny]]
@@ -169,9 +171,18 @@ enum CLIRelay {
                 let web = r.connectors.map { $0.contains("Web") } ?? true
                 let connectorTools = agentConnectorTools.filter { tool in
                     r.connectors.map { families in families.contains { tool.hasPrefix("mcp__claude_ai_" + $0 + "__") } } ?? true
-                }.filter { tool in  // Connecteurs → <service> → Brouillons: the only writing tools, off by default
-                    let gated = ["mcp__claude_ai_Gmail__create_draft": "gmail", "mcp__claude_ai_Google_Drive__create_file": "googledrive"]
-                    return gated[tool].map(ConnectorLibrary.drafts) ?? true
+                }.filter { tool in
+                    // Connecteurs → <service>: drafts need "Brouillons" or writing; editing needs "Lecture seule" off.
+                    let t = String(tool.dropFirst("mcp__claude_ai_".count))
+                    let can = { (id: String, draft: Bool) in !ConnectorLibrary.readOnly(id) || (draft && ConnectorLibrary.drafts(id)) }
+                    switch t {
+                    case "Gmail__create_draft": return can("gmail", true)
+                    case "Gmail__update_draft", "Gmail__label_thread", "Gmail__label_message", "Gmail__create_label": return can("gmail", false)
+                    case "Google_Drive__create_file": return can("googledrive", true)
+                    case "Google_Drive__update_file", "Google_Drive__copy_file": return can("googledrive", false)
+                    case "Google_Docs__update_doc": return can("googledocs", false)
+                    default: return true
+                    }
                 }
                 let allowed = (web ? ["WebSearch", "WebFetch"] : []) + ["Read(\(path)/**)", "Write(\(path)/**)", "Edit(\(path)/**)"]
                     + connectorTools
