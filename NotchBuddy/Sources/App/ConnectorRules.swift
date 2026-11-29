@@ -56,13 +56,14 @@ enum ConnectorRules {
 
     /// The notch card's text: what the agent wants to do, and on what.
     static func describe(_ tool: String, _ input: [String: Any]) -> String {
-        var lines = ["\(service(tool)) · \(label(tool))"]
+        // One line (the card shows one): who and what first, so they survive the cut.
+        var parts = ["\(service(tool)) · \(label(tool))"]
         for key in ["to", "cc", "subject", "title", "name", "query", "body", "content", "text"] {
             guard let v = input[key] else { continue }
             let s = (v as? [String])?.joined(separator: ", ") ?? "\(v)"
-            if !s.isEmpty { lines.append("\(key): " + String(s.prefix(160))) }
+            if !s.isEmpty { parts.append(String(s.prefix(160)).replacingOccurrences(of: "\n", with: " ")) }
         }
-        return lines.joined(separator: "\n")
+        return parts.joined(separator: " · ")
     }
 
     // MARK: Asking from a background agent
