@@ -45,15 +45,134 @@ final class Assistant: ObservableObject {
         }.map(\.path)
     }
 
+    // MARK: - Short memory (the fn key and calls share it)
+
+    struct Exchange { let q: String; let a: String }
+    /// The last exchanges, so « va plus loin » knows about what. Forgotten after 30 quiet minutes.
+    private var memory: [Exchange] = []
+    private var memoryAt = Date.distantPast
+
+    var recentExchanges: [Exchange] { Date().timeIntervalSince(memoryAt) > 1800 ? [] : memory }
+
+    func remember(_ q: String, _ a: String) {
+        memory = Array((recentExchanges + [Exchange(q: q, a: String(a.prefix(1500)))]).suffix(8))
+        memoryAt = Date()
+    }
+
+    private func withMemory(_ text: String) -> String {
+        let thread = recentExchanges.map { "Moi : \($0.q)\nToi : \($0.a)" }.joined(separator: "\n")
+        return thread.isEmpty ? text : "Nos derniers échanges :\n\(thread)\n\nMoi : \(text)"
+    }
+
+    // MARK: - Call ("Hey Bobby", design-src/notch/appel.html)
+
+    struct CallTurn { let q: String; let a: String }
+    /// The call's exchanges, so « et demain ? » follows the thread. Forgotten when the call ends.
+    @Published private(set) var callTurns: [CallTurn] = []
+
+    func endCall() {
+        callTurns = []
+        LocalBrainSession.shared.reset()
+    }
+
+    /// Spoken, not read: short sentences in the answer language, nothing that only works on screen.
+    private static var voiceRules: String {
+        VoiceSettings.language == "fr"
+            ? "\n\nTu parles à voix haute dans un appel : réponds en français, en une à trois phrases courtes, sans markdown, sans liste, sans lien ni emoji."
+            : "\n\nYou are speaking out loud on a call: answer in English, in one to three short sentences, with no markdown, lists, links or emoji."
+    }
+
+    /// One turn of a call. The local brain when downloaded: its sentences go to `onSentence` as
+    /// they are written (`streamed` true). Otherwise the fn key's brain (actions, then Claude through
+    /// the user's plan), with the call so far as context. Nil when nothing could answer.
+    func voiceTurn(_ raw: String, onSentence: @escaping @MainActor (String) -> Void) async -> (text: String, streamed: Bool)? {
+        if LocalBrain.isActive {
+            let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            question = text
+            answer = ""
+            busy = true
+            defer { busy = false }
+            if let reply = await LocalBrainSession.shared.turn(text, onSentence: { [weak self] s in
+                self?.answer += (self?.answer.isEmpty == false ? " " : "") + s
+                onSentence(s)
+            }) {
+                callTurns.append(CallTurn(q: text, a: reply))
+                remember(text, reply)
+                return (reply, true)
+            }
+            appendAppLog("nb.log", "[Assistant] local brain failed, Claude answers")
+        }
+        return await claudeVoiceTurn(raw).map { ($0, false) }
+    }
+
+    private func claudeVoiceTurn(_ raw: String) async -> String? {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        task?.cancel()
+        question = text
+        answer = ""
+        busy = true
+        defer { busy = false }
+        if let done = Self.act(text) {
+            answer = done
+            callTurns.append(CallTurn(q: text, a: done))
+            remember(text, done)
+            return done
+        }
+        let prompt = withMemory(text)
+        let agent = Self.agentMode
+        var request = CLIRequest(model: Self.model, system: Self.system + Self.voiceRules + (agent ? Self.agentRules : ""),
+                                 prompt: prompt, web: true, readDir: nil, noWebPolicy: nil, timeout: agent ? 240 : 60)
+        request.thinking = false
+        if agent { request.agentDir = Self.agentFolder }
+        do {
+            let reply = try await CLIRelay.ask(.claude, request).trimmingCharacters(in: .whitespacesAndNewlines)
+            answer = reply
+            callTurns.append(CallTurn(q: text, a: reply))
+            remember(text, reply)
+            return reply
+        } catch {
+            appendAppLog("nb.log", "[Assistant] call turn failed: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
     /// The model the assistant asks (Claude Code alias): fast by default.
     static var model: String { UserDefaults.standard.string(forKey: "assistantModel") ?? "haiku" }
 
     private static let system = """
-        Tu es Bobby, l'assistant dans le notch du Mac. Réponds à la question en une ou deux phrases courtes, \
-        directement : pas d'introduction, pas de titre, pas de « TL;DR », pas de markdown, pas de liste. \
+        Tu es Bobby, l'assistant dans le notch du Mac. Va droit au but : pas d'introduction, pas de titre. \
+        Ne parle jamais de tes outils ni de ce que tu n'as pas besoin de faire. \
         Réponds dans la langue de la question. Cherche sur le web seulement si la réponse peut avoir changé \
         (actualité, prix, horaires, météo).
         """
+
+    /// The fn key only: answers read in the notch, shaped like Lemon's (the answer in bold, then a few bullets if needed).
+    private static let readRules = """
+        \n\nFormat (Markdown, lu dans une petite fenêtre) : commence toujours par une phrase en gras (**…**) qui \
+        répond directement, sans étiquette devant (jamais « TL;DR », « Résumé » ni « En bref »). Question simple : ajoute au plus une ou deux phrases de contexte, sans liste. Question qui demande \
+        une explication, une comparaison ou une marche à suivre : une courte phrase d'introduction (« Voici les raisons \
+        principales : »), puis 3 à 5 puces « - **Mot-clé :** une phrase. » ; des sous-puces seulement pour une comparaison \
+        (avantages, inconvénients) ; des étapes numérotées pour une marche à suivre. 120 mots au plus. \
+        Pas de titre, pas de tableau, pas de lien.
+        """
+
+    /// The fn key only: text to use elsewhere is pasted where the user types, not shown.
+    private static let pasteRules = """
+        \n\nQuand on te demande d'écrire, rédiger, reformuler ou coder quelque chose à utiliser ailleurs \
+        (un prompt, un mail, un message, un texte, du code), écris ce contenu complet entre <coller> et </coller> : \
+        Bobby le colle directement là où l'utilisateur écrit. Hors des balises, une seule phrase de six mots au plus \
+        (par exemple « Prompt collé. »), sans gras. Pour une question, pas de balises.
+        """
+
+    /// The text between <coller> tags (to paste) and what is left to show.
+    static func splitPaste(_ reply: String) -> (paste: String?, said: String) {
+        guard let open = reply.range(of: "<coller>"),
+              let close = reply.range(of: "</coller>", range: open.upperBound..<reply.endIndex) else { return (nil, reply) }
+        let paste = String(reply[open.upperBound..<close.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+        let said = (String(reply[..<open.lowerBound]) + String(reply[close.upperBound...])).trimmingCharacters(in: .whitespacesAndNewlines)
+        return (paste.isEmpty ? nil : paste, said)
+    }
 
     func ask(_ raw: String) {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -73,15 +192,18 @@ final class Assistant: ObservableObject {
         if let done = Self.act(text) {
             appendAppLog("nb.log", "[Assistant] action done")
             answer = done
+            remember(text, done)
             busy = false
+            NotificationCenter.default.post(name: .assistantAnswered, object: nil)
             SoundEngine.shared.play("approve")
             return
         }
         task = Task { [weak self] in
             let agent = Self.agentMode
             let started = Date()
-            var request = CLIRequest(model: Self.model, system: Self.system + (agent ? Self.agentRules : ""),
-                                     prompt: text, web: true, readDir: nil, noWebPolicy: nil, timeout: agent ? 240 : 60)
+            var request = CLIRequest(model: Self.model, system: Self.system + Self.readRules + Self.pasteRules + (agent ? Self.agentRules : ""),
+                                     prompt: self?.withMemory(text) ?? text, web: true, readDir: nil, noWebPolicy: nil,
+                                     timeout: agent ? 240 : 60)
             request.thinking = false
             if agent { request.agentDir = Self.agentFolder }
             let reply: String
@@ -91,10 +213,23 @@ final class Assistant: ObservableObject {
             }
             appendAppLog("nb.log", "[Assistant] answer \(reply.count) characters")
             guard let self, !Task.isCancelled else { return }
-            self.answer = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+            var (paste, said) = Self.splitPaste(reply.trimmingCharacters(in: .whitespacesAndNewlines))
+            if let paste {
+                // A prompt, a mail, code…: straight where the user types (the notch never takes the focus).
+                let done: String
+                switch FlowPaste.insert(paste) {
+                case .pasted:   done = String(localized: "assistant.pasted", defaultValue: "Pasted ✓")
+                case .noAccess, .noField: done = String(localized: "assistant.copied", defaultValue: "On the clipboard ✓")
+                }
+                appendAppLog("nb.log", "[Assistant] pasted \(paste.count) characters")
+                said = said.isEmpty ? done : said + " " + done
+            }
+            self.answer = said
+            self.remember(text, paste.map { said + "\n" + $0 } ?? said)
             if agent { self.files = Self.folderFiles(since: started) }
             self.busy = false
             SoundEngine.shared.play("finish")
+            NotificationCenter.default.post(name: .assistantAnswered, object: nil)
         }
     }
 
@@ -156,8 +291,19 @@ struct AssistantView: View {
                 MiniBotCanvasView(task: AgentTask(id: "assistant", name: "Bobby", color: "#FF7A6B",
                                                   state: assistant.busy ? .thinking : .finished, steps: [], source: .claudeCode))
                     .frame(width: 34, height: 28)
-                Text(verbatim: assistant.question).font(.system(size: 12.5)).foregroundColor(Color(hex: "#A9A6B2")).lineLimit(1)
+                Text(verbatim: assistant.question).font(.system(size: 11)).foregroundColor(Color(hex: "#A9A6B2")).lineLimit(1)
                 Spacer()
+                if !assistant.busy && !assistant.answer.isEmpty {
+                    // Small icons instead of a row of big buttons: the height goes to the answer.
+                    IconChip(symbol: "bubble.left", help: String(localized: "assistant.chat", defaultValue: "Continue in the chat")) {
+                        assistant.continueInChat()
+                    }
+                    IconChip(symbol: "speaker.wave.2", help: String(localized: "assistant.speak", defaultValue: "Read aloud")) {
+                        VoiceSpeaker.shared.speak(assistant.answer.replacingOccurrences(of: "**", with: "")
+                            .replacingOccurrences(of: "(?m)^\\s*([-*•]|\\d+\\.)\\s+", with: "", options: .regularExpression),
+                                                  locale: Locale.current)
+                    }
+                }
                 if !assistant.answer.isEmpty {
                     Button(String(localized: "assistant.copy", defaultValue: "Copy")) {
                         NSPasteboard.general.clearContents()
@@ -169,25 +315,44 @@ struct AssistantView: View {
                 }
             }
             ScrollView(.vertical, showsIndicators: false) {
-                Text(verbatim: assistant.busy ? String(localized: "assistant.thinking", defaultValue: "Thinking…") : assistant.answer)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(Color(hex: assistant.busy ? "#77737F" : "#F3F2F5"))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                if assistant.busy {
+                    Text(verbatim: String(localized: "assistant.thinking", defaultValue: "Thinking…"))
+                        .font(.system(size: 12.5))
+                        .foregroundColor(Color(hex: "#77737F"))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    // The answer in bold, then bullets when it needs them (Lemon's shape).
+                    ChatMarkdownView(markdown: assistant.answer)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             if !assistant.files.isEmpty {
                 HStack(spacing: 6) { ForEach(assistant.files, id: \.self) { RenduChip(path: $0) } }
             }
-            if !assistant.busy && !assistant.answer.isEmpty {
-                HStack(spacing: 8) {
-                    SecondaryButton(String(localized: "assistant.chat", defaultValue: "Continue in the chat")) { assistant.continueInChat() }
-                    SecondaryButton(String(localized: "assistant.speak", defaultValue: "Read aloud")) {
-                        VoiceSpeaker.shared.speak(assistant.answer, locale: Locale.current)
-                    }
-                }
-            }
         }
         .padding(.horizontal, 18).padding(.top, 4).padding(.bottom, 14)
     }
+}
+/// A small round icon button in the assistant's header.
+private struct IconChip: View {
+    let symbol: String
+    let help: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundColor(Color(hex: "#A9A6B2"))
+                .frame(width: 26, height: 22)
+                .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color(hex: "#2A2A2F"), lineWidth: 1))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+    }
+}
+extension Notification.Name {
+    /// The fn assistant's answer is in: the island folds after the auto-close delay, unless pointed at.
+    static let assistantAnswered = Notification.Name("notchBuddy.assistantAnswered")
 }
 #endif

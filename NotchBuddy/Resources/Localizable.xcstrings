@@ -1,6 +1,18 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "assistant.pasted": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Pasted ✓"}}, "fr": {"stringUnit": {"state": "translated", "value": "Collé ✓"}}}},
+    "assistant.copied": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "On the clipboard ✓"}}, "fr": {"stringUnit": {"state": "translated", "value": "Copié dans le presse-papiers ✓"}}}},
+    "brain.title": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Call brain: Qwen 3.5 4B (local)"}}, "fr": {"stringUnit": {"state": "translated", "value": "Cerveau de l'appel : Qwen 3.5 4B (local)"}}}},
+    "brain.detail": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "2.7 GB. Answers in under a second, searches the web, reads your services and hands real work to Claude or Codex. Without it, Claude answers (slower)."}}, "fr": {"stringUnit": {"state": "translated", "value": "2,7 Go. Répond en moins d'une seconde, cherche sur le web, lit tes services et confie le vrai travail à Claude ou Codex. Sans lui, Claude répond (plus lent)."}}}},
+    "strip.dictating": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Listening…"}}, "fr": {"stringUnit": {"state": "translated", "value": "Je t'écoute…"}}}},
+    "strip.sent": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Sent ✓"}}, "fr": {"stringUnit": {"state": "translated", "value": "Envoyé ✓"}}}},
+    "call.hang-up": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Hang up"}}, "fr": {"stringUnit": {"state": "translated", "value": "Raccrocher"}}}},
+    "call.listening": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Listening"}}, "fr": {"stringUnit": {"state": "translated", "value": "J'écoute"}}}},
+    "call.thinking": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Thinking"}}, "fr": {"stringUnit": {"state": "translated", "value": "Je réfléchis"}}}},
+    "call.speaking": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Speaking"}}, "fr": {"stringUnit": {"state": "translated", "value": "Je parle"}}}},
+    "notify.question %@": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "%@ has a question"}}, "fr": {"stringUnit": {"state": "translated", "value": "%@ a une question"}}}},
+    "notify.finished %@": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "%@ is done"}}, "fr": {"stringUnit": {"state": "translated", "value": "%@ a fini"}}}},
     "voice.tts-omnivoice": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Bobby (local voice)"}}, "fr": {"stringUnit": {"state": "translated", "value": "Bobby (voix locale)"}}}},
     "omni.model": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "OmniVoice model"}}, "fr": {"stringUnit": {"state": "translated", "value": "Modèle OmniVoice"}}}},
     "omni.model-detail": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "About 1.4 GB, downloaded once. Runs on this Mac, nothing leaves it."}}, "fr": {"stringUnit": {"state": "translated", "value": "Environ 1,4 Go, téléchargé une fois. Tourne sur ce Mac, rien n'en sort."}}}},

@@ -6,7 +6,7 @@ import Foundation
 // Decides silence duration before ending a command turn.
 // Standalone compilable (used by test scripts via swiftc).
 enum TurnEndPolicy {
-    static let baseSilence:     TimeInterval = 1.6
+    static let baseSilence:     TimeInterval = 1.1
     static let extendedSilence: TimeInterval = 2.6
     /// Answers Bobby asked for in free text (who, subject, what the mail says, what to
     /// look up): room to think, a 2–3 s pause doesn't cut me off.
@@ -29,6 +29,11 @@ enum TurnEndPolicy {
     static let conversationEndPhrases: Set<String> = [
         "merci", "c est bon", "c'est bon", "that s all", "that's all", "stop",
         "laisse tomber", "annule", "annuler", "cancel", "never mind", "bye", "au revoir",
+        // Hanging up a call.
+        // WakePhrase.normalise drops apostrophes: "c'est bon" arrives as "cest bon".
+        "cest bon", "cest tout", "merci cest tout", "merci au revoir", "merci bobby",
+        "raccroche", "tu peux raccrocher", "tu peux fermer", "ferme lappel", "fin de lappel",
+        "à plus", "a plus", "hang up", "goodbye",
     ]
 
     // Words that suggest the utterance is mid-thought and should get extra silence.

@@ -292,7 +292,7 @@ enum IslandConst {
         .whatsNew:     ViewLayout(height: 232, botX: 62,  botY: nil, botDiameter: 58, agentMode: .none),
         .dashboard:    ViewLayout(height: 300, botX: 68,  botY: nil, botDiameter: 0,  agentMode: .none),
         .stats:        ViewLayout(height: 268, botX: 68,  botY: nil, botDiameter: 0,  agentMode: .none),
-        .assistant:    ViewLayout(height: 190, botX: 68,  botY: nil, botDiameter: 0,  agentMode: .none),
+        .assistant:    ViewLayout(height: 230, botX: 68,  botY: nil, botDiameter: 0,  agentMode: .none),
     ]
 
     // Project colors — keyed by lowercase display name or slug

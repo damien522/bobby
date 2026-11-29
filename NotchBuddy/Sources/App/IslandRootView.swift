@@ -108,6 +108,13 @@ struct IslandContainer: View {
         let greetingActive = state.mode == .expanded && state.view == .greeting
 
         return ZStack(alignment: .topLeading) {
+            #if !APPSTORE
+            // The light that bleeds out from under the island (a notification, the dictation).
+            IslandGlowView(glow: state.mode == .expanded ? .none : state.islandGlow,
+                           width: islandWidth, height: islandHeight,
+                           cornerRadius: cornerRadius, topRadius: islandTopRadius)
+                .animation(.easeInOut(duration: 0.3), value: state.islandGlow)
+            #endif
             // Black island shape
             IslandShape(width: islandWidth, height: islandHeight,
                         cornerRadius: cornerRadius, topRadius: islandTopRadius)
@@ -217,12 +224,20 @@ struct IslandContainer: View {
                     .animation(.spring(response: 0.3, dampingFraction: 0.8), value: demoEngine.isActive)
             }
 
+            #if !APPSTORE
+            // The resting notch, widened: a notification, the dictation or the call.
+            if showsStrip {
+                IslandStripView(state: state, islandW: islandWidth, islandH: islandHeight)
+                    .transition(.opacity)
+            }
+            #endif
+
             Group {
                 // In a corner the tile holds Bobby alone: no room for the mini Bobbys.
-                if state.mode == .compact && !state.islandPlacement.isCorner {
+                if state.mode == .compact && !state.islandPlacement.isCorner && !showsStrip {
                     CompactMiniGrid(state: state)
                         .scaleEffect(IslandRestingLayout(width: islandWidth, height: islandHeight).miniGridScale)
-                        .position(x: islandWidth - 40, y: islandHeight / 2)
+                        .position(x: islandWidth - 20, y: islandHeight / 2)
                         .transition(.opacity)
                 }
             }
@@ -232,9 +247,10 @@ struct IslandContainer: View {
         .onChange(of: state.mode) { oldMode, newMode in
             let shrinking = modeOrder(newMode) < modeOrder(oldMode)
             let anim = shrinking ? closeEase : openSpring
-            let (w, h) = islandSize(mode: newMode, view: state.view,
-                                    progress: state.uploadProgress,
-                                    nw: state.notchWidth, nh: state.notchHeight)
+            let (w0, h) = islandSize(mode: newMode, view: state.view,
+                                     progress: state.uploadProgress,
+                                     nw: state.notchWidth, nh: state.notchHeight)
+            let w = w0 + stripExtra(mode: newMode)
             let cr  = islandCorner(newMode)
             // In a corner the island floats: its top corners are rounded too.
             let tr: CGFloat = state.islandPlacement.isCorner ? cr : 0
@@ -259,6 +275,12 @@ struct IslandContainer: View {
                 islandWidth  = w
                 islandHeight = newView == .prompt ? chatPromptHeight : h
             }
+        }
+        .onChange(of: showsStrip) { _, _ in
+            guard state.mode == .compact else { return }
+            let (w, _) = islandSize(mode: .compact, view: state.view,
+                                    nw: state.notchWidth, nh: state.notchHeight)
+            withAnimation(openSpring) { islandWidth = w + stripExtra(mode: .compact) }
         }
         .onChange(of: state.chatHistory.count) { _, _ in
             guard state.mode == .expanded, state.view == .prompt else { return }
@@ -297,6 +319,26 @@ struct IslandContainer: View {
             cornerRadius = islandCorner(state.mode)
             islandTopRadius = state.islandPlacement.isCorner ? cornerRadius : 0
         }
+    }
+
+    /// Something to say in the resting notch (not in a screen corner: no room there).
+    private var showsStrip: Bool {
+        #if !APPSTORE
+        return state.mode == .compact && !state.islandPlacement.isCorner && state.stripActive
+        #else
+        return false
+        #endif
+    }
+
+    /// The resting notch widens on both sides for the strip: room right of the camera.
+    private func stripExtra(mode: IslandMode) -> CGFloat {
+        guard mode == .compact else { return 0 }
+        #if !APPSTORE
+        guard !state.islandPlacement.isCorner, state.stripActive else { return 0 }
+        return 80
+        #else
+        return 0
+        #endif
     }
 
     /// The island's corner radius: in a screen corner, resting or compact, a round tile.
@@ -521,7 +563,7 @@ func botPosition(mode: IslandMode, view: IslandView, islandW: CGFloat, islandH: 
     case .hidden:
         return hasNotch ? (46, 16, 6, 0)
             : (islandW / 2, resting.botCenterY, resting.botDiameter, 1)
-    case .compact: return (40, resting.botCenterY, resting.botDiameter, 1)
+    case .compact: return (20, resting.botCenterY, resting.botDiameter, 1)
     case .expanded:
         let layout = IslandConst.viewLayouts[view]!
         let diameter = layout.botDiameter

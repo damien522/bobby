@@ -537,6 +537,14 @@ final class AppState: ObservableObject {
     /// Listening / thinking / speaking — drives per-frame Bobby animations.
     /// Set by IslandWindowController; read by BotCanvasView each display frame.
     @Published var voiceSubState: BotVoiceSubState = .none
+    /// The light around the notch (IslandGlowView): a notification, the dictation, words sent.
+    @Published var islandGlow: IslandGlow = .none
+    /// A notification's one line in the widened resting notch, "" for none.
+    @Published var stripText: String = ""
+    /// A call with Bobby is on since then: "Hey Bobby" until "merci", silence or the red button.
+    @Published var callStart: Date? = nil
+    /// The resting notch has something to show (IslandStripView).
+    var stripActive: Bool { islandGlow != .none || !stripText.isEmpty || callStart != nil }
     #endif
 
     // Claude plan gauge (from statusline hook)

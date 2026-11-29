@@ -90,6 +90,8 @@ final class VoiceEngine: ObservableObject {
 
     /// Initial silence timeout for the current direct-listen session.
     private var directInitialTimeout: TimeInterval = 3.0
+    /// When the current direct listen began (nil once it has been restarted or ended).
+    private var directStartedAt: Date?
     private static let wakeFirstWordTimeout: TimeInterval = 5.0
     private static let silenceTimeout:           TimeInterval = 1.5
     private static let commandMaxTime:           TimeInterval = 20.0
@@ -160,6 +162,9 @@ final class VoiceEngine: ObservableObject {
         guard isEnabled, !isPaused, !isListeningForCommand else { return }
         guard let audio = audio, let spotter = spotter, let loc = locale else { return }
         wakeWindowWork?.cancel(); wakeWindowWork = nil
+        // A wake window about to open (VAD heard Bobby's last words) would race this one.
+        deferredStartWork?.cancel(); deferredStartWork = nil
+        directStartedAt = Date()
         // Close any active wake window first — TTS audio can trigger VAD and leave
         // an active window open; beginWindow returns false (alreadyActive) otherwise.
         if spotter.isActive { spotter.endWindow() }
@@ -203,6 +208,9 @@ final class VoiceEngine: ObservableObject {
     // MARK: - Pipeline lifecycle
 
     private func startAudioPipeline() {
+        // "Hey Bobby" on: the cloned voice and the call's brain load now, so a call answers at once.
+        if OmniVoice.isActive { Task { await OmniVoiceServer.shared.warmUp() } }
+        if LocalBrain.isActive { Task { await LocalBrainServer.shared.warmUp() } }
         guard audio == nil else { return }
         guard let loc = suitableLocale() else {
             recognizerUnavailable = true
@@ -228,7 +236,17 @@ final class VoiceEngine: ObservableObject {
         }
 
         s.onCommandEnd = { [weak self] in
-            self?.endCommand(postFinished: true)
+            guard let self else { return }
+            // A recognition task that fails at once (error 1110 right after the previous one was
+            // cancelled) is not silence: start it again once instead of ending the call.
+            if let t = self.directStartedAt, Date().timeIntervalSince(t) < 1, self.commandTranscript.isEmpty,
+               let spotter = self.spotter, let audio = self.audio, let loc = self.locale {
+                self.directStartedAt = nil
+                appendAppLog("nb.log", "[Voice] direct listen ended at once, restarted")
+                if spotter.isActive { _ = spotter.endWindow() }
+                if spotter.beginWindow(locale: loc, preroll: audio.drainPreroll(), startInCommandPhase: true) { return }
+            }
+            self.endCommand(postFinished: true)
         }
 
         s.onWakeWindowEnded = { [weak self] wasError in
@@ -682,6 +700,7 @@ final class VoiceEngine: ObservableObject {
         silenceWork?.cancel();    silenceWork    = nil
         commandMaxWork?.cancel(); commandMaxWork = nil
         guard isListeningForCommand else { return }
+        directStartedAt = nil
         audio?.bypassVAD  = false
         audio?.resetVAD()
         voiceSegmentActive = false

@@ -1,5 +1,6 @@
 #if !APPSTORE
 import AppKit
+import Combine
 import SwiftUI
 
 /// The edge of the screen the pill lives on, centred on it.
@@ -602,7 +603,7 @@ final class FlowPillController {
 
     let model = FlowPillModel()
     private let smoother = FlowLevelSmoother()
-    private let bands: FlowAudioBands
+    let bands: FlowAudioBands
     private var panel: NSPanel?
     private var restTask: Task<Void, Never>?
     private var announceTask: Task<Void, Never>?
@@ -617,9 +618,43 @@ final class FlowPillController {
         self.bands = bands
         model.stopNote = { NoteTaker.shared.stop() }
         model.dismissAnnouncement = { [weak self] in self?.dismissAnnouncement() }
+        var last = model.phase
+        phaseSink = model.$phase.dropFirst().sink { [weak self] new in
+            let old = last
+            last = new
+            // @Published fires before the value is stored: read it on the next turn.
+            DispatchQueue.main.async { self?.phaseChanged(from: old, to: new) }
+        }
     }
 
-    private var shouldShow: Bool { dictationOn || model.noteStartedAt != nil || model.announcement != nil }
+    /// Nothing at the bottom of the screen while I dictate: the notch lights up instead
+    /// (design-src/notch/encoche-vivante.html). The pill only comes for the Notetaker, a message,
+    /// or a dictation that went wrong.
+    private var shouldShow: Bool {
+        model.noteStartedAt != nil || model.announcement != nil
+            || [.copied, .failed, .pastedAgain].contains(model.phase)
+    }
+    private var phaseSink: AnyCancellable?
+    private var sentWork: DispatchWorkItem?
+
+    /// The dictation in the notch: lit while I speak and while the words are made, a green
+    /// flash when they are pasted.
+    private func phaseChanged(from old: FlowPillModel.Phase, to new: FlowPillModel.Phase) {
+        let state = AppState.shared
+        sentWork?.cancel()
+        switch new {
+        case .listening, .locked, .thinking:
+            state.islandGlow = .dictation
+        case .idle where old == .thinking:
+            state.islandGlow = .sent
+            let work = DispatchWorkItem { if AppState.shared.islandGlow == .sent { AppState.shared.islandGlow = .none } }
+            sentWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9, execute: work)
+        default:
+            if state.islandGlow == .dictation || state.islandGlow == .sent { state.islandGlow = .none }
+        }
+        updateVisibility()
+    }
 
     /// The Notetaker records (a date) or stopped (nil): the pill shows it even when dictation is off.
     func setNote(_ start: Date?) {
@@ -810,10 +845,6 @@ final class FlowPillController {
     /// The key is down: open on the screen the mouse is on.
     func listen() {
         restTask?.cancel()
-        if panel == nil { build() }
-        guard let panel else { return }
-        place(panel, onMouseScreen: true)
-        panel.orderFrontRegardless()
         smoother.reset()
         model.tooltip = nil
         model.phase = .listening

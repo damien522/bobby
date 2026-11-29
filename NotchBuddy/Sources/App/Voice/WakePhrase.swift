@@ -88,6 +88,8 @@ enum WakePhrase {
         var t = normalise(w)
         t = t
             .replacingOccurrences(of: "okay",   with: "ok")
+        // French recognition hears "Hey" as "Et", "Hé" or "Eh" (only used to match the wake phrase).
+        if ["et", "hé", "he", "eh", "hei", "hay"].contains(t) { t = "hey" }
         // How speech recognition tends to spell "Bobby".
         if ["bobbie", "bobbi", "bobi", "bobie", "boby", "bobbys"].contains(t) { t = "bobby" }
         return t

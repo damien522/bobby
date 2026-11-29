@@ -20,6 +20,9 @@ final class IslandWindowController: NSWindowController {
     private var autoCloseSubscription: AnyCancellable?
     private var absenceSubscription: AnyCancellable?
     private var openOnHoverSubscription: AnyCancellable?
+    /// Shows the resting notch while it has something to say (IslandStripView).
+    private var stripSubscription: AnyCancellable?
+    private var notifyWork: DispatchWorkItem?
 
     // Confused recovery timer (set by handleDizzy)
     private var confusedRecoveryTimer: DispatchWorkItem?
@@ -346,8 +349,11 @@ final class IslandWindowController: NSWindowController {
             case .listening:
                 // Island stays compact; caption panel handles display.
                 #if !APPSTORE
-                let screen = IslandWindowController.islandScreen()
-                VoiceCaptionManager.shared.show(on: screen, notchHeight: AppState.shared.notchHeight)
+                // A call shows in the notch itself (resting strip, a click opens it).
+                if AppState.shared.callStart == nil {
+                    let screen = IslandWindowController.islandScreen()
+                    VoiceCaptionManager.shared.show(on: screen, notchHeight: AppState.shared.notchHeight)
+                }
                 #endif
             }
         }
@@ -380,6 +386,14 @@ final class IslandWindowController: NSWindowController {
                 AppState.shared.voiceSubState = .listening
                 self?.voiceContextExpiry?.cancel()
                 if !isDirect {
+                    // "Hey Bobby" starts a call: it lasts until "merci", silence or the red button.
+                    if AppState.shared.callStart == nil {
+                        AppState.shared.callStart = Date()
+                        appendAppLog("nb.log", "[Voice] call started")
+                        // The cloned voice's server takes a few seconds to start: now, while I speak.
+                        if OmniVoice.isActive { Task { await OmniVoiceServer.shared.warmUp() } }
+                        if LocalBrain.isActive { Task { await LocalBrainServer.shared.warmUp() } }
+                    }
                     VoiceActionRunner.shared.pendingQuestion = nil
                     // The island stays compact now: the tick says "I heard OK Bobby".
                     if AppState.shared.soundEnabled { SoundEngine.shared.play("tick") }
@@ -410,6 +424,10 @@ final class IslandWindowController: NSWindowController {
                         AppState.shared.voiceResult = result
                         self.expand(to: .voiceResult)
                         self.scheduleVoiceDismiss(delay: 1.5)
+                    } else if AppState.shared.callStart != nil {
+                        // A call stays open through silences: listen again, until "au revoir" or the red button.
+                        AppState.shared.voiceSubState = .listening
+                        VoiceEngine.shared.startConversationTurn(firstWordTimeout: 30)
                     } else if self.isInConversation {
                         // No answer to Bobby's question: stop listening.
                         self.closeVoiceTurn()
@@ -643,6 +661,10 @@ final class IslandWindowController: NSWindowController {
     }
 
     func setMode(_ mode: IslandMode) {
+        #if !APPSTORE
+        // A notification, the dictation or a call shows in the resting notch: don't hide it.
+        let mode: IslandMode = (mode == .hidden && state.stripActive) ? .compact : mode
+        #endif
         let prev = state.mode
         guard mode != prev else { return }
         let shrinking = modeLevel(mode) < modeLevel(prev)
@@ -937,12 +959,64 @@ final class IslandWindowController: NSWindowController {
             self.fsm.openedExternally()
             self.expand(to: view)
         }
+        #if !APPSTORE
+        // The fn answer is read: fold after the auto-close delay (15 s), unless the pointer is on it.
+        NotificationCenter.default.addObserver(forName: .assistantAnswered, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.state.mode == .expanded, self.state.view == .assistant, !self.wasInIsland else { return }
+                self.fsm.mouseLeft()
+            }
+        }
+        #endif
 
         // Hook server compact reveal (non-alert work events: session start, tool use, etc.)
         NotificationCenter.default.addObserver(forName: .hookReveal, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
             self.fsm.reveal()
         }
+
+        #if !APPSTORE
+        // The red button: Bobby stops talking and listening, the call ends.
+        NotificationCenter.default.addObserver(forName: .callHangUp, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.state.callStart != nil else { return }
+                VoiceSpeaker.shared.onDidFinish = nil
+                VoiceSpeaker.shared.stop()
+                VoiceEngine.shared.cancelListening()
+                self.closeVoiceTurn()
+            }
+        }
+        // A notification: the resting notch lights up and says it for a few seconds.
+        NotificationCenter.default.addObserver(forName: .islandNotify, object: nil, queue: .main) { [weak self] note in
+            let line = note.object as? String ?? ""
+            MainActor.assumeIsolated {
+                guard let self, self.state.mode != .expanded, self.state.callStart == nil,
+                      self.state.islandGlow != .dictation else { return }
+                self.state.stripText = line
+                self.state.islandGlow = .notify
+                self.notifyWork?.cancel()
+                let work = DispatchWorkItem { [weak self] in
+                    guard let self, self.state.islandGlow == .notify else { return }
+                    self.state.islandGlow = .none
+                    self.state.stripText = ""
+                }
+                self.notifyWork = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + 4, execute: work)
+            }
+        }
+        // The strip comes and goes: show the resting notch for it, hide it again after.
+        stripSubscription = state.$islandGlow.combineLatest(state.$stripText, state.$callStart)
+            .map { glow, text, call in glow != .none || !text.isEmpty || call != nil }
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] on in
+                MainActor.assumeIsolated {
+                    guard let self, self.state.mode != .expanded else { return }
+                    if on { self.setMode(.compact) }
+                    else if self.fsm.state == .hidden { self.setMode(.hidden) }
+                }
+            }
+        #endif
 
         // Music started playing: reveal silently (no peek sound)
         NotificationCenter.default.addObserver(forName: .musicReveal, object: nil, queue: .main) { [weak self] _ in
@@ -1095,7 +1169,14 @@ final class IslandWindowController: NSWindowController {
                     finishDrag()
                 } else {
                     self.attachDragStart = nil
-                    if hadPendingClick && self.state.mode != .expanded {
+                    if hadPendingClick && self.state.mode != .expanded && self.state.callStart != nil {
+                        // Next turn of the run loop: the red button (same click) may have hung up.
+                        DispatchQueue.main.async {
+                            guard self.state.callStart != nil else { return }
+                            self.fsm.openedExternally()
+                            self.expand(to: .listening)
+                        }
+                    } else if hadPendingClick && self.state.mode != .expanded {
                         if self.fsm.state == .home {
                             // FSM already thinks it's open (e.g. the view folded it): just reopen.
                             self.expand(to: self.defaultView())
@@ -1624,8 +1705,12 @@ final class IslandPanel: NSPanel {
 
     func currentIslandFrame(nw: CGFloat, nh: CGFloat) -> CGRect {
         let s = AppState.shared
-        let (w, fixedH) = islandSize(mode: s.mode, view: s.view,
+        var (w, fixedH) = islandSize(mode: s.mode, view: s.view,
                                       progress: s.uploadProgress, nw: nw, nh: nh)
+        #if !APPSTORE
+        // The resting notch widened for a notification, the dictation or a call (IslandContainer).
+        if s.mode == .compact && !s.islandPlacement.isCorner && s.stripActive { w += 80 }
+        #endif
         let h: CGFloat
         if s.mode == .expanded && s.view == .prompt {
             let base: CGFloat = 240
@@ -1686,7 +1771,7 @@ extension IslandWindowController {
         // ── Claude as the brain (Settings → Voice, the user's Anthropic key) ───────
         // Every phrase goes to Claude, which acts with Bobby's tools. Only when Claude
         // can't be reached does the phrase parser below take over.
-        if runner.pendingQuestion == nil, ClaudeVoiceBrain.isActive {
+        if runner.pendingQuestion == nil {
             if await handleWithClaude(transcript) { return }
             appendAppLog("nb.log", "[Voice] Claude unreachable, phrase parser used")
         }
@@ -1981,7 +2066,8 @@ extension IslandWindowController {
     /// to someone else, so it only keeps the mic open when it asked something.
     @MainActor
     private func speakAndContinueConversation(_ result: VoiceActionResult) {
-        let asks = Self.isQuestion(result)
+        // In a call Bobby always listens again after answering.
+        let asks = AppState.shared.callStart != nil || Self.isQuestion(result)
         let speaker = VoiceSpeaker.shared
         if VoiceSettings.speakEnabled {
             AppState.shared.voiceSubState = .speaking
@@ -2027,7 +2113,7 @@ extension IslandWindowController {
     private func finishVoiceTurn(expectAnswer: Bool) {
         // First time I speak one language and Bobby answers in another: offer once to
         // answer in mine ("You're speaking French. Want me to answer in French?").
-        if !expectAnswer, !ClaudeVoiceBrain.isActive, !VoiceSettings.languageOfferDone,
+        if !expectAnswer, AppState.shared.callStart == nil, !ClaudeVoiceBrain.isActive, !VoiceSettings.languageOfferDone,
            let spoken = VoiceEngine.shared.speechLocale?.language.languageCode?.identifier,
            ["fr", "en"].contains(spoken), spoken != VoiceSettings.language,
            VoiceEngine.shared.isEnabled {
@@ -2066,21 +2152,42 @@ extension IslandWindowController {
         // A stale "finished speaking" handler must not reopen the mic during the wait.
         VoiceSpeaker.shared.onDidFinish = nil
         let t0 = Date()
-        guard let reply = await ClaudeVoiceBrain.shared.respond(to: transcript), !reply.failed else {
-            return false
-        }
-        appendAppLog("nb.log", "[Voice] Claude turn \(Int(Date().timeIntervalSince(t0) * 1000)) ms\(reply.acted ? ", acted" : "")")
+        // The call's brain: the local model (sentences spoken as they come), else Claude.
+        let firstSound = FirstSound()
+        guard let (reply, streamed) = await Assistant.shared.voiceTurn(transcript, onSentence: { sentence in
+            if !firstSound.done {
+                firstSound.done = true
+                appendAppLog("nb.log", "[Voice] first sentence \(Int(Date().timeIntervalSince(t0) * 1000)) ms after the turn ended")
+                AppState.shared.voiceSubState = .speaking
+            }
+            VoiceSpeaker.shared.enqueue(sentence, locale: VoiceSettings.answerLocale)
+        }) else { return false }
+        appendAppLog("nb.log", "[Voice] turn \(Int(Date().timeIntervalSince(t0) * 1000)) ms\(streamed ? " (local)" : " (Claude)")")
         let fr = VoiceSettings.language == "fr"
-        let text = reply.text.isEmpty ? (fr ? "C'est fait." : "Done.") : reply.text
+        let text = reply.isEmpty ? (fr ? "C'est fait." : "Done.") : reply
         VoiceTranscriptHistory.shared.record(transcript: transcript, note: text, origin: .brain)
         consecutiveFailures = 0
-        if reply.acted { NotificationCenter.default.post(name: .triggerEmote, object: BotEmote.happy) }
         VoiceCaptionManager.shared.appendResponse(text)
         let result = VoiceActionResult(outcome: .success, message: text)
         AppState.shared.voiceResult = result
-        speakAndContinueConversation(result)
+        if streamed && VoiceSettings.speakEnabled {
+            // Already spoken sentence by sentence: listen again once the last one has played.
+            let speaker = VoiceSpeaker.shared
+            if speaker.isBusy {
+                speaker.onDidFinish = { [weak self] in
+                    Task { @MainActor in self?.finishVoiceTurn(expectAnswer: true) }
+                }
+            } else {
+                finishVoiceTurn(expectAnswer: true)
+            }
+        } else {
+            speakAndContinueConversation(result)
+        }
         return true
     }
+
+    /// Set once the first sentence of an answer is on its way to the speaker.
+    private final class FirstSound { var done = false }
 
     /// A file dropped on the notch while the voice email card is open: it becomes the
     /// attachment, and Bobby says so.
@@ -2142,6 +2249,12 @@ extension IslandWindowController {
     /// stays 90 s so a new "OK Bobby, et Stripe aussi" still understands "aussi".
     @MainActor
     private func closeVoiceTurn() {
+        if let start = AppState.shared.callStart {
+            AppState.shared.callStart = nil
+            appendAppLog("nb.log", "[Voice] call ended after \(Int(Date().timeIntervalSince(start))) s, \(Assistant.shared.callTurns.count) turns")
+            Assistant.shared.endCall()
+            if state.view == .listening && state.mode == .expanded { fsm.collapse() }
+        }
         isInConversation = false
         consecutiveFailures = 0
         hasSpokenPasCompris = false
@@ -2219,6 +2332,8 @@ extension Notification.Name {
     static let islandActivateCardSelection = Notification.Name("notchBuddy.islandActivateCardSelection")
     static let openFullSettings    = Notification.Name("notchBuddy.openFullSettings")
     static let hookReveal       = Notification.Name("notchBuddy.hookReveal")
+    /// A notification for the resting notch (object: its one line): it lights up and says it.
+    static let islandNotify     = Notification.Name("notchBuddy.islandNotify")
     static let musicReveal      = Notification.Name("notchBuddy.musicReveal")
     // Greeting ↔ IslandWindowController
     static let greetComplete    = Notification.Name("notchBuddy.greetComplete")
@@ -2248,7 +2363,7 @@ func islandSize(mode: IslandMode, view: IslandView,
     switch mode {
     // In a corner, resting or compact: a square tile with Bobby alone.
     case .hidden:   return corner ? (IslandPlacement.tile, IslandPlacement.tile) : (nw, nh)
-    case .compact:  return corner ? (IslandPlacement.tile, IslandPlacement.tile) : (nw + 160, nh)
+    case .compact:  return corner ? (IslandPlacement.tile, IslandPlacement.tile) : (nw + 80, nh)
     case .expanded:
         if corner && view == .overview {
             let s = MailLayout.detailHeight != nil ? IslandPlacement.homeReadingSize : IslandPlacement.homeSize

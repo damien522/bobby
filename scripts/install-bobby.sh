@@ -16,6 +16,11 @@ xcodebuild -project NotchBuddy/NotchBuddy.xcodeproj -scheme NotchBuddy -configur
 mkdir -p "$APP/Contents/Resources/omnivoice"
 cp build/omnivoice-bin/tts-server "$APP/Contents/Resources/omnivoice/tts-server"
 codesign --force --options runtime --timestamp=none -s "$IDENTITY" "$APP/Contents/Resources/omnivoice/tts-server"
+# The call's local brain: llama.cpp's server, same treatment.
+./scripts/build-llama.sh
+mkdir -p "$APP/Contents/Resources/llama"
+cp build/llama-bin/llama-server "$APP/Contents/Resources/llama/llama-server"
+codesign --force --options runtime --timestamp=none -s "$IDENTITY" "$APP/Contents/Resources/llama/llama-server"
 codesign --force --deep --options runtime --timestamp=none \
   --entitlements NotchBuddy/Resources/Bobby.entitlements -s "$IDENTITY" "$APP"
 codesign --verify --deep --strict "$APP"

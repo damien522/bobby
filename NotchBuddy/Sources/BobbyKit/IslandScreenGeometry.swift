@@ -38,5 +38,5 @@ struct IslandRestingLayout {
     var botDiameter: CGFloat { min(20, max(0, height - 6)) }
     var botCenterY: CGFloat { height / 2 }
     var miniGridScale: CGFloat { min(1, max(0, height - 4) / 28) }
-    var miniGridCenterX: CGFloat { width - 40 }
+    var miniGridCenterX: CGFloat { width - 20 }
 }

@@ -844,6 +844,8 @@ final class HookServer: @unchecked Sendable {
                     $0.state = .question
                     $0.appendStep(message)
                 }
+                NotificationCenter.default.post(name: .islandNotify,
+                                                object: String(localized: "notify.question \(display.projectName)"))
             }
 
         case "Stop":
@@ -873,6 +875,8 @@ final class HookServer: @unchecked Sendable {
                 expandIfNeeded(to: .finished)
             } else {
                 setPillBadge(id: finished, badge: .finished)
+                NotificationCenter.default.post(name: .islandNotify,
+                                                object: String(localized: "notify.finished \(display.projectName)"))
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + SessionBoard.finishMoment) {
                 // The session (or a sibling) may have started a new turn meanwhile.

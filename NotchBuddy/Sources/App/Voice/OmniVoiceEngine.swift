@@ -20,7 +20,7 @@ enum OmniVoice {
         ("omnivoice-base-Q8_0.gguf", 656_395_008),
         ("omnivoice-tokenizer-F32.gguf", 734_300_704),
     ]
-    static let steps = 16
+    static let steps = 12
     static let port = 47863
 
     static var folder: URL {
@@ -85,7 +85,20 @@ actor OmniVoiceServer {
     private let base = URL(string: "http://127.0.0.1:\(OmniVoice.port)")!
 
     /// WAV audio of `text` in the chosen voice, or nil (the speaker then falls back to the Mac voice).
+    /// The sentence being made: the next one waits for it (made together, the first came last).
+    private var tail: Task<Data?, Never>?
+
     func speech(_ text: String) async -> Data? {
+        let previous = tail
+        let job = Task { () -> Data? in
+            _ = await previous?.value
+            return await self.synthesize(text)
+        }
+        tail = job
+        return await job.value
+    }
+
+    private func synthesize(_ text: String) async -> Data? {
         guard let voice = OmniVoice.selectedVoice else { return nil }
         let t0 = Date()
         do {
@@ -123,8 +136,20 @@ actor OmniVoiceServer {
 
     private var quitObserver = false
 
+    /// The launch under way: a second sentence asked meanwhile waits for it (the actor lets it
+    /// in at the first await, when the process runs but doesn't answer yet).
+    private var starting: Task<Void, Error>?
+
     private func ensureRunning() async throws {
+        if let starting { return try await starting.value }
         if let process, process.isRunning { return }
+        let launch = Task { try await self.launch() }
+        starting = launch
+        defer { starting = nil }
+        try await launch.value
+    }
+
+    private func launch() async throws {
         guard let exe = OmniVoice.serverBinary else { throw OmniError.missing("server") }
         // A server left by a crashed Bobby still holds the port and 1.4 GB: end it first.
         let old = Process()
@@ -192,7 +217,7 @@ actor OmniVoiceServer {
         idleTask?.cancel()
         idleTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(300))
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, !VoiceSettings.isEnabled else { return }
             await self?.stop()
             appendAppLog("nb.log", "[OmniVoice] server stopped (idle)")
         }
@@ -278,7 +303,7 @@ final class OmniVoiceStore: ObservableObject {
         modelReady = false
     }
 
-    nonisolated private static func fetch(_ url: URL, progress: @escaping @Sendable (Int64) -> Void) async throws -> URL {
+    nonisolated static func fetch(_ url: URL, progress: @escaping @Sendable (Int64) -> Void) async throws -> URL {
         let (bytes, response) = try await URLSession.shared.bytes(from: url)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw OmniError.audio("Download failed (\(url.lastPathComponent))") }
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
