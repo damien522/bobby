@@ -22,6 +22,38 @@ enum ClaudeAppLauncher {
                        options: .regularExpression) != nil
     }
 
+    /// « Envoie dans la conversation X… », « demande dans la discussion Y… ».
+    static func wantsConversation(_ text: String) -> Bool {
+        let t = text.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+        return t.range(of: #"\b(dans|a|sur|in|to) (la |ma |the )?(conversation|discussion|session)\b"#, options: .regularExpression) != nil
+    }
+
+    /// Finds the conversation the request names, writes the message and resumes it in the background.
+    /// What to tell the user.
+    static func sendToConversation(_ request: String, context: String) async -> String {
+        let list = await Task.detached { ConversationIndex.recent() }.value
+        guard let conv = ConversationIndex.best(for: request, in: list) else {
+            return String(localized: "conv.notfound", defaultValue: "**I can't find that conversation.** Say a few words of its title.")
+        }
+        // The Claude app may be writing in it right now: only one writer at a time.
+        if Date().timeIntervalSince(conv.modified) < 60, !BackgroundClaude.shared.isBackground(conv.id) {
+            return String(format: String(localized: "conv.busy %@", defaultValue: "**« %@ » is working right now.** Try again when it's done."), conv.title)
+        }
+        let hint = "Ce message part dans la conversation existante « \(conv.title) », qui a déjà tout son contexte : "
+            + "écris seulement ce qu'il faut y demander, sans la présenter ni la nommer.\n\n"
+        let prompt = await writePrompt(for: request, context: hint + context) ?? request
+        let ok = BackgroundClaude.isTrusted(conv.folder)
+            && BackgroundClaude.shared.start(prompt: prompt, folder: conv.folder, resume: conv.id) != nil
+        appendAppLog("nb.log", "[ClaudeApp] conversation \(conv.id.prefix(8)): \(ok ? "resumed" : "failed")")
+        if !ok {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(prompt, forType: .string)
+            return String(format: String(localized: "conv.failed %@", defaultValue: "**I couldn't resume « %@ ».** The message is on the clipboard."), conv.title)
+        }
+        let quoted = prompt.split(separator: "\n", omittingEmptySubsequences: false).map { "> " + $0 }.joined(separator: "\n")
+        return String(format: String(localized: "conv.sent %@", defaultValue: "**Sent in « %@ ».** Its progress shows in the notch."), conv.title) + "\n\n" + quoted
+    }
+
     /// The prompt Claude gets: written by Claude (fast model) from the request and the short memory.
     static func writePrompt(for request: String, context: String) async -> String? {
         let system = """

@@ -321,6 +321,8 @@ enum BrainTools {
              ["agent": ["type": "string", "enum": ["claude", "codex"]],
               "instruction": ["type": "string", "description": "La consigne complète, autonome."],
               "project": ["type": "string", "description": "Nom du projet (dossier), si connu."]], ["agent", "instruction"]),
+        tool("send_to_conversation", "Envoie un message dans une conversation Claude Code existante, nommée par son titre (« dans la conversation X »).",
+             ["request": ["type": "string", "description": "Sa demande complète, avec le titre de la conversation."]], ["request"]),
         tool("open_app", "Ouvre une application du Mac.", ["name": ["type": "string"]], ["name"]),
         tool("weather", "Météo d'une ville, aujourd'hui ou demain (prévision réelle : température, ciel, pluie, vent).",
              ["city": ["type": "string"], "day": ["type": "string", "enum": ["today", "tomorrow"]]], ["city"]),
@@ -357,6 +359,9 @@ enum BrainTools {
             return await askAccounts(s("question"))
         case "start_task":
             return startTask(agent: s("agent"), instruction: s("instruction"), project: s("project"))
+        case "send_to_conversation":
+            let said = await ClaudeAppLauncher.sendToConversation(s("request"), context: s("request"))
+            return said.replacingOccurrences(of: "**", with: "").components(separatedBy: "\n\n").first ?? said
         case "open_app":
             return LiveVoiceInfo.shared.openApp(s("name"), locale: locale).message
         case "weather":

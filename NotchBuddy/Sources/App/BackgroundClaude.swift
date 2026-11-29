@@ -40,8 +40,11 @@ final class BackgroundClaude {
         return ((projects[path] as? [String: Any])?["hasTrustDialogAccepted"] as? Bool) == true
     }
 
-    /// Starts Claude Code on `prompt` in `folder`, with no window. The session's id, or nil.
-    func start(prompt: String, folder: String) -> String? {
+    /// Starts Claude Code on `prompt` in `folder`, with no window, or resumes the conversation
+    /// `resume` with it (« envoie dans la conversation… »). The session's id, or nil.
+    func start(prompt: String, folder: String, resume: String? = nil) -> String? {
+        // Already running here: the message is typed into it.
+        if let resume, sessions[resume] != nil { return send(prompt, to: resume) ? resume : nil }
         let master = posix_openpt(O_RDWR | O_NOCTTY)
         guard master >= 0, grantpt(master) == 0, unlockpt(master) == 0, let name = ptsname(master) else {
             appendAppLog("nb.log", "[BackgroundClaude] no pseudo-terminal")
@@ -53,11 +56,12 @@ final class BackgroundClaude {
         var size = winsize(ws_row: 40, ws_col: 120, ws_xpixel: 0, ws_ypixel: 0)
         _ = ioctl(master, TIOCSWINSZ, &size)
 
-        let id = UUID().uuidString.lowercased()
+        let id = resume ?? UUID().uuidString.lowercased()
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/zsh")
         // The user's login shell finds `claude` as in any terminal; the prompt travels in the env.
-        process.arguments = ["-lic", #"exec claude --session-id "$BOBBY_SESSION" "$BOBBY_PROMPT""#]
+        process.arguments = ["-lic", resume == nil ? #"exec claude --session-id "$BOBBY_SESSION" "$BOBBY_PROMPT""#
+                                                   : #"exec claude --resume "$BOBBY_SESSION" "$BOBBY_PROMPT""#]
         process.currentDirectoryURL = URL(fileURLWithPath: folder)
         // A clean start: nothing inherited from a Claude Code that may have started Bobby (its
         // entrypoint, permission mode…), so the session is Bobby's and asks like a terminal one.

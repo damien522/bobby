@@ -1,6 +1,10 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "conv.notfound": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "**I can't find that conversation.** Say a few words of its title."}}, "fr": {"stringUnit": {"state": "translated", "value": "**Je ne trouve pas cette conversation.** Dis quelques mots de son titre."}}}},
+    "conv.busy %@": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "**« %@ » is working right now.** Try again when it's done."}}, "fr": {"stringUnit": {"state": "translated", "value": "**« %@ » est en train de travailler.** Réessaie quand c'est fini."}}}},
+    "conv.failed %@": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "**I couldn't resume « %@ ».** The message is on the clipboard."}}, "fr": {"stringUnit": {"state": "translated", "value": "**Je n'ai pas pu reprendre « %@ ».** Le message est dans le presse-papiers."}}}},
+    "conv.sent %@": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "**Sent in « %@ ».** Its progress shows in the notch."}}, "fr": {"stringUnit": {"state": "translated", "value": "**Envoyé dans « %@ ».** Son avancement s'affiche dans l'encoche."}}}},
     "lib.tools": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "What Bobby's agents may do"}}, "fr": {"stringUnit": {"state": "translated", "value": "Ce que les agents de Bobby peuvent faire"}}}},
     "lib.tools.none": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Its tools show here after the next scan."}}, "fr": {"stringUnit": {"state": "translated", "value": "Ses outils apparaissent ici après la prochaine analyse."}}}},
     "lib.tools.all": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "All:"}}, "fr": {"stringUnit": {"state": "translated", "value": "Tout :"}}}},

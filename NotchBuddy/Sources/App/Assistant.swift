@@ -226,7 +226,7 @@ final class Assistant: ObservableObject {
         files = []
         busy = true
         // The notch stays closed while Bobby works (a spinner and a word); the answer opens it.
-        AppState.shared.assistantStatus = ClaudeAppLauncher.wants(text)
+        AppState.shared.assistantStatus = ClaudeAppLauncher.wants(text) || ClaudeAppLauncher.wantsConversation(text)
             ? String(localized: "assistant.status-launch", defaultValue: "Starting Claude…")
             : MemorySearch.wants(text)
             ? String(localized: "assistant.status-memory", defaultValue: "Searching your conversations…")
@@ -243,6 +243,19 @@ final class Assistant: ObservableObject {
             remember(text, answer)
             busy = false
             NotificationCenter.default.post(name: .assistantAnswered, object: nil)
+            return
+        }
+        // « Envoie dans la conversation Analyse page produit… »: that conversation, resumed.
+        if ClaudeAppLauncher.wantsConversation(text) {
+            task = Task { [weak self] in
+                guard let self else { return }
+                let said = await ClaudeAppLauncher.sendToConversation(text, context: self.withMemory(text))
+                guard !Task.isCancelled else { return }
+                self.answer = said
+                self.remember(text, said)
+                self.busy = false
+                NotificationCenter.default.post(name: .assistantAnswered, object: nil)
+            }
             return
         }
         // « Lance une recherche via Claude sur… »: Bobby writes the prompt and sends it in the Claude app.
