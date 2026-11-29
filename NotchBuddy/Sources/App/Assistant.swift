@@ -46,16 +46,20 @@ final class Assistant: ObservableObject {
 
     // MARK: - Short memory (the fn key and calls share it)
 
-    struct Exchange { let q: String; let a: String }
-    /// The last exchanges, so « va plus loin » knows about what. Forgotten after 30 quiet minutes.
-    private var memory: [Exchange] = []
-    private var memoryAt = Date.distantPast
+    struct Exchange: Codable { let q: String; let a: String; var at = Date() }
+    /// The last exchanges, so « va plus loin » knows about what. Kept on disk (a restart doesn't
+    /// wipe them) for 24 hours; the AIs get the last 12.
+    private var memory: [Exchange] = {
+        guard let data = UserDefaults.standard.data(forKey: "assistant.memory"),
+              let saved = try? JSONDecoder().decode([Exchange].self, from: data) else { return [] }
+        return saved
+    }()
 
-    var recentExchanges: [Exchange] { Date().timeIntervalSince(memoryAt) > 1800 ? [] : memory }
+    var recentExchanges: [Exchange] { Array(memory.filter { Date().timeIntervalSince($0.at) < 86_400 }.suffix(12)) }
 
     func remember(_ q: String, _ a: String) {
-        memory = Array((recentExchanges + [Exchange(q: q, a: String(a.prefix(1500)))]).suffix(8))
-        memoryAt = Date()
+        memory = Array((memory.filter { Date().timeIntervalSince($0.at) < 86_400 } + [Exchange(q: q, a: String(a.prefix(600)))]).suffix(20))
+        if let data = try? JSONEncoder().encode(memory) { UserDefaults.standard.set(data, forKey: "assistant.memory") }
     }
 
     private func withMemory(_ text: String) -> String {

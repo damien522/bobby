@@ -25,7 +25,12 @@ enum ClaudeAppLauncher {
     /// « Envoie dans la conversation X… », « demande dans la discussion Y… ».
     static func wantsConversation(_ text: String) -> Bool {
         let t = text.lowercased().folding(options: .diacriticInsensitive, locale: nil)
-        return t.range(of: #"\b(dans|a|sur|in|to) (la |ma |the )?(conversation|discussion|session)\b"#, options: .regularExpression) != nil
+        // A sending verb, then the conversation: « envoie ça à la conv Analyse… », « demande dans le chat Bobby… ».
+        let verb = #"\b(envoie|envoyer|envoies|demande|demander|ecris|ecrire|colle|coller|balance|mets|poste|dis(?![- ]moi)|send|ask|tell|write|post)\b"#
+        let noun = #"\b(conversation|conv|convo|discussion|session|chat)\b"#
+        guard let v = t.range(of: verb, options: .regularExpression),
+              let n = t.range(of: noun, options: .regularExpression) else { return false }
+        return v.lowerBound < n.lowerBound
     }
 
     /// Finds the conversation the request names, writes the message and resumes it in the background.
@@ -33,6 +38,7 @@ enum ClaudeAppLauncher {
     static func sendToConversation(_ request: String, context: String) async -> String {
         let list = await Task.detached { ConversationIndex.recent() }.value
         guard let conv = ConversationIndex.best(for: request, in: list) else {
+            appendAppLog("nb.log", "[ClaudeApp] conversation: none matched (\(list.count) recent)")
             return String(localized: "conv.notfound", defaultValue: "**I can't find that conversation.** Say a few words of its title.")
         }
         // The Claude app may be writing in it right now: only one writer at a time.
