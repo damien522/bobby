@@ -650,7 +650,7 @@ final class DesktopBobbyController {
     }
 
     private func handleDragRelease(at mouse: NSPoint) {
-        let islandController = (NSApp.delegate as? AppDelegate)?.islandController
+        let islandController = IslandWindowController.shared
         let inNotchZone = islandController?.window?.frame.contains(mouse) == true
 
         if inNotchZone {

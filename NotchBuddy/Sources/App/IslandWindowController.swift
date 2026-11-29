@@ -78,7 +78,11 @@ final class IslandWindowController: NSWindowController {
     // Island-local key monitor (active only when island is key window)
     private var localKeyMonitor: Any?
 
+    /// The one island. NSApp.delegate is SwiftUI's adaptor, not AppDelegate: reach the island here.
+    private(set) static weak var shared: IslandWindowController?
+
     convenience init() {
+        defer { Self.shared = self }
         let screen = Self.targetScreen(for: AppState.shared.islandDisplay)
         Self.currentScreen = screen
         let geometry = Self.restingGeometry(for: screen)

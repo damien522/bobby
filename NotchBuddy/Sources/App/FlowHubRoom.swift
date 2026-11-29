@@ -822,7 +822,7 @@ private struct RoomQuestionCard: View {
 @MainActor
 private enum RoomIsland {
     static func open(_ view: IslandView) {
-        (NSApp.delegate as? AppDelegate)?.islandController?.expand(to: view)
+        IslandWindowController.shared?.expand(to: view)
     }
 }
 
