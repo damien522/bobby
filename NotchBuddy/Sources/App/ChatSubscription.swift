@@ -76,6 +76,10 @@ extension AppState {
         #if !APPSTORE
         if usesSubscription(chatProvider) {
             let tool = (chatProvider.installedCLI ?? chatProvider.subscriptionCLIs.first)?.displayName ?? ""
+            if chatProvider == .openai {
+                let name = AppState.codexModels().first { $0.id == codexChatModel }?.label ?? codexChatModel
+                return name.isEmpty ? "Codex" : "\(name) · Codex"
+            }
             return chatProvider == .anthropic ? "\(claudeModel) · \(tool)" : tool
         }
         #endif
@@ -100,6 +104,7 @@ extension AppState {
     /// The model the chat's picker shows as chosen: the tool's own default ("") when a
     /// tool other than Claude Code answers.
     var pickerModel: String {
-        usesSubscription(chatProvider) && chatProvider != .anthropic ? "" : activeChatModel
+        if usesSubscription(chatProvider) && chatProvider == .openai { return codexChatModel }
+        return usesSubscription(chatProvider) && chatProvider != .anthropic ? "" : activeChatModel
     }
 }

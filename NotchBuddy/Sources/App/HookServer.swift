@@ -111,7 +111,7 @@ final class HookServer: @unchecked Sendable {
                                               command: head.command, inputKey: head.inputKey,
                                               pillId: head.displayPill, id: head.id,
                                               queueCount: approvals.count,
-                                              projectName: head.projectName)
+                                              projectName: head.projectName, plan: head.plan)
         state.isPinned = true
         // Approval always forces the island open — the user must be able to respond.
         // Save the focus once, so it comes back when the last request is gone.
@@ -248,7 +248,9 @@ final class HookServer: @unchecked Sendable {
             SessionLine(id: line.session, title: line.value.title,
                         state: waiting[line.session] ?? line.value.state,
                         lastStep: Self.readableStep(line.value.steps.last ?? ""),
-                        isShown: line.session == shown)
+                        isShown: line.session == shown,
+                        finalLine: line.value.finalLine, createdFiles: line.value.createdFiles,
+                        stepCount: line.value.steps.count)
         }
         if state.tasks[index].sessionLines != lines { state.tasks[index].sessionLines = lines }
     }
@@ -264,6 +266,7 @@ final class HookServer: @unchecked Sendable {
             task.stepIndex = max(0, session.steps.count - 1)
         }
         task.finalLine = session.finalLine
+        task.createdFiles = session.createdFiles
         // A third-party agent's pill keeps the agent's name; Claude Code's and Codex's take the session's.
         if !session.title.isEmpty, task.isIntegration || task.pill == "agent_claude-desktop" || task.id != task.pill {
             task.name = session.title
@@ -371,7 +374,7 @@ final class HookServer: @unchecked Sendable {
                                                   command: head.command, inputKey: head.inputKey,
                                                   pillId: head.displayPill, id: head.id,
                                                   queueCount: approvals.count,
-                                                  projectName: head.projectName)
+                                                  projectName: head.projectName, plan: head.plan)
             state.isPinned = true
             withAnimation(.spring(response: 0.5, dampingFraction: 0.72)) { state.focusId = head.displayPill }
             expandIfNeeded(to: .approval)
@@ -766,6 +769,7 @@ final class HookServer: @unchecked Sendable {
                 $0.state = .thinking
                 $0.finalLine = nil
                 $0.endedAt = nil
+                $0.createdFiles = []
                 if let prompt = payload["prompt"] as? String, !prompt.isEmpty { $0.appendStep(String(prompt.prefix(60))) }
             }
             RecapStore.shared.userPromptSubmit(sessionId: recapSessionId, pillId: agentId, project: projectName)
@@ -804,6 +808,17 @@ final class HookServer: @unchecked Sendable {
             // Live diff for Edit / MultiEdit / Write
             let diffTool = payload["tool_name"] as? String ?? ""
             let diffInput = payload["tool_input"] as? [String: Any] ?? [:]
+            // Rendus: a file Claude Code writes (Write), or one Codex adds in a patch (may be relative).
+            var written: [String] = []
+            if diffTool == "Write", let path = diffInput["file_path"] as? String { written = [path] }
+            if diffTool == "apply_patch", let patch = diffInput["command"] as? String {
+                written = patch.split(separator: "\n").compactMap { line in
+                    line.hasPrefix("*** Add File: ") ? String(line.dropFirst(14)).trimmingCharacters(in: .whitespaces) : nil
+                }
+            }
+            if !written.isEmpty {
+                note { s in for p in written where !s.createdFiles.contains(p) { s.createdFiles.append(p) } }
+            }
             if let diff = buildFileDiff(tool: diffTool, input: diffInput, pillId: agentId) {
                 let idx = state.appendSessionDiff(diff, for: agentId)
                 step(String.makeDiffStep(filename: diff.name, added: diff.added, removed: diff.removed, diffId: idx))
@@ -1148,6 +1163,7 @@ final class HookServer: @unchecked Sendable {
                                    projectName: projectName, cwd: cwd, tool: tool,
                                    command: command, inputKey: inputKey,
                                    hostApp: terminalHost?.bundleId, bundleId: bundleId)
+        if tool == "ExitPlanMode" { entry.plan = toolInput["plan"] as? String }
         if approvals.count < ApprovalQueue.maxPending {
             entry.shownPill = popOutIfShared(pill: pillId, session: Self.boardKey(sessionId, pill: pillId, cwd: cwd),
                                              raw: sessionId, title: projectName)
@@ -1306,6 +1322,18 @@ final class HookServer: @unchecked Sendable {
     /// Called by ApprovalView buttons and the iPhone. Writes the decision to the waiting
     /// nb-hook of request `id` — the one that was on screen. A click that lands after the
     /// card moved on to another request is ignored, so it can never answer the wrong one.
+    @MainActor
+    /// "Modifier le plan" with the user's words: the plan is refused with them, and Claude
+    /// revises it without stopping (no terminal needed).
+    func sendPlanFeedback(_ text: String, for id: UUID? = nil) {
+        guard let head = approvals.head, id == nil || id == head.id else { return }
+        let body: [String: Any] = ["permissionDecision": "change_plan_with", "message": text]
+        guard let data = try? JSONSerialization.data(withJSONObject: body),
+              let json = String(data: data, encoding: .utf8) else { return }
+        RecapStore.shared.recordDecision(pillId: head.pillId, decision: "deny")
+        removeApproval(id: head.id, answer: json)
+    }
+
     @MainActor
     func sendApprovalDecision(_ decision: String, for id: UUID? = nil) {
         // Only intercept a demo card — a real card has a queued request behind it.
@@ -4207,6 +4235,13 @@ def main():
                     sys.stdout.write(json.dumps(out) + '\\n')
                     sys.stdout.flush()
                     sys.exit(0)
+                elif decision == 'change_plan_with':
+                    # Plan pop-up "Modifier": refuse the plan with the user's words, Claude revises it.
+                    msg = 'The user wants changes to this plan: ' + str(resp_obj.get('message', '')) + ' Revise the plan accordingly and present it again.'
+                    out = {'hookSpecificOutput': {'hookEventName': 'PermissionRequest', 'decision': {'behavior': 'deny', 'message': msg}}}
+                    sys.stdout.write(json.dumps(out) + '\\n')
+                    sys.stdout.flush()
+                    sys.exit(0)
                 elif decision == 'change_plan':
                     # Plan card "Change plan": like the terminal's "Tell Claude what to change",
                     # reject the plan and stop Claude so the prompt is free for the change.
@@ -4613,6 +4648,13 @@ def main():
                     answers = resp_obj.get('answers', {})
                     questions = payload.get('tool_input', {}).get('questions', [])
                     out = {'hookSpecificOutput': {'hookEventName': 'PermissionRequest', 'decision': {'behavior': 'allow', 'updatedInput': {'questions': questions, 'answers': answers}}}}
+                    sys.stdout.write(json.dumps(out) + '\\n')
+                    sys.stdout.flush()
+                    sys.exit(0)
+                elif decision == 'change_plan_with':
+                    # Plan pop-up "Modifier": refuse the plan with the user's words, Claude revises it.
+                    msg = 'The user wants changes to this plan: ' + str(resp_obj.get('message', '')) + ' Revise the plan accordingly and present it again.'
+                    out = {'hookSpecificOutput': {'hookEventName': 'PermissionRequest', 'decision': {'behavior': 'deny', 'message': msg}}}
                     sys.stdout.write(json.dumps(out) + '\\n')
                     sys.stdout.flush()
                     sys.exit(0)

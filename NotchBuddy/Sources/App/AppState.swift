@@ -133,6 +133,23 @@ final class AppState: ObservableObject {
     @Published var googleChatModel: String = ChatProvider.google.defaultModel {
         didSet { UserDefaults.standard.set(googleChatModel, forKey: "googleChatModel") }
     }
+    /// Bobby: the model Codex answers the chat with through the ChatGPT plan ("" = Codex's own default).
+    @Published var codexChatModel: String = UserDefaults.standard.string(forKey: "codexChatModel") ?? "" {
+        didSet { UserDefaults.standard.set(codexChatModel, forKey: "codexChatModel") }
+    }
+
+    /// The models Codex offers on this Mac, from its own cache (~/.codex/models_cache.json).
+    static func codexModels() -> [(id: String, label: String)] {
+        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex/models_cache.json")
+        guard let data = try? Data(contentsOf: url),
+              let any = try? JSONSerialization.jsonObject(with: data) else { return [] }
+        let list = (any as? [[String: Any]]) ?? ((any as? [String: Any])?["models"] as? [[String: Any]]) ?? []
+        return list.compactMap { m in
+            guard let slug = m["slug"] as? String, (m["visibility"] as? String ?? "list") == "list" else { return nil }
+            return (slug, m["display_name"] as? String ?? slug)
+        }
+    }
+
     @Published var openAIChatModel: String = ChatProvider.openai.defaultModel {
         didSet { UserDefaults.standard.set(openAIChatModel, forKey: "openAIChatModel") }
     }
@@ -182,6 +199,9 @@ final class AppState: ObservableObject {
                 var models = Self.claudeCodeModels
                 if !models.contains(where: { $0.id == claudeModel }) { models.insert((claudeModel, claudeModel), at: 0) }
                 fetchedProviderModels[provider] = models
+            } else if provider == .openai {
+                fetchedProviderModels[provider] = [("", String(localized: "chat.codex.default", defaultValue: "Codex's default model"))]
+                    + Self.codexModels()
             } else {
                 let tool = (provider.installedCLI ?? provider.subscriptionCLIs.first)?.displayName ?? provider.displayName
                 fetchedProviderModels[provider] = [("", String(format: String(localized: "chat.subscriptions.default-model"), tool))]
@@ -280,7 +300,7 @@ final class AppState: ObservableObject {
 
     /// The models offered when Claude Code answers: its aliases always point at the latest.
     static let claudeCodeModels: [(id: String, label: String)] = [
-        ("sonnet", "Claude Sonnet"), ("opus", "Claude Opus"), ("haiku", "Claude Haiku"),
+        ("opus", "Claude Opus"), ("sonnet", "Claude Sonnet"), ("haiku", "Claude Haiku"),
     ]
 
     /// The model currently active for chat (provider-aware).
@@ -398,7 +418,8 @@ final class AppState: ObservableObject {
     }
 
     // Active integration pills (main workspace pill excluded). Max 4.
-    @Published var activeIntegrations: Set<String> = ["integration_resend", "integration_n8n", "integration_vercel", "integration_github"] {
+    // Bobby: no service on until the user turns one on.
+    @Published var activeIntegrations: Set<String> = [] {
         didSet {
             if let data = try? JSONEncoder().encode(Array(activeIntegrations)) {
                 UserDefaults.standard.set(data, forKey: "activeIntegrations")
@@ -451,7 +472,9 @@ final class AppState: ObservableObject {
     @Published var chatHistory: [ChatMessage] = []
 
     // Pending approval request from Claude Code hook
-    @Published var pendingApproval: ApprovalInfo? = nil
+    @Published var pendingApproval: ApprovalInfo? = nil {
+        didSet { PlanLayout.height = pendingApproval?.tool == "ExitPlanMode" ? 300 : nil }
+    }
 
     // Pending AskUserQuestion from Claude Code hook
     @Published var pendingQuestion: AskQuestion? = nil {

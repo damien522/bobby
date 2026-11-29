@@ -20,6 +20,8 @@ struct QueuedApproval: Equatable, Sendable {
     let inputKey: String
     /// Host app / bundle id of the session, so the card's pill keeps showing where it runs.
     var hostApp: String? = nil
+    /// The whole plan (ExitPlanMode), for the plan pop-up's steps.
+    var plan: String? = nil
     var bundleId: String = ""
     /// When the request arrived (for the log: how long it waited).
     var received = Date()

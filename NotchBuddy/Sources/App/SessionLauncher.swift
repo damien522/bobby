@@ -64,6 +64,20 @@ final class SessionLauncher: ObservableObject {
     }
 
     /// Opens the terminal in the project with Claude Code and the prompt. False when it couldn't.
+    /// Bobby: which agent the next session runs ("claude" or "codex") and with which model ("" = its default).
+    @Published var tool: String = UserDefaults.standard.string(forKey: "launcher.tool") ?? "claude" {
+        didSet { UserDefaults.standard.set(tool, forKey: "launcher.tool") }
+    }
+    @Published var model: String = UserDefaults.standard.string(forKey: "launcher.model") ?? "" {
+        didSet { UserDefaults.standard.set(model, forKey: "launcher.model") }
+    }
+
+    /// The models offered for the chosen agent ("" first: the tool's own default).
+    var models: [(id: String, label: String)] {
+        let def = String(localized: "launch.model.default", defaultValue: "Default model")
+        return [("", def)] + (tool == "codex" ? AppState.codexModels() : AppState.claudeCodeModels)
+    }
+
     @discardableResult
     func launch(prompt: String) -> Bool {
         guard let folder, FileManager.default.fileExists(atPath: folder) else { return false }
@@ -71,7 +85,7 @@ final class SessionLauncher: ObservableObject {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let script = dir.appendingPathComponent("Claude Code \(UUID().uuidString.prefix(8)).command")
         do {
-            try LaunchScript.script(prompt: prompt, folder: folder).write(to: script, atomically: true, encoding: .utf8)
+            try LaunchScript.script(prompt: prompt, folder: folder, tool: tool, model: model).write(to: script, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: script.path)
         } catch {
             appendAppLog("nb.log", "[Launch] couldn't write the script: \(error)")
@@ -110,13 +124,14 @@ struct LaunchView: View {
             CardBackground(wash: .indigo)
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
-                    Text("launch.title")
-                        .font(.system(size: 14, weight: .semibold))
+                    toolPicker.fixedSize()
                     Spacer(minLength: 0)
+                    modelMenu
                     projectMenu
                 }
                 HStack(spacing: 8) {
-                    TextField(String(localized: "launch.placeholder"), text: $text)
+                    TextField(launcher.tool == "codex" ? String(localized: "launch.placeholder.codex", defaultValue: "What should Codex do?")
+                              : String(localized: "launch.placeholder"), text: $text)
                         .textFieldStyle(.plain)
                         .font(.system(size: 13))
                         .focused($focused)
@@ -152,7 +167,9 @@ struct LaunchView: View {
                 .background(Color.white.opacity(0.07))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .simultaneousGesture(TapGesture().onEnded { focused = true })
-                Text(verbatim: failed ? String(localized: "launch.failed") : String(localized: "launch.hint"))
+                Text(verbatim: failed ? String(localized: "launch.failed")
+                     : launcher.tool == "codex" ? String(localized: "launch.hint.codex", defaultValue: "Opens your terminal in the project, with Codex and your words.")
+                     : String(localized: "launch.hint"))
                     .font(.system(size: 11))
                     .foregroundColor(failed ? Color(hex: "#F4505E") : Color(hex: "#8E939C"))
                     .lineLimit(1)
@@ -163,6 +180,57 @@ struct LaunchView: View {
         .onChange(of: state.view) { _, view in
             if view == .launch { focused = true; failed = false }
         }
+    }
+
+    /// Claude Code or Codex.
+    private var toolPicker: some View {
+        HStack(spacing: 2) {
+            ForEach([("claude", "Claude Code", "#FF7A6B"), ("codex", "Codex", "#43CFA0")], id: \.0) { id, name, hex in
+                Button {
+                    guard launcher.tool != id else { return }
+                    launcher.tool = id
+                    launcher.model = ""
+                } label: {
+                    HStack(spacing: 5) {
+                        Circle().fill(Color(hex: hex)).frame(width: 7, height: 7)
+                        Text(verbatim: name).font(.system(size: 11.5, weight: .semibold))
+                    }
+                    .foregroundColor(launcher.tool == id ? Color(hex: "#F5F6F8") : Color(hex: "#8E939C"))
+                    .padding(.horizontal, 9).padding(.vertical, 4)
+                    .background(launcher.tool == id ? Color.white.opacity(0.14) : Color.clear)
+                    .clipShape(RoundedRectangle(cornerRadius: 7))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(2)
+        .background(Color.white.opacity(0.06))
+        .clipShape(RoundedRectangle(cornerRadius: 9))
+    }
+
+    private var modelMenu: some View {
+        Menu {
+            ForEach(launcher.models, id: \.id) { m in
+                Button {
+                    launcher.model = m.id
+                } label: {
+                    if m.id == launcher.model { Label(m.label, systemImage: "checkmark") } else { Text(verbatim: m.label) }
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(verbatim: launcher.models.first { $0.id == launcher.model }?.label ?? launcher.model)
+                    .font(.system(size: 11, weight: .medium)).lineLimit(1)
+                Image(systemName: "chevron.down").font(.system(size: 8))
+            }
+            .foregroundColor(Color(hex: "#C9CDD4"))
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .background(Color.white.opacity(0.06))
+            .clipShape(Capsule())
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
     }
 
     private var projectMenu: some View {

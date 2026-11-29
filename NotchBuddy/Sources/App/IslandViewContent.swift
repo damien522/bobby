@@ -8,9 +8,11 @@ struct IslandViewContent: View {
 
     var body: some View {
         switch view {
-        case .overview:  OverviewView(state: state)
-        case .empty:     EmptyStateView(state: state)
-        case .approval:  ApprovalView(state: state)
+        case .overview:  if HomeView.handles(state) { HomeView(state: state) } else { OverviewView(state: state) }
+        case .empty:     HomeView(state: state)
+        case .dashboard: DashboardView(state: state)
+        case .stats:     StatsView(state: state)
+        case .approval:  if state.pendingApproval?.tool == "ExitPlanMode" { PlanPopupView(state: state) } else { ApprovalView(state: state) }
         case .question:  QuestionView(state: state)
         case .error:     ErrorView(state: state)
         case .finished:  FinishedView(state: state)
@@ -1688,7 +1690,10 @@ struct ModelPickerView: View {
                 if p == .lmstudio { return !AppState.shared.lmstudioServerURL.isEmpty || state.chatProvider == .lmstudio }
                 // Cursor and Copilot answer only through the subscription switched on in Settings.
                 if p.subscriptionOnly { return state.usesSubscription(p) || state.chatProvider == p }
-                return true
+                // Bobby: only the AIs you connected (plan, key or local model).
+                return (state.usesSubscription(p) && p.installedCLI != nil)
+                    || !(KeychainStore.shared.get(p.keychainKey) ?? "").isEmpty
+                    || state.chatProvider == p
             }
             ChipFlowLayout(spacing: 6) {
                 ForEach(visibleProviders, id: \.self) { provider in
@@ -1704,7 +1709,8 @@ struct ModelPickerView: View {
                             Circle()
                                 .fill(Color(hex: provider.accentHex))
                                 .frame(width: 7, height: 7)
-                            Text(provider.displayName)
+                            Text(state.usesSubscription(provider) && provider == .anthropic ? "Claude"
+                                 : state.usesSubscription(provider) && provider == .openai ? "Codex" : provider.displayName)
                                 .font(.system(size: 12, weight: state.chatProvider == provider ? .semibold : .regular))
                         }
                         .padding(.horizontal, 10)
@@ -1732,15 +1738,15 @@ struct ModelPickerView: View {
         .padding(14)
         .background(Color(hex: "#16171B"))
         .onAppear {
-            // Force-refresh local providers every time the picker opens
-            if state.chatProvider.isLocal {
+            // Force-refresh local providers (and Codex's list, which Codex refreshes itself) every time the picker opens
+            if state.chatProvider.isLocal || (state.chatProvider == .openai && state.usesSubscription(.openai)) {
                 state.fetchedProviderModels[state.chatProvider] = nil
                 state.providerModelFetchError[state.chatProvider] = nil
             }
             state.fetchModelsIfNeeded(for: state.chatProvider)
         }
         .onChange(of: state.chatProvider) { _, provider in
-            if provider.isLocal {
+            if provider.isLocal || (provider == .openai && state.usesSubscription(.openai)) {
                 state.fetchedProviderModels[provider] = nil
                 state.providerModelFetchError[provider] = nil
             }
@@ -1769,6 +1775,13 @@ struct ModelPickerView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(models, id: \.id) { model in
                         Button {
+                            // Codex through the ChatGPT plan: its own models ("" = its default).
+                            if state.chatProvider == .openai && state.usesSubscription(.openai) {
+                                state.codexChatModel = model.id
+                                isPresented = false
+                                SoundEngine.shared.play("blip")
+                                return
+                            }
                             // The tool's own default model: nothing to pick.
                             guard !model.id.isEmpty else { isPresented = false; return }
                             switch state.chatProvider {

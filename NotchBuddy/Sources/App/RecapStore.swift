@@ -240,6 +240,11 @@ final class RecapStore {
                 denied: decisions.filter { $0.decision == "deny" }.count)
     }
 
+    /// Bobby's Stats tab: kept turns and decisions since a date, and minutes with parallel turns counted once.
+    func turns(since: Date) -> [RecapTurn] { data.turns.filter { $0.start >= since } }
+    func decisions(since: Date) -> [RecapDecision] { data.decisions.filter { $0.date >= since } }
+    func minutes(_ turns: [RecapTurn]) -> Int { Int(mergedTotalSeconds(turns) / 60) }
+
     /// When each kept session started, for the room's streak plant.
     func sessionDays() -> [Date] { data.turns.map(\.start) }
 

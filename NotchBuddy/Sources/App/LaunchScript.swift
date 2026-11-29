@@ -13,14 +13,18 @@ enum LaunchScript {
     /// prompt in the user's own login shell (so `claude` is found as in any terminal). The prompt
     /// travels in an environment variable, never pasted into the command line. When Claude Code
     /// quits, the shell stays open in the project.
-    static func script(prompt: String, folder: String) -> String {
+    /// `tool` is "claude" or "codex"; `model` (empty: the tool's default) travels quoted like the prompt.
+    static func script(prompt: String, folder: String, tool: String = "claude", model: String = "") -> String {
         let trimmed = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
-        let run = trimmed.isEmpty ? "claude" : "claude \"$BOBBY_PROMPT\""
+        let bin = tool == "codex" ? "codex" : "claude"
+        let withModel = model.isEmpty ? bin : bin + " --model \"$BOBBY_MODEL\""
+        let run = trimmed.isEmpty ? withModel : withModel + " \"$BOBBY_PROMPT\""
         return """
         #!/bin/sh
         rm -f "$0"
         cd \(quote(folder)) || exit 1
         export BOBBY_PROMPT=\(quote(trimmed))
+        export BOBBY_MODEL=\(quote(model))
         exec "${SHELL:-/bin/zsh}" -lic \(quote(run + "; exec $SHELL -l"))
 
         """

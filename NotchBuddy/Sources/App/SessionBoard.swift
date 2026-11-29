@@ -22,6 +22,8 @@ struct BoardSession: Equatable, Sendable {
     var lastActive: Date
     /// When its last turn finished or failed: for a moment that is what its pill shows.
     var endedAt: Date? = nil
+    /// Files the agent wrote during its last turn (Write tool), shown as its "rendus".
+    var createdFiles: [String] = []
 
     mutating func appendStep(_ step: String) {
         steps.append(step)

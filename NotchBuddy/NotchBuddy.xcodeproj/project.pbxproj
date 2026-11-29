@@ -143,6 +143,7 @@
 		B43ED72DC305F4A70A391094 /* PillSessionRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EF1D0C0784ED873065DD8C0 /* PillSessionRegistry.swift */; };
 		B4F12F8F978FCA7E5309DE28 /* EnergyVAD.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0E2C3ACD815230A0ECAB014 /* EnergyVAD.swift */; };
 		B6C18F8EA3DCAFEAB19ED804 /* WhatsAppViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 047257909800DC0D5A7DBEE1 /* WhatsAppViews.swift */; };
+		B6DD72C75DEA7F5364696AC0 /* NotchHomeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEA33C361A28DB015A9ECDB2 /* NotchHomeViews.swift */; };
 		B733A76DD197F6D6D949284C /* HotKeyCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1218B86E249691AF44F819AC /* HotKeyCenter.swift */; };
 		B9560210C8B8140D6522B8F7 /* VoiceGenderNames.swift in Sources */ = {isa = PBXBuildFile; fileRef = 065B61C0809F2E3A461E9466 /* VoiceGenderNames.swift */; };
 		BBCA973A1AE1385BBE79A834 /* VoiceWakeFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABD7A2C29B15EFFAF67FF2DE /* VoiceWakeFilter.swift */; };
@@ -380,6 +381,7 @@
 		FA02B08886939FF6FE0475DD /* IslandViewContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandViewContent.swift; sourceTree = "<group>"; };
 		FA29FF3215B8371EEB91D0E2 /* NoteEcho.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEcho.swift; sourceTree = "<group>"; };
 		FA51E5B140C20812641168EA /* ShortcutLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutLogic.swift; sourceTree = "<group>"; };
+		FEA33C361A28DB015A9ECDB2 /* NotchHomeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchHomeViews.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -483,6 +485,7 @@
 				4F142FB3952B5F0639383047 /* MusicController.swift */,
 				B89DA1A0C21AE3535A1760BB /* N8nPoller.swift */,
 				F1BD8F3CAA60CF37640759E1 /* NotchBuddyApp.swift */,
+				FEA33C361A28DB015A9ECDB2 /* NotchHomeViews.swift */,
 				D0E5A3ADB1304C23C4AEDD48 /* NoteAudio.swift */,
 				FA29FF3215B8371EEB91D0E2 /* NoteEcho.swift */,
 				74146BD3F4B9884F6A43936F /* NoteModels.swift */,
@@ -837,6 +840,7 @@
 				5C6D0BC8C546718CAA82BF90 /* MusicController.swift in Sources */,
 				0A267EE2955C7AD8E02A296C /* N8nPoller.swift in Sources */,
 				06BF5FD95E03010CAFDBF2D0 /* NotchBuddyApp.swift in Sources */,
+				B6DD72C75DEA7F5364696AC0 /* NotchHomeViews.swift in Sources */,
 				F032CA1CBF8253D9E3981A90 /* NoteAudio.swift in Sources */,
 				A83A59ADF9760FCC86086CD1 /* NoteEcho.swift in Sources */,
 				A5AC7A40E65A47174367DBC9 /* NoteModels.swift in Sources */,

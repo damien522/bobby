@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bobby, l'encoche v5</title>
+<style>
+  :root { --page: #D9DEE6; --panel: #000; --card: #161618; --card2: #1E1E21; --line: #26262A; --text: #F3F2F5; --soft: #A9A6B2; --dim: #77737F;
+          --coral: #FF7A6B; --claude: #FF7A6B; --codex: #43CFA0; --soleil: #FFC53D; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); font: 13px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color: var(--text); }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 28px 16px 60px; }
+  h1 { color: #23202B; font-size: 26px; margin: 0 0 4px; } .sub { color: #4C4957; margin: 0 0 18px; font-size: 14px; max-width: 800px; }
+  .shots { display: flex; flex-wrap: wrap; gap: 30px; align-items: flex-start; }
+  .shot h2 { color: #23202B; font-size: 15px; margin: 0 0 8px; }
+  .shot ul { color: #23202B; margin: 10px 0 0; padding-left: 18px; width: 640px; font-size: 13px; } .shot li { margin: 2px 0; }
+  .notch { width: 640px; background: var(--panel); border-radius: 0 0 30px 30px; padding: 10px 16px 16px; position: relative; }
+  /* tab bar, SF Symbols style */
+  .bar { display: flex; align-items: center; gap: 4px; margin-bottom: 10px; }
+  .bar .sp { flex: 1; }
+  .ic { width: 34px; height: 30px; display: grid; place-items: center; border-radius: 10px; color: #8E8B97; }
+  .ic.on { background: #26262A; color: #fff; }
+  .ic svg { width: 18px; height: 18px; }
+  .agents { display: flex; gap: 8px; margin-bottom: 10px; }
+  .agent { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; }
+  .agent .cl { width: 26px; grid-row: span 2; }
+  .agent b { font-size: 13px; } .agent b span { color: var(--dim); font-weight: 500; }
+  .gauge { display: flex; gap: 10px; color: var(--soft); font-size: 11px; }
+  .gauge i { display: inline-block; width: 46px; height: 5px; background: #2B2B30; border-radius: 3px; vertical-align: 1px; overflow: hidden; margin-left: 4px; }
+  .gauge i u { display: block; height: 100%; border-radius: 3px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 6px; }
+  .row { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 7px 8px; border-radius: 12px; }
+  .row .cl { width: 30px; }
+  .row b { font-weight: 650; } .tag { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; margin-left: 6px; vertical-align: 1px; }
+  .row .st { color: var(--soft); font-size: 12px; } .row .t { color: var(--dim); font-size: 11px; text-align: right; }
+  .row .need { color: var(--soleil); font-weight: 600; } .row.open { background: #202024; }
+  .detail { grid-column: 2 / 4; display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+  code { color: var(--text); font: 11.5px ui-monospace, Menlo, monospace; background: #2B2B30; padding: 2px 7px; border-radius: 6px; }
+  .btn { border: 0; border-radius: 9px; padding: 5px 11px; font: 600 12px system-ui; }
+  .btn.p { background: var(--coral); color: #1b0f0d; } .btn.s { background: #2B2B30; color: var(--text); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 9px 11px; }
+  .kpi .n { font-size: 20px; font-weight: 750; } .kpi .l { color: var(--soft); font-size: 11px; } .kpi .split { font-size: 11px; color: var(--dim); margin-top: 2px; }
+  .two { display: grid; grid-template-columns: 1.35fr 1fr; gap: 8px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+  .panel h3 { margin: 0 0 8px; font-size: 11px; letter-spacing: .06em; color: var(--dim); font-weight: 700; display: flex; justify-content: space-between; }
+  .legend { display: flex; gap: 10px; letter-spacing: 0; }
+  .legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; background: var(--c); }
+  .bars { display: flex; align-items: flex-end; gap: 9px; height: 96px; }
+  .day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .stack { width: 100%; display: flex; flex-direction: column-reverse; border-radius: 5px; overflow: hidden; }
+  .day small { color: var(--dim); font-size: 10px; }
+  .proj { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 12px; }
+  .proj .b { grid-column: 1 / 3; height: 5px; background: #2B2B30; border-radius: 3px; overflow: hidden; display: flex; margin-bottom: 4px; }
+  .proj .tm { color: var(--dim); }
+  /* chat + launcher */
+  .chat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px; display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: end; min-height: 200px; }
+  .chat .cl { width: 60px; margin-bottom: 4px; }
+  .msgs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .bubble { align-self: flex-end; background: #2B2B30; padding: 7px 11px; border-radius: 14px 14px 4px 14px; max-width: 80%; }
+  .answer { color: var(--text); max-width: 92%; } .answer small { display: block; color: var(--dim); font-size: 11px; margin-top: 3px; }
+  .pick { display: inline-flex; align-items: center; gap: 7px; background: #26262A; border: 1px solid #333338; padding: 5px 10px; border-radius: 999px; font-weight: 600; font-size: 12px; }
+  .pick .d { width: 8px; height: 8px; border-radius: 50%; } .pick .m { color: var(--soft); font-weight: 500; } .pick .ch { color: var(--dim); font-size: 10px; }
+  .tools { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; color: var(--soft); background: #222226; border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+  .chip svg { width: 13px; height: 13px; }
+  .input { display: flex; align-items: center; gap: 8px; background: #26262A; border-radius: 14px; padding: 8px 8px 8px 14px; color: var(--dim); }
+  .input .sp { flex: 1; } .input svg { width: 16px; height: 16px; color: var(--soft); }
+  .send { width: 30px; height: 30px; border-radius: 50%; background: #fff; display: grid; place-items: center; color: #000; }
+  .menu { position: absolute; background: #1C1C1F; border: 1px solid #34343A; border-radius: 16px; box-shadow: 0 18px 40px rgba(0,0,0,.6); padding: 8px; display: grid; grid-template-columns: 170px 220px; gap: 8px; z-index: 2; }
+  .menu h4 { margin: 2px 6px 6px; font-size: 10px; letter-spacing: .07em; color: var(--dim); }
+  .opt { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 10px; }
+  .opt.sel { background: #2B2B30; } .opt small { display: block; color: var(--dim); font-size: 11px; } .opt .ok { color: var(--coral); }
+  .opt .d { width: 9px; height: 9px; border-radius: 50%; } .opt.add { color: var(--soft); }
+  .seg { display: inline-flex; background: #222226; border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg > span { padding: 5px 12px; border-radius: 8px; color: var(--soft); font-weight: 600; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; }
+  .seg > span.on { background: #34343A; color: #fff; }
+  .seg .d { width: 8px; height: 8px; border-radius: 50%; }
+  .launch { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; }
+  .launch .top { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .launch .hint { color: var(--dim); font-size: 11.5px; margin-top: 8px; }
+  .report { grid-column: 2 / 4; margin-top: 6px; }
+  .report p { margin: 0 0 6px; color: var(--soft); font-size: 12px; }
+  .files { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 7px; }
+  .file { display: flex; align-items: center; gap: 7px; background: #2B2B30; border-radius: 10px; padding: 4px 9px 4px 4px; font-size: 12px; }
+  .file .th { width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; font: 700 9px system-ui; color: #23202B; overflow: hidden; }
+  .file small { color: var(--dim); display: block; font-size: 10.5px; }
+  .reply { display: flex; align-items: center; gap: 8px; background: #26262A; border-radius: 11px; padding: 5px 5px 5px 11px; color: var(--dim); font-size: 12px; }
+  .reply svg { width: 15px; height: 15px; color: var(--soft); } .reply .sp { flex: 1; } .reply .send { width: 24px; height: 24px; } .reply .send svg { width: 13px; height: 13px; }
+  .gal { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .shot2 { background: #222226; border-radius: 11px; overflow: hidden; font-size: 11px; }
+  .shot2 .pv { height: 62px; display: grid; place-items: center; font: 700 11px system-ui; color: #23202B; }
+  .shot2 div:last-child { padding: 5px 7px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shot2 small { display: block; color: var(--dim); }
+  .usage { display: grid; gap: 9px; }
+  .u { display: grid; grid-template-columns: 70px 1fr 44px; gap: 8px; align-items: center; font-size: 12px; }
+  .u .tr { height: 7px; background: #2B2B30; border-radius: 4px; overflow: hidden; } .u .tr i { display: block; height: 100%; border-radius: 4px; }
+  .u small { grid-column: 1 / 4; color: var(--dim); font-size: 11px; margin-top: -5px; }
+  .todo .row { padding: 6px; }
+  .folder { width: 15px; height: 15px; color: var(--soft); }
+</style></head>
+<body><div class="wrap">
+  <h1>L'encoche de Bobby, v5</h1>
+  <p class="sub">Maquettes à la vraie largeur (640 points), avec les icônes de l'app. Les modèles Codex sont ceux que ton Codex propose réellement (lus sur ton Mac). Rien n'est codé. Nouveautés v5 : l'Accueil sans les cartes Claude/Codex (elles restent dans le Tableau de bord), et la validation d'un plan directement dans l'encoche.</p>
+  <div class="shots">
+    <div class="shot"><h2>1 · Accueil · rapport et réponse</h2><div class="notch" id="home"></div>
+      <ul><li>Quand une session finit, sa ligne s'ouvre : son dernier message, et <b>les fichiers qu'elle a créés</b>, avec leur miniature. Un clic ouvre le HTML dans Chrome, l'image dans Aperçu.</li>
+      <li><b>Répondre à cette session</b> : tu tapes ou dictes une consigne, elle repart avec. Une session en train de travailler la reçoit à la fin de son étape.</li>
+      <li>Aucune IA pour ça : Bobby lit les fichiers que l'agent écrit (via les hooks). Zéro token, zéro GPU.</li></ul></div>
+    <div class="shot"><h2>2 · Tableau de bord</h2><div class="notch" id="dash"></div>
+      <ul><li>Les cartes Claude et Codex (sessions + jauges) vivent ici seulement. Chaque carte dit aussi quand l'abonnement se recharge. Puis ce qui t'attend, et les derniers rendus.</li></ul></div>
+    <div class="shot"><h2>1 bis · Pop-up : un plan à valider</h2><div class="notch" id="plan"></div>
+      <ul><li>Pas un écran à part : <b>l'encoche s'ouvre toute seule en pop-up</b>, comme quand une tâche se termine, puis se referme une fois que tu as validé. Elle montre <b>le résumé du plan</b> : le titre et les étapes, tirés du plan lui-même (pas d'IA, pas de token).</li>
+      <li>« Voir tout le plan » le déroule en entier ici, ou l'ouvre dans une fenêtre.</li>
+      <li><b>Valider</b> lance Claude (en mode auto ou en te demandant chaque action). <b>Modifier</b> : tu écris ou dictes ce qui ne va pas, Claude refait son plan avec.</li></ul></div>
+    <div class="shot"><h2>2 bis · Nouvel onglet Stats</h2><div class="notch" id="stats"></div>
+      <ul><li>Les temps de session et les chiffres passent ici.</li></ul></div>
+    <div class="shot"><h2>3 · Chat · choisir l'IA et le modèle</h2><div class="notch" id="chat" style="min-height:330px"></div>
+      <ul><li>La pastille « Claude · Opus 5.5 » ouvre ce menu : à gauche <b>tes IA connectées</b>, à droite <b>ses modèles</b>.</li>
+      <li>Seules les IA branchées apparaissent (abonnement, clé ou modèle local). « Connecter une IA » ouvre les Réglages.</li>
+      <li>Le choix vaut pour la conversation en cours ; une nouvelle conversation reprend ton dernier choix.</li></ul></div>
+    <div class="shot"><h2>3 bis · Chat · même menu avec Codex</h2><div class="notch" id="chat2" style="min-height:330px"></div>
+      <ul><li>Fichier joint, Mail et micro restent comme aujourd'hui.</li></ul></div>
+    <div class="shot"><h2>4 · Nouvelle session</h2><div class="notch" id="launch" style="min-height:300px"></div>
+      <ul><li>D'abord <b>Claude Code ou Codex</b>, puis le modèle, puis le projet (tes projets récents en premier).</li>
+      <li>Bobby ouvre le terminal dans le projet avec la bonne commande ; la session apparaît ensuite dans l'Accueil.</li></ul></div>
+  </div>
+</div>
+<script>
+const INK = '#23202B';
+const CLOUD = 'M52 150 C 36 150, 34 118, 54 112 C 50 84, 80 70, 96 86 C 104 62, 140 64, 142 92 C 166 92, 170 128, 152 140 C 160 160, 140 168, 128 162 C 116 172, 84 172, 74 162 C 64 168, 50 164, 52 150 Z';
+const SHADE = { '#FF7A6B': '#E85F50', '#43CFA0': '#25AE81', '#FFC53D': '#E9A714' };
+function nuage(c, face = 'open') {
+  const eyes = face === 'happy'
+    ? `<g fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"><path d="M76 110 q 8 -10 16 0"/><path d="M110 110 q 8 -10 16 0"/></g>`
+    : `<ellipse cx="84" cy="108" rx="9.4" ry="12" fill="${INK}"/><circle cx="81" cy="103" r="3.6" fill="#fff"/><ellipse cx="118" cy="108" rx="9.4" ry="12" fill="${INK}"/><circle cx="115" cy="103" r="3.6" fill="#fff"/>`;
+  return `<svg class="cl" viewBox="30 60 142 116" style="overflow:visible"><path d="${CLOUD}" fill="${c}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M60 148 C 76 162, 128 164, 148 140 C 140 156, 74 160, 60 148 Z" fill="${SHADE[c]}" opacity=".55"/>
+    <ellipse cx="70" cy="128" rx="8" ry="5" fill="#FF9FB0" opacity=".8"/><ellipse cx="132" cy="128" rx="8" ry="5" fill="#FF9FB0" opacity=".8"/>
+    ${eyes}<path d="M95 130 q 6 6 12 0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/></svg>`;
+}
+// SF Symbols-like icons (filled, as in the app)
+const I = {
+  home: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 3.2 2.6 11a1 1 0 0 0 1.3 1.5l.6-.5V20a1.5 1.5 0 0 0 1.5 1.5H10v-5.5h4v5.5h4a1.5 1.5 0 0 0 1.5-1.5v-8l.6.5A1 1 0 0 0 21.4 11Z"/></svg>',
+  stats: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 19.5h17"/><path d="m4.5 15 4.5-5 4 3.5 6.5-8"/></svg>',
+  dash: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2.2" fill="currentColor"/><rect x="13" y="3" width="8" height="8" rx="2.2" fill="currentColor"/><rect x="3" y="13" width="8" height="8" rx="2.2" fill="currentColor"/><rect x="13" y="13" width="8" height="8" rx="2.2" fill="currentColor"/></svg>',
+  chat: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 3.5h14A2.5 2.5 0 0 1 21.5 6v9a2.5 2.5 0 0 1-2.5 2.5h-8l-4.6 3.6c-.6.5-1.4 0-1.4-.7v-2.9H5A2.5 2.5 0 0 1 2.5 15V6A2.5 2.5 0 0 1 5 3.5Z"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 4.5v15M4.5 12h15"/></svg>',
+  term: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.8" y="4" width="18.4" height="16" rx="3"/><path stroke-linecap="round" stroke-linejoin="round" d="m7 9.5 3 2.5-3 2.5M12 15h5"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path stroke-linejoin="round" d="M10.3 2.8h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.9l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9 1.8-1.6v-1.9L4.2 8.2l1.7-2.9 2.3.8 1.6-.9Z"/></svg>',
+  sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path stroke-linejoin="round" d="M4 9.5h3.2L12 5.5v13l-4.8-4H4Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.2 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+  close: '<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>',
+  mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+  up: '<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M12 19V5M6 11l6-6 6 6"/></svg>',
+  clip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 11.5 12.2 19.3a5 5 0 0 1-7.1-7.1l8.3-8.3a3.3 3.3 0 0 1 4.7 4.7l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.5-7.5"/></svg>',
+  mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path stroke-linejoin="round" d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>',
+  folder: '<svg class="folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linejoin="round" d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.6l2 2.2h7.4A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5Z"/></svg>',
+};
+const bar = (tab) => `<div class="bar">${['home', 'dash', 'stats', 'chat', 'plus', 'term'].map(k => `<span class="ic ${tab === k ? 'on' : ''}">${I[k]}</span>`).join('')}<span class="sp"></span><span class="ic">${I.gear}</span><span class="ic">${I.sound}</span><span class="ic">${I.close}</span></div>`;
+const g = (pct, c) => `<i><u style="width:${pct}%;background:${c}"></u></i>`;
+const agents = `<div class="agents">
+  <div class="agent">${nuage('#FF7A6B')}<b>Claude <span>· 2 sessions</span></b><div class="gauge"><span>5 h ${g(42, '#FF7A6B')} 42 %</span><span>Semaine ${g(18, '#FF7A6B')} 18 %</span></div></div>
+  <div class="agent">${nuage('#43CFA0')}<b>Codex <span>· 1 session</span></b><div class="gauge"><span>5 h ${g(7, '#43CFA0')} 7 %</span><span>Semaine ${g(31, '#43CFA0')} 31 %</span></div></div></div>`;
+const agentsDash = `<div class="agents">
+  <div class="agent">${nuage('#FF7A6B')}<b>Claude <span>· 2 sessions</span></b><div class="gauge"><span>5 h ${g(42, '#FF7A6B')} 42 %</span><span>Semaine ${g(18, '#FF7A6B')} 18 %</span></div>
+    <div class="gauge" style="grid-column:2;color:var(--dim)">Se recharge dans 2 h 10 · semaine lun. 9 h</div></div>
+  <div class="agent">${nuage('#43CFA0')}<b>Codex <span>· 1 session</span></b><div class="gauge"><span>5 h ${g(7, '#43CFA0')} 7 %</span><span>Semaine ${g(31, '#43CFA0')} 31 %</span></div>
+    <div class="gauge" style="grid-column:2;color:var(--dim)">Se recharge dans 4 h 40 · semaine jeu. 18 h</div></div></div>`;
+const tag = (a) => a === 'Claude' ? `<span class="tag" style="background:#FF7A6B26;color:#FF9A8E">Claude</span>` : `<span class="tag" style="background:#43CFA026;color:#6EE0B8">Codex</span>`;
+
+document.getElementById('home').innerHTML = bar('home') + `<div class="card">
+  <div class="row">${nuage('#FFC53D')}<div><b>Hyperion</b>${tag('Claude')}<div class="st need">Attend ton OK · npm run build</div></div><span class="t">1 min</span></div>
+  <div class="row">${nuage('#FF7A6B')}<div><b>Reclaim · thème Shopify</b>${tag('Claude')}<div class="st">Travaille · modifie why-reclaim.liquid</div></div><span class="t">4 min</span></div>
+  <div class="row open">${nuage('#43CFA0', 'happy')}<div><b>Bobby</b>${tag('Codex')}<div class="st" style="color:#6EE0B8">Fini · 3 fichiers créés</div></div><span class="t">à l'instant</span>
+    <div class="report"><p>« Maquettes v3 prêtes : Accueil, Tableau de bord, Chat, Nouvelle session. »</p>
+      <div class="files"><span class="file"><span class="th" style="background:#FFF1DC">HTML</span><span>encoche-v3.html<small>Ouvrir dans Chrome</small></span></span>
+        <span class="file"><span class="th" style="background:linear-gradient(160deg,#BFE6FF,#7CC4FF)">${'PNG'}</span><span>icone.png<small>Aperçu</small></span></span>
+        <span class="file"><span class="th" style="background:#E8E6F0">MD</span><span>README.md<small>Ouvrir</small></span></span></div>
+      <div class="reply">Répondre à Bobby…<span class="sp"></span>${I.mic}<span class="send">${I.up}</span></div></div></div></div>`;
+
+const days = [['L', 50, 20], ['M', 70, 35], ['M', 30, 10], ['J', 85, 40], ['V', 60, 25], ['S', 20, 0], ['D', 45, 15]];
+document.getElementById('stats').innerHTML = bar('stats') + `<div class="kpis">
+  <div class="kpi"><div class="n">3 h 12</div><div class="l">de travail des agents</div><div class="split">Claude 2 h 20 · Codex 52 min</div></div>
+  <div class="kpi"><div class="n">9</div><div class="l">sessions</div><div class="split">Claude 7 · Codex 2</div></div>
+  <div class="kpi"><div class="n">48</div><div class="l">fichiers modifiés</div><div class="split">+1 240 / −310 lignes</div></div>
+  <div class="kpi"><div class="n">14</div><div class="l">autorisations</div><div class="split">12 oui · 2 non</div></div></div>
+  <div class="two"><div class="panel"><h3>7 DERNIERS JOURS <span class="legend"><span style="--c:#FF7A6B">Claude</span><span style="--c:#43CFA0">Codex</span></span></h3>
+    <div class="bars">${days.map(([d, a, b]) => `<div class="day"><div class="stack" style="height:${(a + b) / 125 * 84}px"><i style="height:${a / (a + b) * 100}%;background:#FF7A6B"></i><i style="height:${b / (a + b) * 100}%;background:#43CFA0"></i></div><small>${d}</small></div>`).join('')}</div></div>
+  <div class="panel"><h3>PROJETS</h3><div class="proj">
+    <span>Reclaim · thème</span><span class="tm">1 h 40</span><div class="b"><i style="width:70%;background:#FF7A6B"></i><i style="width:8%;background:#43CFA0"></i></div>
+    <span>Bobby</span><span class="tm">58 min</span><div class="b"><i style="width:15%;background:#FF7A6B"></i><i style="width:30%;background:#43CFA0"></i></div>
+    <span>Hyperion</span><span class="tm">34 min</span><div class="b"><i style="width:26%;background:#FF7A6B"></i></div></div></div></div>`;
+
+document.getElementById('dash').innerHTML = bar('dash') + agentsDash + `<div>
+  <div class="panel todo"><h3>À TRAITER · 1</h3>
+    <div class="row">${nuage('#FFC53D')}<div><b>Hyperion</b>${tag('Claude')}<div class="st need">Veut lancer npm run build</div></div><span class="t"><button class="btn p">Voir</button></span></div></div></div></div>
+  <div class="panel" style="margin-top:8px"><h3>DERNIERS RENDUS <span style="letter-spacing:0;color:var(--coral)">Tout voir</span></h3><div class="gal">
+    <div class="shot2"><div class="pv" style="background:#FFF1DC">HTML</div><div>encoche-v3.html<small>Bobby · Codex · 2 min</small></div></div>
+    <div class="shot2"><div class="pv" style="background:linear-gradient(160deg,#BFE6FF,#7CC4FF)">PNG</div><div>icone-ciel.png<small>Bobby · 1 h</small></div></div>
+    <div class="shot2"><div class="pv" style="background:#E7F7EF">LIQUID</div><div>why-reclaim.liquid<small>Reclaim · 3 h</small></div></div>
+    <div class="shot2"><div class="pv" style="background:#F3E8FF">PDF</div><div>rapport-ventes.pdf<small>Reclaim · hier</small></div></div></div></div>`;
+document.getElementById('plan').innerHTML = `<div class="card" style="padding:12px 14px">
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">${nuage('#FFC53D').replace('class="cl"', 'class="cl" style="width:34px"')}
+    <div><b>Reclaim · thème Shopify</b>${tag('Claude')}<div class="st need" style="color:var(--soleil);font-weight:600;font-size:12px">A un plan prêt · attend ta validation</div></div><span style="flex:1"></span><span class="t" style="color:var(--dim);font-size:11px">à l'instant</span></div>
+  <div style="background:#202024;border-radius:12px;padding:10px 12px">
+    <div style="font-weight:700;margin-bottom:6px">Remonter les avis photo sur la page Enamel Kit</div>
+    <ol style="margin:0;padding-left:18px;color:var(--soft);font-size:12px;line-height:1.6">
+      <li>Déplacer la section avis photo sous la galerie produit</li>
+      <li>Ajuster les marges mobile de <code>sections/photo-reviews.liquid</code></li>
+      <li>Vérifier avec <code>shopify theme check</code></li>
+      <li>Te montrer une capture avant tout push</li></ol>
+    <div style="color:var(--coral);font-size:12px;margin-top:6px">Voir tout le plan (42 lignes)</div></div>
+  <div class="reply" style="margin-top:10px">Modifier le plan : écris ce qui ne va pas…<span class="sp"></span>${I.mic}<span class="send">${I.up}</span></div>
+  <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end"><button class="btn s">Valider, me demander chaque action</button><button class="btn p">Valider en mode auto</button></div></div>`;
+const ais = (sel) => `<div><h4>TES IA CONNECTÉES</h4>
+  <div class="opt ${sel === 'Claude' ? 'sel' : ''}"><span class="d" style="background:#FF7A6B"></span><div>Claude<small>abonnement · Claude Code</small></div>${sel === 'Claude' ? '<span class="ok">✓</span>' : '<span></span>'}</div>
+  <div class="opt ${sel === 'Codex' ? 'sel' : ''}"><span class="d" style="background:#43CFA0"></span><div>Codex<small>abonnement ChatGPT</small></div>${sel === 'Codex' ? '<span class="ok">✓</span>' : '<span></span>'}</div>
+  <div class="opt add"><span style="font-size:15px">＋</span><div>Connecter une IA<small>Gemini, Ollama, clé API…</small></div><span></span></div></div>`;
+const models = (list, sel) => `<div><h4>MODÈLE</h4>${list.map(([n, s]) => `<div class="opt ${n === sel ? 'sel' : ''}"><span></span><div>${n}<small>${s}</small></div>${n === sel ? '<span class="ok">✓</span>' : '<span></span>'}</div>`).join('')}</div>`;
+const chat = (ai, model, color, list, q, a) => bar('chat') + `<div class="chat">${nuage('#FF7A6B')}
+  <div><div class="msgs"><div class="bubble">${q}</div><div class="answer">${a}<small>${ai} · ${model}</small></div></div>
+  <div class="tools"><span class="pick"><span class="d" style="background:${color}"></span>${ai}<span class="m">· ${model}</span><span class="ch">▾</span></span><span class="chip">${I.clip} Fichier</span><span class="chip">${I.mail} Mail</span></div>
+  <div class="input">Demande-moi n'importe quoi…<span class="sp"></span>${I.mic}<span class="send">${I.up}</span></div></div></div>
+  <div class="menu" style="left:96px;top:96px">${ais(ai)}${models(list, model)}</div>`;
+const CLAUDE = [['Opus 5.5', 'le plus capable'], ['Sonnet 5.5', 'équilibré, par défaut'], ['Haiku 5.5', 'le plus rapide'], ['Fable 5.2', 'créatif']];
+const CODEX = [['GPT-6.2-Sol', 'le plus récent'], ['GPT-6.2-Astra', ''], ['GPT-6.1 Terra', ''], ['GPT-6.1-Sol', 'réglé dans ton Codex'], ['GPT-6-Luna', 'rapide']];
+document.getElementById('chat').innerHTML = chat('Claude', 'Opus 5.5', '#FF7A6B', CLAUDE, 'Quelle est la monnaie du Pérou ?', 'Le sol péruvien (PEN).');
+document.getElementById('chat2').innerHTML = chat('Codex', 'GPT-6.2-Sol', '#43CFA0', CODEX, 'Résume le README de Bobby', 'Bobby suit tes agents de code depuis l\'encoche…');
+
+document.getElementById('launch').innerHTML = bar('term') + `<div class="launch">
+  <div class="top"><b style="font-size:15px;margin-right:4px">Nouvelle session</b>
+    <span class="seg"><span class="on"><span class="d" style="background:#FF7A6B"></span>Claude Code</span><span><span class="d" style="background:#43CFA0"></span>Codex</span></span>
+    <span class="pick" style="margin-left:auto"><span class="m" style="color:var(--text)">Sonnet 5.5</span><span class="ch">▾</span></span>
+    <span class="pick">${I.folder}<span class="m" style="color:var(--text)">Reclaim · thème</span><span class="ch">▾</span></span></div>
+  <div class="input">Que doit faire Claude ?<span class="sp"></span>${I.mic}<span class="send">${I.up}</span></div>
+  <div class="hint">Ouvre Terminal dans <code>~/Reclaim/theme</code> et lance <code>claude --model sonnet "…"</code></div></div>
+  <div class="menu" style="right:16px;top:102px;grid-template-columns:250px"><div><h4>PROJET</h4>
+    <div class="opt sel"><span>${I.folder}</span><div>Reclaim · thème<small>~/Reclaim/theme · hier</small></div><span class="ok">✓</span></div>
+    <div class="opt"><span>${I.folder}</span><div>Hyperion<small>~/Developer/hyperion · il y a 2 h</small></div><span></span></div>
+    <div class="opt"><span>${I.folder}</span><div>Bobby<small>~/Developer/bobby · aujourd'hui</small></div><span></span></div>
+    <div class="opt add"><span style="font-size:15px">＋</span><div>Choisir un dossier…</div><span></span></div></div></div>`;
+</script></body></html>

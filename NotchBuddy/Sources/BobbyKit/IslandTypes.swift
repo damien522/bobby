@@ -18,6 +18,8 @@ enum IslandView: String, CaseIterable {
     case update       // a new Bobby is out on GitHub: one click to install it (GitHub build)
     case whatsNew     // Bobby just updated itself: what the version brings, then your Bobby so far (GitHub build)
     case launch       // a new Claude Code session: a prompt, a project, and the terminal opens (GitHub build)
+    case dashboard    // Bobby: connected agents, what waits for you, latest files the agents made
+    case stats        // Bobby: time and numbers of the agents' work
 }
 
 // MARK: - Bot State
@@ -62,6 +64,8 @@ struct ApprovalInfo: Sendable {
     var queueCount: Int = 1
     /// Project of the session that asks (several sessions can share one pill).
     var projectName: String = ""
+    /// The whole plan when the request is a plan (ExitPlanMode).
+    var plan: String? = nil
 }
 
 // MARK: - Pill badge (shown on pill edge when non-focused task has an alert)
@@ -85,6 +89,7 @@ struct AgentTask: Identifiable, Equatable {
     var sessionCwd: String?  = nil  // last known working directory (Claude Code sessions)
     var sessionBundleId: String? = nil  // app the session runs in (hook bundle_id), for "Open terminal"
     var finalLine: String?   = nil  // last assistant message shown as static text after Stop
+    var createdFiles: [String] = []  // files written during the last turn (full paths), shown as "rendus"
     var hostApp: String?     = nil  // bundle id of the terminal running a Claude Code session; nil = VS Code
     /// The sessions sharing this pill, for the open card; empty while one session (or none) is behind it.
     var sessionLines: [SessionLine] = []
@@ -102,6 +107,10 @@ struct SessionLine: Identifiable, Equatable {
     var lastStep: String
     /// The session the pill shows (its name, steps and state are the pill's).
     var isShown: Bool
+    /// Bobby's home: each session's last message, files written and step count.
+    var finalLine: String? = nil
+    var createdFiles: [String] = []
+    var stepCount: Int = 0
 }
 
 enum AgentSource: Equatable {
@@ -247,9 +256,10 @@ enum IslandConst {
 
     static let viewLayouts: [IslandView: ViewLayout] = [
         // Home is the reference: height 150
-        .overview:  ViewLayout(height: 160, botX: 68,  botY: nil, botDiameter: 58, agentMode: .pills),
+        // Bobby: home is a list of sessions, no big character (the rows carry their own).
+        .overview:  ViewLayout(height: 268, botX: 68,  botY: nil, botDiameter: 0,  agentMode: .none),
         // All non-chat views match home height (150) — law
-        .empty:     ViewLayout(height: 160, botX: 70,  botY: nil, botDiameter: 62, agentMode: .none),
+        .empty:     ViewLayout(height: 268, botX: 70,  botY: nil, botDiameter: 0,  agentMode: .none),
         .approval:  ViewLayout(height: 160, botX: 62,  botY: nil, botDiameter: 56, agentMode: .column),
         .question:  ViewLayout(height: 160, botX: 62,  botY: nil, botDiameter: 56, agentMode: .column),
         .error:     ViewLayout(height: 160, botX: 62,  botY: nil, botDiameter: 58, agentMode: .column),
@@ -279,6 +289,8 @@ enum IslandConst {
         .update:       ViewLayout(height: 160, botX: 62,  botY: nil, botDiameter: 58, agentMode: .none),
         // After an update: taller, four items then the stats (like mail, it fills the height)
         .whatsNew:     ViewLayout(height: 232, botX: 62,  botY: nil, botDiameter: 58, agentMode: .none),
+        .dashboard:    ViewLayout(height: 300, botX: 68,  botY: nil, botDiameter: 0,  agentMode: .none),
+        .stats:        ViewLayout(height: 268, botX: 68,  botY: nil, botDiameter: 0,  agentMode: .none),
     ]
 
     // Project colors — keyed by lowercase display name or slug

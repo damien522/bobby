@@ -273,7 +273,8 @@ final class ClaudeService {
             return false
         }()
         let request = CLIRequest(
-            model: provider == .anthropic ? model : nil,
+            model: provider == .anthropic ? model
+                : (provider == .openai && !AppState.shared.codexChatModel.isEmpty ? AppState.shared.codexChatModel : nil),
             system: systemPrompt + extraSystem,
             prompt: CLIRelay.chatPrompt(history: relayHistory, context: contextLine, query: query),
             web: !readsFile,

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bobby, l'accueil</title>
+<style>
+  :root { --page: #D9DEE6; --panel: #000; --card: #161618; --line: #26262A; --text: #F3F2F5; --soft: #A9A6B2; --dim: #77737F;
+          --coral: #FF7A6B; --claude: #FF7A6B; --codex: #43CFA0; --soleil: #FFC53D; --lilas: #A98BFA; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); font: 13px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color: var(--text); }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 28px 16px 60px; }
+  h1 { color: #23202B; font-size: 26px; margin: 0 0 4px; } .sub { color: #4C4957; margin: 0 0 18px; font-size: 14px; max-width: 760px; }
+  .shots { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+  .shot h2 { color: #23202B; font-size: 15px; margin: 0 0 8px; }
+  .shot ul { color: #23202B; margin: 10px 0 0; padding-left: 18px; width: 640px; font-size: 13px; } .shot li { margin: 2px 0; }
+  .notch { width: 640px; background: var(--panel); border-radius: 0 0 30px 30px; padding: 10px 16px 16px; }
+  .bar { display: flex; align-items: center; gap: 6px; color: #C9C7CF; margin-bottom: 10px; }
+  .bar .sp { flex: 1; } .ic { min-width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; font-size: 13px; padding: 0 8px; }
+  .ic.on { background: #26262A; color: #fff; }
+  /* who is connected */
+  .agents { display: flex; gap: 8px; margin-bottom: 10px; }
+  .agent { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; }
+  .agent svg { width: 26px; grid-row: span 2; overflow: visible; }
+  .agent b { font-size: 13px; } .agent b span { color: var(--dim); font-weight: 500; }
+  .gauge { display: flex; gap: 10px; color: var(--soft); font-size: 11px; }
+  .gauge i { display: inline-block; width: 46px; height: 5px; background: #2B2B30; border-radius: 3px; vertical-align: 1px; overflow: hidden; margin-left: 4px; }
+  .gauge i u { display: block; height: 100%; border-radius: 3px; }
+  .agent.off { opacity: .55; }
+  /* sessions */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 6px; }
+  .row { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 7px 8px; border-radius: 12px; }
+  .row svg { width: 30px; overflow: visible; }
+  .row b { font-weight: 650; } .row .tag { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; margin-left: 6px; vertical-align: 1px; }
+  .row .st { color: var(--soft); font-size: 12px; } .row .t { color: var(--dim); font-size: 11px; text-align: right; }
+  .row .need { color: var(--soleil); font-weight: 600; }
+  .row.open { background: #202024; }
+  .detail { grid-column: 2 / 4; display: flex; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+  .detail code { color: var(--text); font: 11.5px ui-monospace, Menlo, monospace; background: #2B2B30; padding: 2px 7px; border-radius: 6px; }
+  .btn { border: 0; border-radius: 9px; padding: 5px 11px; font: 600 12px system-ui; cursor: pointer; }
+  .btn.p { background: var(--coral); color: #1b0f0d; } .btn.s { background: #2B2B30; color: var(--text); }
+  .svc { color: var(--dim); font-size: 11px; padding: 8px 10px 2px; }
+  .empty { text-align: center; padding: 14px; } .empty svg { width: 70px; overflow: visible; }
+  .empty b { display: block; font-size: 15px; margin-top: 4px; } .empty p { color: var(--soft); margin: 2px 0 10px; }
+  /* dashboard */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 9px 11px; }
+  .kpi .n { font-size: 20px; font-weight: 750; letter-spacing: -.01em; } .kpi .l { color: var(--soft); font-size: 11px; }
+  .kpi .split { font-size: 11px; color: var(--dim); margin-top: 2px; }
+  .two { display: grid; grid-template-columns: 1.35fr 1fr; gap: 8px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+  .panel h3 { margin: 0 0 8px; font-size: 11px; letter-spacing: .06em; color: var(--dim); font-weight: 700; display: flex; justify-content: space-between; }
+  .legend { display: flex; gap: 10px; font-weight: 600; letter-spacing: 0; }
+  .legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; background: var(--c); }
+  .bars { display: flex; align-items: flex-end; gap: 9px; height: 96px; }
+  .day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .stack { width: 100%; display: flex; flex-direction: column-reverse; border-radius: 5px; overflow: hidden; height: var(--h); }
+  .stack i { display: block; }
+  .day small { color: var(--dim); font-size: 10px; }
+  .proj { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 12px; }
+  .proj .b { grid-column: 1 / 3; height: 5px; background: #2B2B30; border-radius: 3px; overflow: hidden; display: flex; margin-bottom: 4px; }
+  .proj .b i { display: block; height: 100%; }
+  .proj .tm { color: var(--dim); text-align: right; }
+</style></head>
+<body><div class="wrap">
+  <h1>L'encoche de Bobby, repensée</h1>
+  <p class="sub">Maquettes à la vraie largeur de l'encoche (640 points). Une seule colonne, plus compacte. En haut, ce qui est connecté (Claude, Codex) avec la jauge de chaque abonnement ; un nouvel onglet Tableau de bord pour les chiffres. Rien n'est codé.</p>
+  <div class="shots">
+    <div class="shot"><h2>Accueil · des sessions en cours</h2><div class="notch" id="busy"></div>
+      <ul><li>Les deux cartes du haut : <b>qui est connecté</b>, combien de sessions chacun, et où en est ton abonnement (5 h et semaine).</li>
+      <li>Une ligne par session : projet, agent (étiquette de couleur), ce qu'elle fait. Celle qui t'attend passe en premier et s'ouvre avec ses boutons.</li></ul></div>
+    <div class="shot"><h2>Accueil · rien en cours</h2><div class="notch" id="idle"></div>
+      <ul><li>Codex non connecté : sa carte est grisée, avec un lien pour le brancher.</li></ul></div>
+    <div class="shot"><h2>Onglet Tableau de bord</h2><div class="notch" id="dash"></div>
+      <ul><li>Chiffres de la journée, Claude et Codex <b>ensemble</b> (le gros chiffre) et <b>séparés</b> (la petite ligne dessous).</li>
+      <li>Graphique : le temps de travail des agents sur 7 jours, empilé par agent. À droite : tes projets les plus actifs.</li>
+      <li>Tout vient de ce que Bobby enregistre déjà (sessions, fichiers, lignes, commandes, jauges d'abonnement).</li></ul></div>
+  </div>
+</div>
+<script>
+const INK = '#23202B';
+const CLOUD = 'M52 150 C 36 150, 34 118, 54 112 C 50 84, 80 70, 96 86 C 104 62, 140 64, 142 92 C 166 92, 170 128, 152 140 C 160 160, 140 168, 128 162 C 116 172, 84 172, 74 162 C 64 168, 50 164, 52 150 Z';
+const SHADE = { '#FF7A6B': '#E85F50', '#5AB8FF': '#3A98E3', '#43CFA0': '#25AE81', '#FFC53D': '#E9A714', '#A98BFA': '#8A69EC', '#8A8794': '#6E6B78' };
+function nuage(c, face = 'open') {
+  const eyes = face === 'happy'
+    ? `<g fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"><path d="M76 110 q 8 -10 16 0"/><path d="M110 110 q 8 -10 16 0"/></g>`
+    : face === 'sleep'
+    ? `<g fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"><path d="M76 108 q 8 6 16 0"/><path d="M110 108 q 8 6 16 0"/></g>`
+    : `<ellipse cx="84" cy="108" rx="9.4" ry="12" fill="${INK}"/><circle cx="81" cy="103" r="3.6" fill="#fff"/><ellipse cx="118" cy="108" rx="9.4" ry="12" fill="${INK}"/><circle cx="115" cy="103" r="3.6" fill="#fff"/>`;
+  return `<svg viewBox="30 60 142 116"><path d="${CLOUD}" fill="${c}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M60 148 C 76 162, 128 164, 148 140 C 140 156, 74 160, 60 148 Z" fill="${SHADE[c]}" opacity=".55"/>
+    <ellipse cx="70" cy="128" rx="8" ry="5" fill="#FF9FB0" opacity=".8"/><ellipse cx="132" cy="128" rx="8" ry="5" fill="#FF9FB0" opacity=".8"/>
+    ${eyes}${face === 'sleep' ? '' : `<path d="M95 130 q 6 6 12 0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`}</svg>`;
+}
+const bar = (tab) => `<div class="bar"><span class="ic ${tab === 'home' ? 'on' : ''}">⌂</span><span class="ic ${tab === 'dash' ? 'on' : ''}">▥</span><span class="ic">💬</span><span class="ic">＋</span><span class="sp"></span><span class="ic">⚙︎</span><span class="ic">🔊</span><span class="ic">✕</span></div>`;
+const g = (pct, c) => `<i><u style="width:${pct}%;background:${c}"></u></i>`;
+const agents = (codexOn = true, n = 2) => `<div class="agents">
+  <div class="agent">${nuage('#FF7A6B')}<b>Claude <span>· ${n ? n + ' sessions' : 'aucune session'}</span></b><div class="gauge"><span>5 h ${g(42,'#FF7A6B')} 42 %</span><span>Semaine ${g(18,'#FF7A6B')} 18 %</span></div></div>
+  <div class="agent ${codexOn ? '' : 'off'}">${nuage(codexOn ? '#43CFA0' : '#8A8794', codexOn ? 'open' : 'sleep')}<b>Codex <span>· ${codexOn ? '1 session' : 'non connecté'}</span></b>
+    <div class="gauge">${codexOn ? `<span>5 h ${g(7,'#43CFA0')} 7 %</span><span>Semaine ${g(31,'#43CFA0')} 31 %</span>` : '<span style="color:var(--coral)">Brancher Codex →</span>'}</div></div></div>`;
+const tag = (a) => a === 'Claude' ? `<span class="tag" style="background:#FF7A6B26;color:#FF9A8E">Claude</span>` : `<span class="tag" style="background:#43CFA026;color:#6EE0B8">Codex</span>`;
+
+document.getElementById('busy').innerHTML = bar('home') + agents() + `<div class="card">
+  <div class="row open">${nuage('#FFC53D')}<div><b>Hyperion</b>${tag('Claude')}<div class="st need">Attend ton OK</div></div><span class="t">1 min</span>
+    <div class="detail">Veut lancer <code>npm run build</code><span style="flex:1"></span><button class="btn p">Autoriser</button><button class="btn s">Refuser</button></div></div>
+  <div class="row">${nuage('#FF7A6B')}<div><b>Reclaim · thème Shopify</b>${tag('Claude')}<div class="st">Travaille · modifie why-reclaim.liquid</div></div><span class="t">4 min<br>12 étapes</span></div>
+  <div class="row">${nuage('#43CFA0', 'happy')}<div><b>Bobby</b>${tag('Codex')}<div class="st">Fini · build réussi</div></div><span class="t">il y a 6 min</span></div>
+  <div class="svc">Services branchés : aucun · <span style="color:var(--coral)">en ajouter</span></div></div>`;
+
+document.getElementById('idle').innerHTML = bar('home') + agents(false, 0) + `<div class="card empty">${nuage('#FF7A6B', 'sleep')}
+  <b>Rien en cours</b><p>Tes sessions apparaîtront ici dès qu'elles démarrent.</p>
+  <button class="btn p">Nouvelle session</button> <button class="btn s">Discuter avec Bobby</button></div>`;
+
+const days = [['L', 50, 20], ['M', 70, 35], ['M', 30, 10], ['J', 85, 40], ['V', 60, 25], ['S', 20, 0], ['D', 45, 15]];
+const max = 125;
+document.getElementById('dash').innerHTML = bar('dash') + agents() + `<div class="kpis">
+  <div class="kpi"><div class="n">3 h 12</div><div class="l">de travail des agents</div><div class="split">Claude 2 h 20 · Codex 52 min</div></div>
+  <div class="kpi"><div class="n">9</div><div class="l">sessions</div><div class="split">Claude 7 · Codex 2</div></div>
+  <div class="kpi"><div class="n">48</div><div class="l">fichiers modifiés</div><div class="split">+1 240 / −310 lignes</div></div>
+  <div class="kpi"><div class="n">14</div><div class="l">autorisations</div><div class="split">12 oui · 2 non</div></div></div>
+  <div class="two"><div class="panel"><h3>7 DERNIERS JOURS <span class="legend"><span style="--c:#FF7A6B">Claude</span><span style="--c:#43CFA0">Codex</span></span></h3>
+    <div class="bars">${days.map(([d, a, b]) => `<div class="day"><div class="stack" style="--h:${(a + b) / max * 84}px"><i style="height:${a / (a + b) * 100}%;background:#FF7A6B"></i><i style="height:${b / (a + b) * 100}%;background:#43CFA0"></i></div><small>${d}</small></div>`).join('')}</div></div>
+  <div class="panel"><h3>PROJETS</h3><div class="proj">
+    <span>Reclaim · thème</span><span class="tm">1 h 40</span><div class="b"><i style="width:70%;background:#FF7A6B"></i><i style="width:8%;background:#43CFA0"></i></div>
+    <span>Bobby</span><span class="tm">58 min</span><div class="b"><i style="width:15%;background:#FF7A6B"></i><i style="width:30%;background:#43CFA0"></i></div>
+    <span>Hyperion</span><span class="tm">34 min</span><div class="b"><i style="width:26%;background:#FF7A6B"></i></div></div></div></div>`;
+</script></body></html>
