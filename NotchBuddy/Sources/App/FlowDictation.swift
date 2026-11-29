@@ -468,10 +468,12 @@ final class FlowDictation: ObservableObject {
             // A new listen may have begun meanwhile: its pill is left alone, but these words still go in.
             let latest = self.current === listen
             if latest { self.current = nil }
+            appendAppLog("nb.log", "[Flow] transcribed \(text.count) characters")
             guard !text.isEmpty else { if latest { self.pill.rest() }; return }
             // A capture waiting on the island (⌘⇧S): the image goes in first, then the words.
             _ = await ScreenCapture.shared.pasteForDictation()
             let result = FlowPaste.insert(text)
+            appendAppLog("nb.log", "[Flow] paste: \(result) in \(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "?"), trusted \(AXIsProcessTrusted())")
             if latest { self.pill.rest() }
             switch result {
             case .pasted:
