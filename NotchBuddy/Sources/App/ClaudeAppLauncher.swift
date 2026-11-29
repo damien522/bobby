@@ -45,9 +45,12 @@ enum ClaudeAppLauncher {
         // Open in the Claude app (or a terminal): Bobby can't write in it, so it shows it with the message to paste.
         let openElsewhere = await Task.detached { ConversationIndex.isOpen(conv.id) }.value
         if openElsewhere, !BackgroundClaude.shared.isBackground(conv.id) {
+            if await pasteAndSend(prompt, session: conv.id) {
+                appendAppLog("nb.log", "[ClaudeApp] conversation \(conv.id.prefix(8)) open in the app: typed and sent")
+                return String(format: String(localized: "conv.typed %@", defaultValue: "**Sent in « %@ »** (typed into the Claude app)."), conv.title)
+            }
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(prompt, forType: .string)
-            if let url = URL(string: "claude://resume?session=\(conv.id)") { NSWorkspace.shared.open(url) }
             appendAppLog("nb.log", "[ClaudeApp] conversation \(conv.id.prefix(8)) open elsewhere: shown, message on the clipboard")
             return String(format: String(localized: "conv.open %@", defaultValue: "**« %@ » is open in the Claude app.** I showed it to you and put the message on the clipboard: paste it (⌘V) and send."), conv.title)
         }
@@ -61,6 +64,56 @@ enum ClaudeAppLauncher {
         }
         let quoted = prompt.split(separator: "\n", omittingEmptySubsequences: false).map { "> " + $0 }.joined(separator: "\n")
         return String(format: String(localized: "conv.sent %@", defaultValue: "**Sent in « %@ ».** Its progress shows in the notch."), conv.title) + "\n\n" + quoted
+    }
+
+    /// Shows the conversation in the Claude app, puts the cursor in its message box, pastes `text`
+    /// and presses Return. False (nothing typed) without Accessibility, if the app isn't in front,
+    /// or if its message box can't be found.
+    static func pasteAndSend(_ text: String, session id: String) async -> Bool {
+        guard AXIsProcessTrusted(), let url = URL(string: "claude://resume?session=\(id)") else { return false }
+        NSWorkspace.shared.open(url)
+        for _ in 0..<30 where NSWorkspace.shared.frontmostApplication?.bundleIdentifier != bundleId {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        guard let app = NSWorkspace.shared.frontmostApplication, app.bundleIdentifier == bundleId else { return false }
+        try? await Task.sleep(for: .milliseconds(1200))   // the conversation loads
+        let ax = AXUIElementCreateApplication(app.processIdentifier)
+        // Electron shows its page to accessibility only when asked.
+        AXUIElementSetAttributeValue(ax, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+        guard let box = messageBox(ax) else {
+            appendAppLog("nb.log", "[ClaudeApp] no message box found")
+            return false
+        }
+        AXUIElementSetAttributeValue(box, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        try? await Task.sleep(for: .milliseconds(250))
+        guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == bundleId, SessionDrop.paste(text) else { return false }
+        try? await Task.sleep(for: .milliseconds(500))
+        let source = CGEventSource(stateID: .combinedSessionState)
+        CGEvent(keyboardEventSource: source, virtualKey: 36, keyDown: true)?.post(tap: .cghidEventTap)
+        CGEvent(keyboardEventSource: source, virtualKey: 36, keyDown: false)?.post(tap: .cghidEventTap)
+        return true
+    }
+
+    /// The text box that has the focus, else the last text area of the window (the message box sits at the bottom).
+    private static func messageBox(_ app: AXUIElement) -> AXUIElement? {
+        func attr(_ e: AXUIElement, _ name: String) -> CFTypeRef? {
+            var v: CFTypeRef?
+            return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil
+        }
+        func role(_ e: AXUIElement) -> String { attr(e, kAXRoleAttribute) as? String ?? "" }
+        if let f = attr(app, kAXFocusedUIElementAttribute), CFGetTypeID(f) == AXUIElementGetTypeID() {
+            let focused = f as! AXUIElement
+            if role(focused) == kAXTextAreaRole { return focused }
+        }
+        guard let w = attr(app, kAXFocusedWindowAttribute), CFGetTypeID(w) == AXUIElementGetTypeID() else { return nil }
+        var queue = [w as! AXUIElement], last: AXUIElement?, seen = 0
+        while !queue.isEmpty, seen < 6000 {
+            let e = queue.removeFirst()
+            seen += 1
+            if role(e) == kAXTextAreaRole { last = e }
+            queue += (attr(e, kAXChildrenAttribute) as? [AXUIElement]) ?? []
+        }
+        return last
     }
 
     /// The prompt Claude gets: written by Claude (fast model) from the request and the short memory.

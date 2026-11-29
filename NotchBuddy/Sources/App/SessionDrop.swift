@@ -50,7 +50,7 @@ enum SessionDrop {
 
     /// Types the text with ⌘V, then gives the clipboard back. False without the Accessibility
     /// permission: the text then stays on the clipboard.
-    private static func paste(_ text: String) -> Bool {
+    static func paste(_ text: String) -> Bool {
         let board = NSPasteboard.general
         let saved = CapturePaste.snapshot(board)
         board.clearContents()
