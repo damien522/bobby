@@ -294,7 +294,7 @@ final class LocalBrainSession {
 @MainActor
 enum BrainTools {
     /// Tools that take a few seconds: Bobby says "Je regarde" first.
-    static let slow: Set<String> = ["ask_accounts"]
+    static let slow: Set<String> = ["ask_accounts", "search_memory", "look_at_screen"]
 
     /// The tools, plus "ask_agent" once the user has agents (Settings → Agents).
     static var schema: [[String: Any]] {
@@ -322,6 +322,10 @@ enum BrainTools {
               "instruction": ["type": "string", "description": "La consigne complète, autonome."],
               "project": ["type": "string", "description": "Nom du projet (dossier), si connu."]], ["agent", "instruction"]),
         tool("open_app", "Ouvre une application du Mac.", ["name": ["type": "string"]], ["name"]),
+        tool("search_memory", "Cherche dans ses conversations passées avec Claude Code et Codex (ce qui avait été dit ou décidé, où en était un projet).",
+             ["question": ["type": "string"]], ["question"]),
+        tool("look_at_screen", "Regarde la fenêtre qu'il a devant lui (capture) pour répondre à « comment je fais… », « c'est quoi ce bouton ».",
+             ["question": ["type": "string"]], ["question"]),
         tool("send_to_claude", "Écrit un prompt et lance Claude Code en arrière-plan quand il demande de lancer quelque chose « via Claude », « dans Claude Code » ou « demande à Claude ». Son avancement et ses autorisations apparaissent dans l'encoche.",
              ["request": ["type": "string", "description": "Sa demande complète."]], ["request"]),
         tool("research", "Lance une vraie recherche ou une analyse en fond, avec plusieurs sous-agents en parallèle (web, comptes). Pour les questions qui demandent de chercher et comparer. Bobby lira le résumé quand c'est prêt.",
@@ -353,6 +357,10 @@ enum BrainTools {
             return startTask(agent: s("agent"), instruction: s("instruction"), project: s("project"))
         case "open_app":
             return LiveVoiceInfo.shared.openApp(s("name"), locale: locale).message
+        case "search_memory":
+            return Assistant.spoken(await MemorySearch.answer(s("question")))
+        case "look_at_screen":
+            return Assistant.spoken(await ScreenHelp.answer(s("question")))
         case "send_to_claude":
             let request = s("request")
             let context = Assistant.shared.recentExchanges.map { "Moi : \($0.q)\nToi : \($0.a)" }.joined(separator: "\n")

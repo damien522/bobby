@@ -212,6 +212,10 @@ final class Assistant: ObservableObject {
         // The notch stays closed while Bobby works (a spinner and a word); the answer opens it.
         AppState.shared.assistantStatus = ClaudeAppLauncher.wants(text)
             ? String(localized: "assistant.status-launch", defaultValue: "Starting Claude…")
+            : MemorySearch.wants(text)
+            ? String(localized: "assistant.status-memory", defaultValue: "Searching your conversations…")
+            : ScreenHelp.wants(text)
+            ? String(localized: "assistant.status-screen", defaultValue: "Looking at your screen…")
             : SubAgents.looksLikeResearch(text)
             ? String(localized: "assistant.status-research", defaultValue: "Searching…")
             : String(localized: "assistant.status-thinking", defaultValue: "Thinking…")
@@ -260,6 +264,18 @@ final class Assistant: ObservableObject {
             return
         }
         task = Task { [weak self] in
+            // « Qu'est-ce qu'on avait décidé… »: the user's past Claude Code and Codex conversations.
+            // « Comment je fais… »: the window in front, seen by Claude.
+            if MemorySearch.wants(text) || ScreenHelp.wants(text) {
+                let reply = MemorySearch.wants(text) ? await MemorySearch.answer(text) : await ScreenHelp.answer(text)
+                guard let self, !Task.isCancelled else { return }
+                self.answer = reply
+                self.remember(text, reply)
+                self.busy = false
+                SoundEngine.shared.play("finish")
+                NotificationCenter.default.post(name: .assistantAnswered, object: nil)
+                return
+            }
             // A research or an analysis: Bobby's sub-agents, in parallel (nil: one answer is enough).
             if SubAgents.looksLikeResearch(text),
                let gathered = await SubAgents.shared.research(text, context: self?.withMemory(text) ?? text) {
