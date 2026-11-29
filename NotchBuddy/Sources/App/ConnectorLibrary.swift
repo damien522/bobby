@@ -89,7 +89,7 @@ extension LibConnector {
                      ways: [.claudeAI("Gmail")], brand: "#EA4335",
                      asks: [String(localized: "lib.gmail.ask1", defaultValue: "Sum up this morning's emails"),
                             String(localized: "lib.gmail.ask2", defaultValue: "When did Émilien last write to me?")]),
-        LibConnector(id: "googledrive", name: "Google Drive", family: .google, line: String(localized: "lib.drive", defaultValue: "Search and read your files"), ways: [.claudeAI("Google Drive")]),
+        LibConnector(id: "googledrive", name: "Google Drive", family: .google, line: String(localized: "lib.drive", defaultValue: "Search and read your files"), ways: [.claudeAI("Google Drive")], brand: "#4285F4"),
         LibConnector(id: "googledocs", name: "Google Docs", family: .google, line: String(localized: "lib.docs", defaultValue: "Read and create documents"), ways: [.claudeAI("Google Docs")]),
         LibConnector(id: "googlesheets", name: "Google Sheets", family: .google, line: String(localized: "lib.sheets", defaultValue: "Read and fill spreadsheets"), ways: [.claudeAI("Google Sheets")]),
         LibConnector(id: "googlecalendar", name: "Google Agenda", family: .google, line: String(localized: "lib.gcal", defaultValue: "Your appointments"), ways: [.claudeAI("Google Calendar")]),
@@ -149,7 +149,7 @@ extension LibConnector {
                      ways: [.keys(["portfolio-coinbase-key", "portfolio-coinbase-secret"])]),
     ]
 
-    static let picks = ["shopify", "klaviyo", "metaads", "gmail"]
+    static let picks = ["shopify", "metaads", "gmail", "googledrive"]
 }
 
 // MARK: - What is connected, found on its own
