@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bobby, connecteurs et phases</title>
+<style>
+  :root { --page: #D9DEE6; --win: #0E0E10; --side: #141416; --card: #18181B; --line: #27272B; --text: #F3F2F5; --soft: #A9A6B2; --dim: #8E8B97;
+          --coral: #FF7A6B; --ok: #43CFA0; --warn: #FFC53D; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); font: 13px/1.45 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color: #23202B; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 16px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 19px; margin: 34px 0 6px; } .sub { color: #4C4957; margin: 0 0 16px; font-size: 14px; max-width: 860px; }
+  /* app window */
+  .win { background: var(--win); border-radius: 14px; display: grid; grid-template-columns: 200px 1fr; overflow: hidden; color: var(--text); box-shadow: 0 20px 50px rgba(20,25,40,.25); }
+  .side { background: var(--side); padding: 14px 10px; border-right: 1px solid var(--line); }
+  .dots { display: flex; gap: 7px; margin: 0 4px 16px; } .dots i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+  .brand { font-weight: 800; font-size: 15px; margin: 0 6px 12px; }
+  .nav { padding: 6px 8px; border-radius: 8px; color: var(--soft); margin-bottom: 1px; } .nav.on { background: #26262A; color: #fff; }
+  .navh { font-size: 10px; letter-spacing: .08em; color: var(--dim); margin: 12px 8px 4px; font-weight: 700; }
+  .main { padding: 18px 20px 22px; }
+  .main h3 { margin: 0; font-size: 20px; } .lead { color: var(--soft); margin: 3px 0 12px; }
+  .detect { display: flex; align-items: center; gap: 10px; background: #13261F; border: 1px solid #1E4436; color: #9FE8CB; border-radius: 12px; padding: 9px 12px; margin-bottom: 14px; }
+  .detect b { color: #fff; }
+  .sec { margin-top: 14px; } .sec h4 { margin: 0 0 7px; font-size: 11px; letter-spacing: .07em; color: var(--dim); display: flex; justify-content: space-between; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .c { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; display: grid; grid-template-columns: 30px 1fr auto; gap: 2px 9px; align-items: center; }
+  .lg { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font: 800 12px system-ui; color: #fff; grid-row: span 2; }
+  .c b { font-size: 13px; } .c small { color: var(--dim); font-size: 11px; grid-column: 2; }
+  .st { font-size: 11px; font-weight: 700; border-radius: 7px; padding: 2px 8px; white-space: nowrap; grid-row: span 2; }
+  .st.ok { background: #43CFA022; color: #6EE0B8; } .st.via { background: #FF7A6B22; color: #FF9A8E; } .st.add { background: #2B2B30; color: var(--text); } .st.warn { background: #FFC53D22; color: #FFD66B; }
+  /* roadmap */
+  .phases { display: grid; gap: 10px; }
+  .ph { background: #fff; border-radius: 14px; padding: 14px 16px; display: grid; grid-template-columns: 54px 1fr 190px; gap: 14px; align-items: start; border: 1px solid #CFD6E1; }
+  .ph .n { width: 44px; height: 44px; border-radius: 12px; background: #23202B; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 17px; }
+  .ph.done .n { background: #2FB68A; } .ph h5 { margin: 0 0 3px; font-size: 15px; } .ph p { margin: 0; color: #4C4957; }
+  .ph ul { margin: 6px 0 0; padding-left: 18px; color: #3B3845; } .ph li { margin: 1px 0; }
+  .meta { font-size: 12px; color: #4C4957; } .meta b { display: block; color: #23202B; font-size: 12.5px; margin-bottom: 2px; }
+  .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 7px; margin: 0 4px 4px 0; }
+  .p-free { background: #DDF5EA; color: #14714F; } .p-sub { background: #FFE6E2; color: #A8392C; } .p-you { background: #FFF2CC; color: #8A6200; }
+</style></head>
+<body><div class="wrap">
+  <h1>Bobby : les connecteurs et la suite</h1>
+  <p class="sub">Rien n'est codé. En haut, la maquette de l'onglet Connecteurs dans la fenêtre de Bobby, rempli avec ce que ton Mac a vraiment. En bas, la feuille de route des phases, avec l'IA locale intégrée à Bobby.</p>
+
+  <h2>1 · L'onglet Connecteurs</h2>
+  <p class="sub">Bobby regarde ce qui existe déjà : les connecteurs de ton compte Claude, tes abonnements, tes apps Mac, tes modèles locaux. Tout ce qui est déjà branché s'affiche comme tel, sans rien refaire. Un clic suffit pour le reste.</p>
+  <div class="win">
+    <div class="side">
+      <div class="dots"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></div>
+      <div class="brand">Bobby</div>
+      <div class="navh">FLOW</div><div class="nav">Dictée</div><div class="nav">Notetaker</div><div class="nav">Statistiques</div>
+      <div class="navh">NOTCH</div><div class="nav">Général</div><div class="nav">Agents</div><div class="nav">Chat</div>
+      <div class="nav on">Connecteurs</div><div class="nav">Voix</div>
+    </div>
+    <div class="main">
+      <h3>Connecteurs</h3>
+      <div class="lead">Ce que Bobby peut lire et faire pour toi, quand tu lui demandes.</div>
+      <div class="detect">✓ <span><b>11 connecteurs trouvés tout seuls</b> : 7 via ton compte Claude, 2 abonnements, 1 modèle local, OpenClaw. Rien à configurer.</span></div>
+
+      <div class="sec"><h4>TES IA <span>Choisis laquelle répond par défaut dans Réglages · Chat</span></h4><div class="grid">
+        <div class="c"><span class="lg" style="background:#E8735A">C</span><b>Claude</b><span class="st ok">Abonnement</span><small>via Claude Code · Opus, Sonnet, Haiku</small></div>
+        <div class="c"><span class="lg" style="background:#1F9E7A">X</span><b>Codex</b><span class="st ok">Abonnement</span><small>via ChatGPT · 8 modèles</small></div>
+        <div class="c"><span class="lg" style="background:#8A69EC">B</span><b>Bobby local</b><span class="st add">Activer</span><small>Qwen 3.5 4B · trouvé dans LM Studio · 0 token</small></div>
+        <div class="c"><span class="lg" style="background:#4285F4">G</span><b>Gemini</b><span class="st add">Connecter</span><small>abonnement Google AI ou clé</small></div>
+        <div class="c"><span class="lg" style="background:#555">O</span><b>OpenClaw</b><span class="st ok">Détecté</span><small>1 agent · main · tourne sur ton Mac</small></div>
+      </div></div>
+
+      <div class="sec"><h4>GOOGLE WORKSPACE <span>Déjà connecté dans ton compte Claude</span></h4><div class="grid">
+        <div class="c"><span class="lg" style="background:#EA4335">M</span><b>Gmail</b><span class="st via">Via Claude</span><small>lire, chercher, brouillons</small></div>
+        <div class="c"><span class="lg" style="background:#1FA463">D</span><b>Google Drive</b><span class="st via">Via Claude</span><small>chercher et lire tes fichiers</small></div>
+        <div class="c"><span class="lg" style="background:#4285F4">D</span><b>Google Docs</b><span class="st via">Via Claude</span><small>lire, créer un doc</small></div>
+        <div class="c"><span class="lg" style="background:#0F9D58">S</span><b>Google Sheets</b><span class="st via">Via Claude</span><small>lire, remplir un tableau</small></div>
+        <div class="c"><span class="lg" style="background:#1A73E8">31</span><b>Google Agenda</b><span class="st add">Connecter</span><small>à ajouter dans ton compte Claude</small></div>
+      </div></div>
+
+      <div class="sec"><h4>SUR TON MAC <span>Accès direct, sans compte, avec ton autorisation macOS</span></h4><div class="grid">
+        <div class="c"><span class="lg" style="background:#3C8CF0">✉</span><b>Mail</b><span class="st ok">Activé</span><small>déjà dans Bobby</small></div>
+        <div class="c"><span class="lg" style="background:#F25C54">31</span><b>Calendrier</b><span class="st add">Autoriser</span><small>tes agendas, même Google</small></div>
+        <div class="c"><span class="lg" style="background:#9A8F7A">@</span><b>Contacts</b><span class="st add">Autoriser</span><small>retrouver une adresse</small></div>
+        <div class="c"><span class="lg" style="background:#F5A623">✓</span><b>Rappels</b><span class="st add">Autoriser</span><small>créer, cocher</small></div>
+        <div class="c"><span class="lg" style="background:#F4C430">N</span><b>Notes</b><span class="st add">Autoriser</span><small>lire, créer une note</small></div>
+        <div class="c"><span class="lg" style="background:#FA2D48">♪</span><b>Musique, Spotify</b><span class="st ok">Activé</span><small>déjà dans Bobby</small></div>
+      </div></div>
+
+      <div class="sec"><h4>TON BUSINESS</h4><div class="grid">
+        <div class="c"><span class="lg" style="background:#95BF47">S</span><b>Shopify</b><span class="st via">Via Claude</span><small>my-reclaim.com</small></div>
+        <div class="c"><span class="lg" style="background:#000">K</span><b>Klaviyo</b><span class="st warn">À autoriser</span><small>présent dans Claude, connexion requise</small></div>
+        <div class="c"><span class="lg" style="background:#635BFF">S</span><b>Stripe</b><span class="st add">Connecter</span><small>ventes du jour dans l'encoche</small></div>
+        <div class="c"><span class="lg" style="background:#111">▲</span><b>Vercel</b><span class="st via">Via Claude</span><small>déploiements</small></div>
+        <div class="c"><span class="lg" style="background:#3ECF8E">S</span><b>Supabase</b><span class="st via">Via Claude</span><small>Atlas, bases</small></div>
+        <div class="c"><span class="lg" style="background:#24292F">G</span><b>GitHub</b><span class="st add">Connecter</span><small>PR, CI</small></div>
+      </div></div>
+
+      <div class="sec"><h4>MESSAGES</h4><div class="grid">
+        <div class="c"><span class="lg" style="background:#25D366">W</span><b>WhatsApp</b><span class="st add">Connecter</span><small>déjà dans Bobby</small></div>
+        <div class="c"><span class="lg" style="background:#34C759">i</span><b>iMessage</b><span class="st warn">En panne</span><small>plugin Claude à réparer</small></div>
+        <div class="c"><span class="lg" style="background:#4A154B">#</span><b>Slack</b><span class="st warn">À autoriser</span><small>présent dans Claude</small></div>
+      </div></div>
+    </div>
+  </div>
+  <p class="sub" style="margin-top:12px"><b>Comment ça marche.</b> « Via Claude » : quand tu demandes à Bobby « résume mes mails de ce matin », il passe la question à Claude Code, qui utilise tes connecteurs claude.ai. Rien à configurer dans Bobby, ça utilise ton abonnement. « Sur ton Mac » : Bobby lit directement les apps d'Apple, avec ta permission macOS, sans compte ni réseau. C'est aussi ce que fait Lemon (Gmail, Agenda, Drive, Contacts), mais ici avec tes outils à toi.</p>
+
+  <h2>2 · La feuille de route</h2>
+  <p class="sub">Dans l'ordre où je les ferais. Chaque phase a son mini-contrat, ses maquettes si elle touche l'écran, et sa validation avant la suivante. Les durées sont des estimations.</p>
+  <div class="phases">
+    <div class="ph done"><div class="n">✓</div><div><h5>A · B · v5 — Bobby, le nuage, l'encoche</h5><p>Fork, renommage, personnage, icônes, sons, Accueil, Tableau de bord, Stats, pop-up de plan, chat Claude/Codex, lanceur.</p></div>
+      <div class="meta"><b>Fait</b>Commits a42d20e et 4079a02</div></div>
+
+    <div class="ph"><div class="n">C</div><div><h5>Connecteurs + agent « OK Bobby »</h5><p>L'onglet ci-dessus, et l'agent façon Lemon : un raccourci ou « OK Bobby », tu parles, il répond dans l'encoche.</p>
+      <ul><li>Détection automatique des connecteurs de ton compte Claude, de tes abonnements et de tes apps Mac.</li>
+        <li>Mode agent : la question part à Claude Code avec tes connecteurs (Gmail, Drive, Docs, Sheets, Shopify…) et la recherche web.</li>
+        <li>« Fais-moi un doc sur… » : il l'écrit dans <code>~/Documents/Bobby</code> ou dans Google Docs, et le montre en rendu.</li></ul></div>
+      <div class="meta"><b>Pourquoi d'abord</b>Tout le reste (voix, appel, sous-agents) passe par cet agent.<br><span class="pill p-sub">ton abonnement</span><span class="pill p-you">2 ou 3 validations</span></div></div>
+
+    <div class="ph"><div class="n">D</div><div><h5>IA locale dans Bobby</h5><p>Un petit modèle qui tourne <b>dans Bobby</b>, sans LM Studio ni Ollama, avec MLX, la librairie d'Apple pour les puces M.</p>
+      <ul><li>Il réutilise Qwen 3.5 4B déjà téléchargé par LM Studio (2,9 Go), sans nouveau téléchargement.</li>
+        <li>Rôle : les petites tâches rapides et gratuites. Résumer un plan, résumer un rapport de fin de session, trier un mail, répondre hors ligne.</li>
+        <li>Chargé seulement quand il sert, déchargé après quelques minutes : pas de GPU ni de mémoire pris en continu.</li></ul></div>
+      <div class="meta"><b>Ton Mac</b>M5, 16 Go : environ 3 Go de RAM pendant l'usage (déduit).<br><span class="pill p-free">0 token</span></div></div>
+
+    <div class="ph"><div class="n">E</div><div><h5>Voix locale</h5><p>Bobby parle avec une voix open source qui tourne sur ton Mac, au lieu d'ElevenLabs.</p>
+      <ul><li>Branchement sur VoiceStudio, déjà installé (Pocket TTS, Supertonic, OmniVoice…). On garde ElevenLabs et la voix du Mac en secours.</li>
+        <li>Choix de la voix dans Réglages · Voix, avec un essai d'écoute.</li></ul></div>
+      <div class="meta"><b>À mesurer</b>Le délai avant le premier son, pour choisir le modèle.<br><span class="pill p-free">0 token</span></div></div>
+
+    <div class="ph"><div class="n">F</div><div><h5>Mode appel</h5><p>Tu parles avec Bobby comme au téléphone : il écoute, répond, et tu peux le couper pendant qu'il parle. Tu lui confies des tâches, il te dit quand c'est fait.</p>
+      <ul><li>Le code de Coucou sait déjà détecter quand tu parles et quand tu as fini. On ajoute la conversation continue et l'interruption.</li></ul></div>
+      <div class="meta"><b>Dépend de</b>C (agent) et E (voix).<br><span class="pill p-sub">ton abonnement</span><span class="pill p-free">voix locale</span></div></div>
+
+    <div class="ph"><div class="n">G</div><div><h5>Sous-agents avec OpenClaw</h5><p>Bobby devient le visage d'OpenClaw : une page Agents pour créer « Recherche », « Mails », « Rédaction »… chacun avec son petit nuage, son modèle et ses outils.</p>
+      <ul><li>Tu confies une tâche à un agent par la voix ou en un clic. Ses tâches planifiées et ses messages apparaissent dans l'encoche.</li></ul></div>
+      <div class="meta"><b>À vérifier</b>Si OpenClaw peut utiliser ton abonnement Claude plutôt qu'une clé API.<br><span class="pill p-free">modèle local possible</span></div></div>
+
+    <div class="ph"><div class="n">H</div><div><h5>Finitions</h5><p>« Répondre à une session » qui envoie vraiment le message à la session, sessions Codex dans l'Accueil (hooks Codex), et le bug de l'encoche restée grande.</p></div>
+      <div class="meta"><b>Petit</b>Peut se glisser entre deux phases.</div></div>
+  </div>
+</div></body></html>

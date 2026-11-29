@@ -7,10 +7,10 @@ Bobby lives in the MacBook notch and follows your AI coding agents (Claude Code,
 Requires macOS 15 or later, Xcode and XcodeGen (`brew install xcodegen`).
 
 ```
-cd NotchBuddy && xcodegen && xcodebuild -scheme NotchBuddy -configuration Release build
+./scripts/install-bobby.sh
 ```
 
-The app is signed locally (no distribution, no notarization).
+It builds Bobby, signs it with the local "Bobby Local Signing" certificate (a stable identity, so macOS keeps its permissions across builds), installs it in /Applications and relaunches it. No distribution, no notarization.
 
 ## License
 

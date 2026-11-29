@@ -4,7 +4,7 @@ Bobby is a native macOS app (`NotchBuddy/`, Swift 6, SwiftUI + AppKit) that show
 
 ## Build
 ```
-cd NotchBuddy && xcodegen && xcodebuild -scheme NotchBuddy -configuration Release build
+./scripts/install-bobby.sh   # build, sign with "Bobby Local Signing", install, relaunch
 ```
 `NotchBuddy/project.yml` is the XcodeGen project: never edit the `.xcodeproj` by hand.
 
