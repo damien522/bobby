@@ -267,6 +267,10 @@ struct HubHeroTheme {
             return .init(color: Color(hex: "#F97316"), cast: [m("#F97316", 60, 0.3), m("#F5F6F8", 48, 0.85, outfit: .roundGlasses)])
         case .shortcuts:
             return .init(color: Color(hex: "#6366F1"), cast: [m("#6366F1", 56, 0.2, outfit: .sunglasses), m("#F5F6F8", 46, 0.8)])
+        case .permissions:
+            return .init(color: Color(hex: "#34D399"), cast: [m("#34D399", 54, 0.25), m("#F5F6F8", 44, 0.8)])
+        case .connectors:
+            return .init(color: Color(hex: "#5AB8FF"), cast: [m("#5AB8FF", 54, 0.15), m("#FF7A6B", 46, 0.55), m("#43CFA0", 42, 0.95)])
         case .mailOverview:
             return .init(color: Color(hex: "#2F8CFF"), cast: [m("#2F8CFF", 58, 0.2, state: .working), m("#F5F6F8", 46, 0.7), m("#F5A524", 40, 1)])
         case .mailRules:

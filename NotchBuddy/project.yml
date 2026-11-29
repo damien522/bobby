@@ -85,6 +85,8 @@ targets:
         NSAudioCaptureUsageDescription: "Bobby records what your Mac plays only while you note a call, to write down what the other people say."
         NSSpeechRecognitionUsageDescription: "Bobby turns your voice into the text of a chat message."
         NSAccessibilityUsageDescription: "Pour lire le titre de la fenêtre active et l'attacher comme contexte."
+        NSCalendarsFullAccessUsageDescription: "Bobby reads your calendar when you ask what you have planned."
+        NSRemindersFullAccessUsageDescription: "Bobby adds a reminder when you ask it to remind you of something."
         NSContactsUsageDescription: "Bobby looks up an email address when you ask it, by voice, to prepare an email."
         NSFocusStatusUsageDescription: "Bobby stays quiet about new WhatsApp messages while a Focus is on."
         NSAppTransportSecurity:

@@ -12,12 +12,35 @@ struct HubSettingsPage: View {
     @State private var openAtLaunch = FlowHubController.openAtLaunch
     @AppStorage("flowMuteMac") private var muteMac = true   // SystemMute.enabledKey
     @State private var editingShortcut = false
+    @AppStorage("agentMode") private var agentMode = true
 
     var body: some View {
         HubPageScaffold(title: String(localized: "hub.page.settings")) {
             HubLabel(String(localized: "hub.settings.keys"))
                 .settingsHeading("flow.keys")
             HubCard {
+                // Bobby's assistant: its own key, never the dictation's.
+                HubRow(title: String(localized: "hub.settings.assistant", defaultValue: "Assistant"),
+                       detail: String(localized: "hub.settings.assistant-detail",
+                                      defaultValue: "Hold it, ask anything, let go: the answer shows in the notch. It can also open a site or an app.")) {
+                    HStack(spacing: 8) {
+                        HubKeyCap(text: flow.assistantKey.symbol)
+                        Menu(String(localized: "hub.settings.change", defaultValue: "Change")) {
+                            ForEach(FlowKey.presets.filter { $0 != flow.key }) { k in
+                                Button(k.label) { flow.assistantKey = k }
+                            }
+                        }
+                        .menuStyle(.borderlessButton).fixedSize()
+                        Toggle("", isOn: $flow.assistantEnabled).toggleStyle(.switch).labelsHidden()
+                    }
+                }
+                HubDivider()
+                HubRow(title: String(localized: "hub.settings.agent", defaultValue: "Agent mode"),
+                       detail: String(localized: "hub.settings.agent-detail",
+                                      defaultValue: "The assistant and the chat use your Claude connectors (Gmail, Drive, Docs, Sheets, Shopify) and write documents in Documents/Bobby. They can't send, delete or publish anything.")) {
+                    Toggle("", isOn: $agentMode).toggleStyle(.switch).labelsHidden()
+                }
+                HubDivider()
                 HubRow(title: String(localized: "flow.enable")) {
                     Toggle("", isOn: $flow.isEnabled).toggleStyle(.switch).labelsHidden()
                 }
@@ -262,7 +285,7 @@ struct FlowKeyPicker: View {
                     }
                 }
             })) {
-            ForEach(FlowKey.presets) { Text(verbatim: $0.label).tag(Choice.key($0)) }
+            ForEach(FlowKey.presets.filter { $0 != flow.assistantKey || !flow.assistantEnabled }) { Text(verbatim: $0.label).tag(Choice.key($0)) }
             if flow.key == .custom || !flow.shortcutOrder.isEmpty {
                 Text(verbatim: flow.shortcutOrder.isEmpty ? String(localized: "flow.key-custom")
                                                           : FlowShortcut.compact(flow.shortcutOrder))

@@ -12,6 +12,12 @@ struct IslandViewContent: View {
         case .empty:     HomeView(state: state)
         case .dashboard: DashboardView(state: state)
         case .stats:     StatsView(state: state)
+        case .assistant:
+            #if !APPSTORE
+            AssistantView(state: state)
+            #else
+            EmptyView()
+            #endif
         case .approval:  if state.pendingApproval?.tool == "ExitPlanMode" { PlanPopupView(state: state) } else { ApprovalView(state: state) }
         case .question:  QuestionView(state: state)
         case .error:     ErrorView(state: state)

@@ -272,7 +272,7 @@ final class ClaudeService {
             if case .file = context, relayHistory.isEmpty { return true }
             return false
         }()
-        let request = CLIRequest(
+        var request = CLIRequest(
             model: provider == .anthropic ? model
                 : (provider == .openai && !AppState.shared.codexChatModel.isEmpty ? AppState.shared.codexChatModel : nil),
             system: systemPrompt + extraSystem,
@@ -282,6 +282,12 @@ final class ClaudeService {
             noWebPolicy: nil,
             timeout: 180
         )
+        // Bobby's agent mode: Claude with the user's connectors and the Bobby folder (not while a file is read).
+        if cli == .claude, Assistant.agentMode, readDir == nil {
+            request.agentDir = Assistant.agentFolder
+            request.system += Assistant.agentRules
+            request.timeout = 300
+        }
         do {
             let text = try await CLIRelay.ask(cli, request)
             relayHistory.append((user: historyContext.map { "\($0)\n\n\(query)" } ?? query, assistant: text))

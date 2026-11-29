@@ -649,7 +649,7 @@ struct IslandContentView: View {
                     // chat (prompt) is always flexible; mail is flexible only when active so
                     // it doesn't push the ZStack taller when inactive.
                     let isTall = v == .prompt || ((v == .mail || v == .whatsNew) && active)
-                        || ((v == .overview || v == .empty || v == .dashboard || v == .stats) && active)
+                        || ((v == .overview || v == .empty || v == .dashboard || v == .stats || v == .assistant) && active)
                         || (v == .approval && active && PlanLayout.height != nil)
                         || (v == .overview && active && cornerHome)
                     let anim: Animation = active

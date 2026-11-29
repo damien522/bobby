@@ -93,6 +93,17 @@ final class FlowDictation: ObservableObject {
             if isEnabled { removeMonitors(); installMonitors() }
         }
     }
+    /// Bobby's assistant: hold this key, ask, let go, the answer shows in the notch (Assistant.swift).
+    /// It shares the microphone and the monitors with dictation; its own key, fn by default.
+    @Published var assistantEnabled: Bool = UserDefaults.standard.object(forKey: "assistantEnabled") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(assistantEnabled, forKey: "assistantEnabled"); refresh() }
+    }
+    @Published var assistantKey: FlowKey = FlowKey(rawValue: UserDefaults.standard.string(forKey: "assistantKey") ?? "") ?? .fn {
+        didSet { UserDefaults.standard.set(assistantKey.rawValue, forKey: "assistantKey"); cancelAll() }
+    }
+    /// The listen in progress was started by the assistant key: its words go to the assistant.
+    private var forAssistant = false
+
     /// The custom shortcut's keys, in the order they were pressed (FlowShortcut.order).
     @Published private(set) var shortcutOrder: [UInt16] = FlowShortcut.order
     var shortcut: Set<UInt16> { Set(shortcutOrder) }
@@ -183,7 +194,7 @@ final class FlowDictation: ObservableObject {
         removeMonitors()
         trusted = AXIsProcessTrusted()
         pill.setEnabled(isEnabled)
-        guard isEnabled else {
+        guard isEnabled || assistantEnabled else {
             cancelAll()
             trustTask?.cancel(); trustTask = nil
             return
@@ -296,7 +307,17 @@ final class FlowDictation: ObservableObject {
             if keyCode == UInt16(kVK_Escape) { apply(logic.escape()) }
             else if logic.phase == .idle, Self.isPasteAgain(characters: characters, flags: flags) { pasteAgain() }
             else { apply(logic.otherKey()) }
-        case .flagsChanged where keyCode == key.keyCode:
+        case .flagsChanged where assistantEnabled && assistantKey != .custom && assistantKey != key
+                                 && keyCode == assistantKey.keyCode:
+            // The assistant: held while you ask, the words go to it when the key comes up.
+            if assistantKey.isDown(flags) {
+                appendAppLog("nb.log", "[Assistant] key down (busy: \(current != nil), phase: \(logic.phase))")
+                if current == nil, logic.phase == .idle { forAssistant = true; begin() }
+            } else if forAssistant {
+                appendAppLog("nb.log", "[Assistant] key up")
+                finish()
+            }
+        case .flagsChanged where isEnabled && keyCode == key.keyCode:
             apply(key.isDown(flags) ? logic.keyDown(at: now) : logic.keyUp(at: now))
         default:
             break
@@ -436,6 +457,15 @@ final class FlowDictation: ObservableObject {
             // The microphone is closed: the Mac's sound comes back, unless another listen has begun.
             if self?.current == nil || self?.current === listen { SystemMute.shared.release() }
             guard let self, !listen.cancelled else { return }
+            // The assistant's question: no clean-up, no paste, straight to the assistant.
+            if self.forAssistant {
+                appendAppLog("nb.log", "[Assistant] heard \(heard.count) characters")
+                self.forAssistant = false
+                if self.current === listen { self.current = nil }
+                self.pill.rest()
+                Assistant.shared.ask(heard)
+                return
+            }
             // Replacements and the dictionary, then Claude's clean-up when it is on, then the snippets.
             let store = FlowStore.shared
             let prepared = store.prepare(heard)
@@ -529,6 +559,7 @@ final class FlowDictation: ObservableObject {
     }
 
     private func abort() {
+        forAssistant = false
         tickTask?.cancel()
         if let listen = current {
             listen.cancelled = true

@@ -20,6 +20,7 @@ enum IslandView: String, CaseIterable {
     case launch       // a new Claude Code session: a prompt, a project, and the terminal opens (GitHub build)
     case dashboard    // Bobby: connected agents, what waits for you, latest files the agents made
     case stats        // Bobby: time and numbers of the agents' work
+    case assistant    // Bobby: the assistant's short answer (hold fn, ask, let go)
 }
 
 // MARK: - Bot State
@@ -291,6 +292,7 @@ enum IslandConst {
         .whatsNew:     ViewLayout(height: 232, botX: 62,  botY: nil, botDiameter: 58, agentMode: .none),
         .dashboard:    ViewLayout(height: 300, botX: 68,  botY: nil, botDiameter: 0,  agentMode: .none),
         .stats:        ViewLayout(height: 268, botX: 68,  botY: nil, botDiameter: 0,  agentMode: .none),
+        .assistant:    ViewLayout(height: 190, botX: 68,  botY: nil, botDiameter: 0,  agentMode: .none),
     ]
 
     // Project colors — keyed by lowercase display name or slug

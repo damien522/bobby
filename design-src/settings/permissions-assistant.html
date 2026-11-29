@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bobby, permissions et assistant</title>
+<style>
+  :root { --page: #D9DEE6; --win: #0E0E10; --side: #141416; --card: #1A1A1D; --line: #2A2A2F; --text: #F3F2F5; --soft: #B3B0BC; --dim: #8E8B97; --coral: #FF7A6B; --ok: #6EE0B8; --warn: #FFC53D; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); font: 14px/1.45 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color: #23202B; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 16px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 19px; margin: 32px 0 6px; } .sub { color: #4C4957; margin: 0 0 16px; max-width: 860px; }
+  .win { background: var(--win); border-radius: 14px; display: grid; grid-template-columns: 210px 1fr; overflow: hidden; color: var(--text); box-shadow: 0 20px 50px rgba(20,25,40,.25); }
+  .side { background: var(--side); padding: 14px 10px; border-right: 1px solid var(--line); }
+  .dots { display: flex; gap: 7px; margin: 0 4px 16px; } .dots i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+  .brand { font-weight: 800; font-size: 15px; margin: 0 6px 12px; }
+  .nav { padding: 6px 8px; border-radius: 8px; color: var(--soft); margin-bottom: 1px; } .nav.on { background: #26262A; color: #fff; }
+  .navh { font-size: 11px; letter-spacing: .06em; color: var(--dim); margin: 12px 8px 4px; font-weight: 700; }
+  .main { padding: 22px 26px 26px; }
+  .main h3 { margin: 0 0 2px; font-size: 22px; } .lead { color: var(--soft); margin: 0 0 16px; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .perm { display: grid; grid-template-columns: 42px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; }
+  .perm + .perm { border-top: 1px solid var(--line); }
+  .ic { width: 42px; height: 42px; border-radius: 11px; background: #26262A; display: grid; place-items: center; font-size: 19px; }
+  .perm b { font-size: 15px; } .perm p { margin: 2px 0 0; color: var(--soft); }
+  .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); border-radius: 8px; padding: 2px 8px; margin-left: 8px; vertical-align: 2px; }
+  .tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .tag.ok { color: var(--ok); } .tag.no { color: var(--warn); }
+  .btn { border: 0; border-radius: 10px; padding: 8px 14px; font: 600 13px system-ui; background: #2B2B30; color: var(--text); white-space: nowrap; }
+  .btn.p { background: var(--coral); color: #1b0f0d; }
+  .note { color: var(--dim); margin-top: 12px; font-size: 13px; }
+  .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .key { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .key b { font-size: 15px; } .key p { margin: 2px 0 12px; color: var(--soft); }
+  .kbd { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .cap { min-width: 44px; height: 40px; padding: 0 12px; border-radius: 9px; background: #2B2B30; border: 1px solid #3A3A40; border-bottom-width: 3px; display: grid; place-items: center; font-weight: 700; }
+  .opt { color: var(--soft); font-size: 13px; } .opt u { color: var(--coral); text-decoration: none; }
+  /* assistant popup */
+  .stage { background: linear-gradient(180deg, #2A2E3A, #1E2028); border-radius: 14px; padding: 0 0 26px; display: flex; justify-content: center; }
+  .pop { width: 560px; background: #000; border-radius: 0 0 26px 26px; color: var(--text); padding: 12px 18px 18px; }
+  .pop .top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .pop .q { color: var(--soft); font-size: 13px; flex: 1; } .pop .cp { color: var(--dim); font-size: 12px; border: 1px solid var(--line); border-radius: 7px; padding: 2px 8px; }
+  .pop .a { font-size: 17px; font-weight: 600; line-height: 1.4; }
+  .pop .src { color: var(--dim); font-size: 12px; margin-top: 8px; }
+  .pop .bar { display: flex; gap: 8px; margin-top: 12px; }
+  .cl { width: 34px; }
+  .listen { display: flex; align-items: center; gap: 10px; color: var(--soft); }
+  .wave { display: flex; gap: 3px; align-items: center; } .wave i { width: 3px; border-radius: 2px; background: var(--coral); display: block; }
+</style></head>
+<body><div class="wrap">
+  <h1>Permissions, raccourcis et assistant</h1>
+  <p class="sub">Maquettes, rien n'est codé. Dans la fenêtre de Bobby : un écran Permissions simple, comme celui de Lemon, et un écran Raccourcis pour choisir la touche de l'assistant et celle de la dictée. Dans l'encoche : la petite fenêtre de réponse de l'assistant.</p>
+
+  <h2>1 · Réglages → Permissions</h2>
+  <div class="win">
+    <div class="side">
+      <div class="dots"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></div>
+      <div class="brand">Bobby</div>
+      <div class="navh">RÉGLAGES</div><div class="nav">Général</div><div class="nav">Raccourcis</div><div class="nav on">Permissions</div><div class="nav">Connecteurs</div><div class="nav">Voix</div>
+    </div>
+    <div class="main">
+      <h3>Permissions</h3>
+      <div class="lead">Accordées dans Réglages Système. Bobby ne les redemande pas.</div>
+      <div class="box">
+        <div class="perm"><span class="ic">🎙</span><div><b>Micro</b><span class="tag ok">Accordé</span><p>Bobby t'écoute seulement pendant que tu tiens la touche.</p></div><button class="btn">Ouvrir les réglages</button></div>
+        <div class="perm"><span class="ic">♿︎</span><div><b>Accessibilité</b><span class="tag ok">Accordé</span><p>Pour détecter tes touches et coller le texte dans n'importe quelle app.</p></div><button class="btn">Ouvrir les réglages</button></div>
+        <div class="perm"><span class="ic">▣</span><div><b>Enregistrement de l'écran</b><span class="tag no">Pas accordé</span><p>Facultatif : l'assistant voit l'app où tu parles, pour des réponses plus précises.</p></div><button class="btn p">Autoriser</button></div>
+        <div class="perm"><span class="ic">31</span><div><b>Calendrier, Contacts, Rappels</b><span class="tag no">Pas accordé</span><p>Facultatif : pour « qu'est-ce que j'ai demain ? » ou « rappelle-moi de… ».</p></div><button class="btn p">Autoriser</button></div>
+        <div class="perm"><span class="ic">⚙︎</span><div><b>Automatisation</b><span class="tag ok">Accordé</span><p>Pour sauter au terminal, préparer un mail, piloter Musique et Spotify.</p></div><button class="btn">Ouvrir les réglages</button></div>
+      </div>
+      <div class="note">L'assistant marche sans l'écran : ses réponses sont juste moins précises sur ce que tu as sous les yeux.</div>
+    </div>
+  </div>
+
+  <h2>2 · Réglages → Raccourcis</h2>
+  <div class="win">
+    <div class="side">
+      <div class="dots"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></div>
+      <div class="brand">Bobby</div>
+      <div class="navh">RÉGLAGES</div><div class="nav">Général</div><div class="nav on">Raccourcis</div><div class="nav">Permissions</div><div class="nav">Connecteurs</div><div class="nav">Voix</div>
+    </div>
+    <div class="main">
+      <h3>Raccourcis</h3>
+      <div class="lead">Maintiens la touche, parle, relâche.</div>
+      <div class="keys">
+        <div class="key"><b>Assistant</b><p>Une question, une réponse dans l'encoche. « 12 semaines, ça fait combien de mois ? »</p>
+          <div class="kbd"><span class="cap">fn</span><span class="opt">ou <u>autre raccourci…</u></span></div></div>
+        <div class="key"><b>Dictée</b><p>Tes mots sont collés là où tu écris.</p>
+          <div class="kbd"><span class="cap">⌥ de droite</span><span class="opt">ou <u>autre raccourci…</u></span></div></div>
+      </div>
+      <div class="note">Lemon utilise déjà fn et ctrl. Tant que les deux apps sont installées, choisis des touches différentes pour éviter qu'elles se déclenchent ensemble.</div>
+    </div>
+  </div>
+
+  <h2>3 · L'assistant dans l'encoche</h2>
+  <p class="sub">Tu maintiens fn : l'encoche écoute. Tu relâches : la réponse arrive dans une petite fenêtre, directe, sans « TL;DR » ni introduction. Elle se ferme toute seule après un moment, ou avec Échap.</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+    <div class="stage"><div class="pop"><div class="listen">
+      <svg class="cl" viewBox="30 60 142 116"><path d="M52 150 C 36 150, 34 118, 54 112 C 50 84, 80 70, 96 86 C 104 62, 140 64, 142 92 C 166 92, 170 128, 152 140 C 160 160, 140 168, 128 162 C 116 172, 84 172, 74 162 C 64 168, 50 164, 52 150 Z" fill="#5AB8FF" stroke="#23202B" stroke-width="5"/><ellipse cx="84" cy="108" rx="11" ry="14" fill="#23202B"/><ellipse cx="118" cy="108" rx="11" ry="14" fill="#23202B"/></svg>
+      <span>Je t'écoute…</span><span class="wave"><i style="height:8px"></i><i style="height:16px"></i><i style="height:11px"></i><i style="height:20px"></i><i style="height:9px"></i><i style="height:14px"></i></span>
+      <span style="flex:1"></span><span class="cp">Claude · Haiku</span></div>
+      <div style="color:var(--text);margin-top:12px;font-size:15px">« 12 semaines, ça fait combien de mois ? »</div></div></div>
+    <div class="stage"><div class="pop"><div class="top">
+      <svg class="cl" viewBox="30 60 142 116"><path d="M52 150 C 36 150, 34 118, 54 112 C 50 84, 80 70, 96 86 C 104 62, 140 64, 142 92 C 166 92, 170 128, 152 140 C 160 160, 140 168, 128 162 C 116 172, 84 172, 74 162 C 64 168, 50 164, 52 150 Z" fill="#FF7A6B" stroke="#23202B" stroke-width="5"/><path d="M76 110 q 8 -10 16 0 M110 110 q 8 -10 16 0" fill="none" stroke="#23202B" stroke-width="6" stroke-linecap="round"/></svg>
+      <span class="q">12 semaines, ça fait combien de mois ?</span><span class="cp">Copier</span></div>
+      <div class="a">Environ 2,8 mois, soit un peu moins de 3 mois (12 × 7 = 84 jours).</div>
+      <div class="bar"><button class="btn">Continuer dans le chat</button><button class="btn">Lire à voix haute</button></div></div></div>
+  </div>
+  <ul class="sub" style="margin-top:12px">
+    <li>Par défaut, l'assistant répond avec le <b>modèle rapide</b> de ton IA (Claude Haiku), modifiable dans Réglages · Chat. Pour une question qui demande tes mails ou le web, il passe en mode Agent avec tes connecteurs.</li>
+    <li>Plus tard, en phase D, les questions simples pourront partir vers l'IA locale : gratuite et instantanée.</li>
+  </ul>
+</div></body></html>

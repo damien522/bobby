@@ -89,7 +89,36 @@ struct CLIRequest: Sendable {
     /// Claude Code only: false and the model answers straight away (Flow's clean-up has
     /// nothing to think about, and every second counts).
     var thinking = true
+    /// Claude Code only, Bobby's agent mode: the folder it may write in (~/Documents/Bobby).
+    /// The user's claude.ai connectors load, and only `agentConnectorTools` are allowed.
+    var agentDir: URL? = nil
 }
+
+/// The connector tools the agent may use: reading, searching, drafting, creating a doc.
+/// Everything else (sending, deleting, sharing, deploying, buying…) is refused, never asked.
+let agentConnectorTools: [String] = [
+    "Gmail__search_threads", "Gmail__get_thread", "Gmail__get_message", "Gmail__list_labels",
+    "Gmail__list_drafts", "Gmail__get_draft", "Gmail__create_draft",
+    "Google_Drive__search_files", "Google_Drive__read_file_content", "Google_Drive__get_file_metadata",
+    "Google_Drive__list_recent_files", "Google_Drive__create_file",
+    "Google_Docs__read_doc", "Google_Sheets__get_spreadsheet", "Google_Sheets__get_values",
+    "Google_Calendar__list_events", "Google_Calendar__get_event",
+    "Shopify__get-shop-info", "Shopify__graphql_query", "Shopify__graphql_schema",
+    "Claude_Docs__read", "Claude_Docs__query", "Claude_Docs__guide", "Claude_Docs__create",
+].map { "mcp__claude_ai_" + $0 }
+
+/// The agent's own settings, on top of the user's: no hooks, and refusals that win over any "allow".
+let agentSettingsJSON: String = {
+    let deny = ["Bash", "NotebookEdit"] + [
+        "Gmail__send_message", "Gmail__reply", "Gmail__forward", "Gmail__trash_message", "Gmail__trash_thread",
+        "Gmail__delete_draft", "Gmail__delete_label", "Google_Drive__share_file", "Google_Drive__trash_file",
+        "Google_Drive__update_file", "Google_Docs__update_doc", "Claude_Docs__delete",
+        "Vercel", "Supabase", "Studio_creatif",
+    ].map { "mcp__claude_ai_" + $0 }
+    let settings: [String: Any] = ["disableAllHooks": true, "permissions": ["deny": deny]]
+    let data = (try? JSONSerialization.data(withJSONObject: settings)) ?? Data()
+    return String(decoding: data, as: UTF8.self)
+}()
 
 enum CLIFailure: LocalizedError, Equatable {
     case notInstalled(String)
@@ -131,6 +160,20 @@ enum CLIRelay {
         let model = r.model.flatMap { $0.isEmpty ? nil : $0 }
         switch cli {
         case .claude:
+            if let dir = r.agentDir {
+                // Bobby's agent: web, its own folder, and the allowed connector tools only.
+                let path = "/" + dir.path   // "//Users/…": an absolute path in a permission rule
+                let allowed = ["WebSearch", "WebFetch", "Read(\(path)/**)", "Write(\(path)/**)", "Edit(\(path)/**)"]
+                    + agentConnectorTools
+                var out = ["-p", "--output-format", "json"]
+                if let model { out += ["--model", model] }
+                out += ["--system-prompt", r.system, "--tools", "WebSearch,WebFetch,Read,Write,Edit",
+                        "--allowedTools", allowed.joined(separator: ","), "--add-dir", dir.path]
+                // The claude.ai connectors need the user settings; their hooks stay off, and
+                // Bash and every sending, deleting or deploying tool are denied outright.
+                return out + ["--setting-sources", "user", "--settings", agentSettingsJSON,
+                              "--no-session-persistence", "--disable-slash-commands"]
+            }
             let tools = r.readDir != nil ? ["Read"] : (r.web ? ["WebSearch", "WebFetch"] : [])
             var out = ["-p", "--output-format", "json"]
             if let model { out += ["--model", model] }
