@@ -387,7 +387,7 @@ Règles appliquées :
 - identité de session exacte : le `session_id` du hook doit correspondre à `meta.id` ou `meta.session_id` — jamais d'identité déduite d'un nom de dossier ;
 - `tool_name` manquant, vide ou non-chaîne → inconnu → relais conservé ;
 - suppression seulement si le `turn_id` exact correspond et que ce tour porte exactement un reviewer connu, sans contexte contradictoire ou inconnu ;
-- outils `mcp__*` : toujours relayés (un serveur MCP peut imposer son reviewer appel par appel) ;
+- outils `mcp__*` : relayés seulement si `~/.codex/config.toml` donne à ce serveur (ou à l'un de ses outils) un réglage d'approbation propre (clé contenant `approval`/`approve`) ; sinon ils suivent le reviewer du tour comme les autres outils (config illisible → relais conservé) ;
 - session Guardian interne de Codex prouvée (`thread_source == guardian_review` et `source == {'subagent': {'other': 'guardian'}}`, `session_id` hérité correspondant) : supprimée sans contexte de tour ;
 - tout cas inconnu, malformé, illisible ou manquant → comportement historique (relais vers le notch).
 

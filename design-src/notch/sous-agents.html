@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bobby, sous-agents</title>
+<style>
+  :root { --page: #D9DEE6; --text: #F3F2F5; --soft: #B4B1BC; --dim: #8E8B97; --line: #26262A; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); font: 14px/1.45 -apple-system, "SF Pro Text", system-ui, sans-serif; color: #23202B; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 16px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; } .sub { color: #4C4957; margin: 0 0 22px; max-width: 860px; }
+  .shots { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+  .shot h2 { font-size: 15px; margin: 0 0 8px; }
+  .shot ul { margin: 10px 0 0; padding-left: 18px; width: 540px; max-width: 100%; } .shot li { margin: 2px 0; }
+  .notch { width: 540px; max-width: 100%; background: #000; border-radius: 0 0 28px 28px; padding: 12px 18px 16px; color: var(--text); }
+  .pill { width: 300px; background: #000; border-radius: 0 0 16px 16px; padding: 6px 12px; display: flex; align-items: center; gap: 6px; }
+  .cl { width: 26px; flex: none; } .pill .cl { width: 22px; } .pill .mini .cl { width: 15px; } .mini { display: flex; gap: 3px; margin-left: auto; }
+  .q { color: var(--dim); font-size: 13px; margin-bottom: 8px; display: flex; gap: 8px; align-items: center; }
+  .q .cl { width: 30px; }
+  .lead { font-weight: 700; margin: 0 0 8px; }
+  .sa { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); }
+  .sa b { font-weight: 600; } .sa small { display: block; color: var(--soft); font-size: 12.5px; }
+  .st { font-size: 12.5px; color: var(--soft); } .st.ok { color: #43CFA0; }
+  .ans p { margin: 0 0 6px; } .ans ul { margin: 0; padding-left: 18px; color: #DCDAE1; } .ans li { margin: 3px 0; }
+  .meta { color: var(--dim); font-size: 12.5px; margin-top: 8px; }
+</style></head>
+<body><div class="wrap">
+<h1>Bobby lance ses sous-agents</h1>
+<p class="sub">Tu demandes une recherche ou une analyse : Bobby la découpe, lance un sous-agent par morceau en même temps (chacun son petit nuage), puis rassemble tout en une réponse courte. Une question simple, il y répond lui-même.</p>
+<div class="shots" id="shots"></div>
+</div>
+<script>
+const INK = '#23202B';
+const CLOUD = 'M52 150 C 36 150, 34 118, 54 112 C 50 84, 80 70, 96 86 C 104 62, 140 64, 142 92 C 166 92, 170 128, 152 140 C 160 160, 140 168, 128 162 C 116 172, 84 172, 74 162 C 64 168, 50 164, 52 150 Z';
+const nuage = (c, happy) => `<svg class="cl" viewBox="30 60 142 116" style="overflow:visible"><path d="${CLOUD}" fill="${c}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>${happy
+  ? `<g fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"><path d="M76 110 q 8 -10 16 0"/><path d="M110 110 q 8 -10 16 0"/></g>`
+  : `<ellipse cx="84" cy="108" rx="9.4" ry="12" fill="${INK}"/><ellipse cx="118" cy="108" rx="9.4" ry="12" fill="${INK}"/>`}</svg>`;
+const subs = [['#5AB8FF', 'Prix', 'Les prix et les offres des concurrents'], ['#43CFA0', 'Avis', 'Ce que disent les clients (Trustpilot, Reddit)'], ['#A98BFA', 'Pubs', 'Leurs pubs Meta actives et leurs angles']];
+const Q = `<div class="q">${nuage('#FF7A6B')}« Fais une recherche sur les concurrents de Reclaim »</div>`;
+const shots = [
+  ['1. Bobby découpe et lance', `<div class="notch">${Q}<p class="lead">Je lance 3 sous-agents.</p>${subs.map(([c, n, d], i) =>
+    `<div class="sa">${nuage(c)}<div><b>${n}</b><small>${d}</small></div><span class="st">${i === 0 ? 'cherche…' : i === 1 ? 'lit 4 pages…' : 'cherche…'}</span></div>`).join('')}</div>`,
+   ['Bobby choisit lui-même combien de sous-agents lancer (2 à 4) et ce que fait chacun.', 'Ils travaillent en même temps, chacun avec la recherche web et tes connecteurs.', 'Tu peux fermer l’encoche, ils continuent.']],
+  ['2. Encoche fermée pendant ce temps', `<div class="pill">${nuage('#FF7A6B')}<span style="color:#B4B1BC;font-size:12px">3 sous-agents au travail</span><div class="mini">${subs.map(([c]) => nuage(c)).join('')}</div></div>`,
+   ['Leurs nuages bougent à droite de l’encoche.', 'Quand tout est fini, le halo s’allume.']],
+  ['3. La réponse rassemblée', `<div class="notch">${Q}<div class="ans"><p><b>Tes deux vrais concurrents vendent 20 à 30 % moins cher, mais leurs avis sont plus faibles que les tiens.</b></p>
+   <ul><li><b>Prix :</b> Lumineux à 29 $, Cocofloss à 32 $, toi à 39 $ ; tous deux font −20 % sur le pack.</li><li><b>Avis :</b> les clients leur reprochent la tenue du goût, c’est ton angle.</li><li><b>Pubs :</b> 40 pubs actives chez Lumineux, surtout de l’UGC « avant / après ».</li></ul>
+   <div class="meta">${subs.map(([c]) => nuage(c, true)).join(' ')} 3 sous-agents · 48 s · le détail de chacun en un clic</div></div></div>`,
+   ['Même format court que fn : une phrase en gras, puis les puces.', 'Le détail complet de chaque sous-agent reste ouvrable.', 'En appel, Bobby dit « je lance 3 recherches », continue de parler avec toi, et te lit le résumé quand c’est prêt.']],
+];
+document.getElementById('shots').innerHTML = shots.map(([t, html, li]) => `<div class="shot"><h2>${t}</h2>${html}<ul>${li.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('');
+</script>
+</body></html>

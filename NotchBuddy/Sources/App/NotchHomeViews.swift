@@ -97,12 +97,14 @@ extension BotState {
             t.state = line.state
             t.steps = Array(repeating: line.lastStep, count: max(1, line.stepCount))
             t.finalLine = line.finalLine
+            t.sessionKey = line.id
             t.createdFiles = line.createdFiles
             t.sessionLines = []
             return t
         }
     }
-    return rows.enumerated()
+    // Only what runs or waits for you: paused and asleep sessions leave Home.
+    return rows.filter { ![.idle, .sleeping, .dizzy].contains($0.state) }.enumerated()
         .sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }
         .map(\.element)
 }
@@ -315,7 +317,18 @@ struct HomeRow: View {
         return a
     }
 
+    @ObservedObject private var plans = SessionPlans.shared
+    /// The steps the agent gave itself (its plan or task list), when it has one.
+    private var plan: [PlanStep]? { plans.plan(for: task.sessionKey) }
+    private var planStep: String? {
+        guard let plan else { return nil }
+        return (plan.first { $0.status == .current } ?? plan.first { $0.status == .pending })?.text
+    }
+
     private var status: String {
+        if approval == nil, task.state != .finished, let step = planStep {
+            return task.state.needsYou ? task.state.homeLabel + " · " + step : step
+        }
         var s = task.state.homeLabel
         if task.state == .finished, !task.createdFiles.isEmpty {
             s += " · " + String(format: String(localized: "home.files %lld", defaultValue: "%lld files created"), task.createdFiles.count)
@@ -339,11 +352,14 @@ struct HomeRow: View {
                             AgentTag(family: family)
                         }
                         Text(verbatim: status)
-                            .font(.system(size: 12, weight: task.state.needsYou ? .semibold : .regular))
-                            .foregroundColor(Color(hex: task.state.homeHex)).lineLimit(1)
+                            .font(.system(size: 12, weight: task.state.needsYou || planStep != nil ? .semibold : .regular))
+                            .foregroundColor(Color(hex: planStep != nil && !task.state.needsYou ? "#F3F2F5" : task.state.homeHex))
+                            .lineLimit(1)
                     }
                     Spacer(minLength: 4)
-                    if !task.steps.isEmpty {
+                    if let plan {
+                        PlanProgress(plan: plan, color: family.hex)
+                    } else if !task.steps.isEmpty {
                         Text(String(format: String(localized: "home.steps %lld", defaultValue: "%lld steps"), task.steps.count))
                             .font(.system(size: 11)).foregroundColor(Color(hex: "#77737F"))
                     }
@@ -376,6 +392,7 @@ struct HomeRow: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 7) {
+                if let plan { PlanList(plan: plan) }
                 if let line = task.finalLine, !line.isEmpty {
                     Text(verbatim: "« \(line) »").font(.system(size: 12)).foregroundColor(Color(hex: "#A9A6B2"))
                         .lineLimit(2)
@@ -768,5 +785,51 @@ struct PlanSummary {
         }
         let headings = lines.dropFirst().filter { $0.hasPrefix("#") }.map { clean(String($0.drop { $0 == "#" || $0 == " " })) }
         steps = Array((items.isEmpty ? headings : items).prefix(5))
+    }
+}
+
+// MARK: - A session's plan
+
+/// "4/6" with a small bar.
+struct PlanProgress: View {
+    let plan: [PlanStep]
+    let color: String
+    var body: some View {
+        let done = plan.filter { $0.status == .done }.count
+        HStack(spacing: 7) {
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color(hex: "#2B2B30"))
+                    Capsule().fill(Color(hex: color)).frame(width: g.size.width * CGFloat(done) / CGFloat(max(1, plan.count)))
+                }
+            }
+            .frame(width: 60, height: 5)
+            Text(verbatim: "\(done)/\(plan.count)")
+                .font(.system(size: 11).monospacedDigit()).foregroundColor(Color(hex: "#8E8B97"))
+        }
+    }
+}
+
+/// ✓ done, ● now, ○ to come.
+struct PlanList: View {
+    let plan: [PlanStep]
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            ForEach(Array(plan.enumerated()), id: \.offset) { _, step in
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    Text(verbatim: step.status == .done ? "✓" : step.status == .current ? "●" : "○")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(Color(hex: step.status == .done ? "#43CFA0" : step.status == .current ? "#FF7A6B" : "#77737F"))
+                        .frame(width: 12)
+                    Text(verbatim: step.text)
+                        .font(.system(size: 12, weight: step.status == .current ? .semibold : .regular))
+                        .foregroundColor(Color(hex: step.status == .current ? "#F3F2F5" : step.status == .done ? "#8E8B97" : "#B4B1BC"))
+                        .lineLimit(2)
+                }
+            }
+        }
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(hex: "#1C1C1F")).clipShape(RoundedRectangle(cornerRadius: 10))
     }
 }

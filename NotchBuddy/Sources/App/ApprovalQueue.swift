@@ -36,7 +36,7 @@ struct QueuedApproval: Equatable, Sendable {
 struct ApprovalQueue: Sendable {
     /// Upper bound of simultaneously pending requests. Each one holds a socket and a 115 s timer
     /// and the card only shows one at a time, so beyond this the newest falls back to its terminal.
-    static let maxPending = 5
+    static let maxPending = 10
 
     enum EnqueueResult: Equatable, Sendable { case accepted, rejectedFull }
 

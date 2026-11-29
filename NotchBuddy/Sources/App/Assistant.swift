@@ -36,9 +36,8 @@ final class Assistant: ObservableObject {
         """
     }
 
-    /// Files in the agent folder changed since `date`.
-    static func folderFiles(since date: Date) -> [String] {
-        let dir = agentFolder
+    /// Files in the agent folder (or `dir`) changed since `date`.
+    static func folderFiles(since date: Date, in dir: URL = agentFolder) -> [String] {
         let items = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         return items.filter { url in
             ((try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast) >= date
@@ -69,6 +68,15 @@ final class Assistant: ObservableObject {
     struct CallTurn { let q: String; let a: String }
     /// The call's exchanges, so « et demain ? » follows the thread. Forgotten when the call ends.
     @Published private(set) var callTurns: [CallTurn] = []
+
+    /// A report from one of my agents, shown in the assistant's card.
+    func show(question: String, answer: String, files: [String]) {
+        task?.cancel()
+        busy = false
+        self.question = question
+        self.answer = answer
+        self.files = files
+    }
 
     func endCall() {
         callTurns = []
@@ -140,7 +148,7 @@ final class Assistant: ObservableObject {
     /// The model the assistant asks (Claude Code alias): fast by default.
     static var model: String { UserDefaults.standard.string(forKey: "assistantModel") ?? "haiku" }
 
-    private static let system = """
+    static let system = """
         Tu es Bobby, l'assistant dans le notch du Mac. Va droit au but : pas d'introduction, pas de titre. \
         Ne parle jamais de tes outils ni de ce que tu n'as pas besoin de faire. \
         Réponds dans la langue de la question. Cherche sur le web seulement si la réponse peut avoir changé \
@@ -148,7 +156,7 @@ final class Assistant: ObservableObject {
         """
 
     /// The fn key only: answers read in the notch, shaped like Lemon's (the answer in bold, then a few bullets if needed).
-    private static let readRules = """
+    static let readRules = """
         \n\nFormat (Markdown, lu dans une petite fenêtre) : commence toujours par une phrase en gras (**…**) qui \
         répond directement, sans étiquette devant (jamais « TL;DR », « Résumé » ni « En bref »). Question simple : ajoute au plus une ou deux phrases de contexte, sans liste. Question qui demande \
         une explication, une comparaison ou une marche à suivre : une courte phrase d'introduction (« Voici les raisons \
@@ -156,6 +164,18 @@ final class Assistant: ObservableObject {
         (avantages, inconvénients) ; des étapes numérotées pour une marche à suivre. 120 mots au plus. \
         Pas de titre, pas de tableau, pas de lien.
         """
+
+    /// Bobby gathering his sub-agents' reports into one answer (SubAgents.swift).
+    static var gatherSystem: String {
+        system + readRules + "\n\nTu rassembles les comptes rendus de tes sous-agents en une seule réponse : garde les chiffres "
+            + "et ce qui compte pour l'utilisateur, ne cite pas les sous-agents, ne répète rien."
+    }
+
+    /// Markdown made to be heard: no stars, no bullet signs.
+    static func spoken(_ markdown: String) -> String {
+        markdown.replacingOccurrences(of: "**", with: "")
+            .replacingOccurrences(of: "(?m)^\\s*([-*•]|\\d+\\.)\\s+", with: "", options: .regularExpression)
+    }
 
     /// The fn key only: text to use elsewhere is pasted where the user types, not shown.
     private static let pasteRules = """
@@ -189,6 +209,36 @@ final class Assistant: ObservableObject {
         // NSApp.delegate is SwiftUI's adaptor, not AppDelegate: open the island the way the hooks do.
         NotificationCenter.default.post(name: .hookExpand, object: IslandView.assistant)
         appendAppLog("nb.log", "[Assistant] asked (\(text.count) characters)")
+        // « Demande à Mails de… »: one of my agents takes it (Settings → Agents).
+        if let (agent, job) = Self.delegation(text) {
+            MyAgentsStore.shared.run(agent, task: job)
+            answer = String(localized: "agents.handed \(agent.name)")
+            remember(text, answer)
+            busy = false
+            NotificationCenter.default.post(name: .assistantAnswered, object: nil)
+            return
+        }
+        // « Lance une recherche via Claude sur… »: Bobby writes the prompt and sends it in the Claude app.
+        if ClaudeAppLauncher.wants(text) {
+            task = Task { [weak self] in
+                guard let self else { return }
+                let prompt = await ClaudeAppLauncher.writePrompt(for: text, context: self.withMemory(text)) ?? text
+                guard !Task.isCancelled else { return }
+                let sent = await ClaudeAppLauncher.send(prompt, folder: ClaudeAppLauncher.folder(for: text))
+                if !sent {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(prompt, forType: .string)
+                }
+                let quoted = prompt.split(separator: "\n", omittingEmptySubsequences: false).map { "> " + $0 }.joined(separator: "\n")
+                self.answer = (sent ? String(localized: "claude-app.sent", defaultValue: "**Sent to Claude Code.** Its progress shows in the notch.")
+                                    : String(localized: "claude-app.failed", defaultValue: "**I couldn't send it to Claude.** The prompt is on the clipboard."))
+                    + "\n\n" + quoted
+                self.remember(text, self.answer)
+                self.busy = false
+                NotificationCenter.default.post(name: .assistantAnswered, object: nil)
+            }
+            return
+        }
         if let done = Self.act(text) {
             appendAppLog("nb.log", "[Assistant] action done")
             answer = done
@@ -199,9 +249,22 @@ final class Assistant: ObservableObject {
             return
         }
         task = Task { [weak self] in
+            // A research or an analysis: Bobby's sub-agents, in parallel (nil: one answer is enough).
+            if SubAgents.looksLikeResearch(text),
+               let gathered = await SubAgents.shared.research(text, context: self?.withMemory(text) ?? text) {
+                guard let self, !Task.isCancelled else { return }
+                self.answer = gathered
+                self.remember(text, gathered)
+                self.busy = false
+                SoundEngine.shared.play("finish")
+                NotificationCenter.default.post(name: .assistantAnswered, object: nil)
+                return
+            }
             let agent = Self.agentMode
             let started = Date()
-            var request = CLIRequest(model: Self.model, system: Self.system + Self.readRules + Self.pasteRules + (agent ? Self.agentRules : ""),
+            // A research one agent can do alone: Sonnet, not the fast model.
+            let model = SubAgents.looksLikeResearch(text) ? SubAgents.model : Self.model
+            var request = CLIRequest(model: model, system: Self.system + Self.readRules + Self.pasteRules + (agent ? Self.agentRules : ""),
                                      prompt: self?.withMemory(text) ?? text, web: true, readDir: nil, noWebPolicy: nil,
                                      timeout: agent ? 240 : 60)
             request.thinking = false
@@ -242,6 +305,30 @@ final class Assistant: ObservableObject {
     }
 
     // MARK: - Direct actions
+
+    /// « Demande à Mails de trier… », « lance Recherche : … »: the agent and what to do, when the
+    /// words start with such a verb and name one of my agents.
+    static func delegation(_ text: String) -> (MyAgent, String)? {
+        let original = Array(text)
+        let lower = text.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+        guard Array(lower).count == original.count,
+              lower.range(of: #"^(ok |hey |bobby,? )?(demande|dis|lance|envoie|confie|passe|ask|tell)\b"#, options: .regularExpression) != nil
+        else { return nil }
+        for agent in MyAgentsStore.shared.agents {
+            let name = agent.name.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+            guard !name.isEmpty else { continue }
+            for lead in [" a l'agent ", " a ", " au ", "lance ", " ask ", " tell "] {
+                guard let r = lower.range(of: lead + name) else { continue }
+                let end = lower.distance(from: lower.startIndex, to: r.upperBound)
+                var job = String(original[end...]).trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+                for cut in ["de ", "d'", "d’", "qu'il ", "que ", "to "] where job.lowercased().hasPrefix(cut) {
+                    job = String(job.dropFirst(cut.count)); break
+                }
+                return (agent, job.isEmpty ? agent.instructions : job)
+            }
+        }
+        return nil
+    }
 
     /// What was done, or nil when the words ask no action Bobby knows.
     static func act(_ text: String) -> String? {
@@ -284,6 +371,7 @@ final class Assistant: ObservableObject {
 struct AssistantView: View {
     @ObservedObject var state: AppState
     @ObservedObject private var assistant = Assistant.shared
+    @ObservedObject private var subAgents = SubAgents.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -315,15 +403,20 @@ struct AssistantView: View {
                 }
             }
             ScrollView(.vertical, showsIndicators: false) {
-                if assistant.busy {
+                if assistant.busy && subAgents.run?.question == assistant.question {
+                    SubAgentsCardView().frame(maxWidth: .infinity, alignment: .leading)
+                } else if assistant.busy {
                     Text(verbatim: String(localized: "assistant.thinking", defaultValue: "Thinking…"))
                         .font(.system(size: 12.5))
                         .foregroundColor(Color(hex: "#77737F"))
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     // The answer in bold, then bullets when it needs them (Lemon's shape).
-                    ChatMarkdownView(markdown: assistant.answer)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 6) {
+                        ChatMarkdownView(markdown: assistant.answer)
+                        SubAgentsCardView()
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             if !assistant.files.isEmpty {

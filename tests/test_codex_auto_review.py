@@ -70,9 +70,20 @@ class AutoReviewTests(unittest.TestCase):
         self.records[0]['payload']['approvals_reviewer'] = 'future_reviewer'
         self.assertFalse(self.classify())
 
-    def test_mcp_can_override_turn_reviewer(self):
+    def test_mcp_with_its_own_approval_keeps_the_relay(self):
+        (self.home / 'config.toml').write_text('[mcp_servers.example]\ncommand = "x"\ndefault_tools_approval_mode = "prompt"\n')
         self.payload['tool_name'] = 'mcp__example__tool'
         self.assertFalse(self.classify())
+
+    def test_mcp_tool_approval_in_a_sub_table_keeps_the_relay(self):
+        (self.home / 'config.toml').write_text('[mcp_servers.example.tools.tool]\napproval_mode = "approve"\n')
+        self.payload['tool_name'] = 'mcp__example__tool'
+        self.assertFalse(self.classify())
+
+    def test_mcp_without_its_own_approval_follows_the_turn_reviewer(self):
+        (self.home / 'config.toml').write_text('[mcp_servers.example]\ncommand = "x"\n[mcp_servers.other]\napproval_mode = "approve"\n')
+        self.payload['tool_name'] = 'mcp__example__tool'
+        self.assertTrue(self.classify())
 
     def test_conflicting_context_is_unknown(self):
         self.records.append({'type': 'turn_context', 'payload': {'turn_id': 'turn', 'approvals_reviewer': 'user'}})
@@ -366,7 +377,8 @@ class RelaySubprocessTests(unittest.TestCase):
         self.assertEqual(out, b'')
         self.assertEqual(received['hook_event_name'], 'PermissionRequest')
 
-    def test_mcp_tool_reaches_socket_despite_automatic_turn(self):
+    def test_mcp_tool_with_own_approval_reaches_socket_despite_automatic_turn(self):
+        (self.codex_home / 'config.toml').write_text('[mcp_servers.example]\napproval_mode = "approve"\n')
         self.write_transcript(
             {'id': 'root', 'session_id': 'root', 'thread_source': 'user', 'source': 'cli'},
             [{'turn_id': 'turn', 'approvals_reviewer': 'auto_review'}])

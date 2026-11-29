@@ -543,6 +543,8 @@ final class AppState: ObservableObject {
     @Published var stripText: String = ""
     /// A call with Bobby is on since then: "Hey Bobby" until "merci", silence or the red button.
     @Published var callStart: Date? = nil
+    /// A session waiting for a permission in its own app (the Claude app): "pill|session", until it moves.
+    @Published var waitingPill: String? = nil
     /// The resting notch has something to show (IslandStripView).
     var stripActive: Bool { islandGlow != .none || !stripText.isEmpty || callStart != nil }
     #endif

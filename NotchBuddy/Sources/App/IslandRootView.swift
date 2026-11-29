@@ -110,7 +110,8 @@ struct IslandContainer: View {
         return ZStack(alignment: .topLeading) {
             #if !APPSTORE
             // The light that bleeds out from under the island (a notification, the dictation).
-            IslandGlowView(glow: state.mode == .expanded ? .none : state.islandGlow,
+            // Open on a card, the light stays for a session waiting in another app (the Claude app).
+            IslandGlowView(glow: state.mode == .expanded && state.waitingPill == nil ? .none : state.islandGlow,
                            width: islandWidth, height: islandHeight,
                            cornerRadius: cornerRadius, topRadius: islandTopRadius)
                 .animation(.easeInOut(duration: 0.3), value: state.islandGlow)

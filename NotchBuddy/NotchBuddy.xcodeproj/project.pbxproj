@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		01B96F947DF2BDC352E8526D /* WeeklyRecapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 888B3E1420BCB6292BDC8117 /* WeeklyRecapView.swift */; };
 		02014FFA0D8C24D2926776D4 /* MailTriageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CB06C175FF10385FD8E8C80 /* MailTriageStore.swift */; };
+		02B8C0E8E9731F0B2A3DE639 /* ClaudeAppPermissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13D356C3BBCDD68999EE3B07 /* ClaudeAppPermissions.swift */; };
 		0325A44358904B44C2237CCE /* ApprovalQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BAE224C1C435C9FFD05BF65 /* ApprovalQueue.swift */; };
 		03FDC0AA0CEDE913B59D0F4D /* NowPlayingViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F56C7E1EBC74664A7F1689CF /* NowPlayingViews.swift */; };
 		04C17E035B28E501B1A83D3F /* AgyPermissionRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EB772E4D3897977DF1791C8 /* AgyPermissionRules.swift */; };
@@ -17,6 +18,7 @@
 		0761D1AB6E2FC4350BDE5FBB /* ServiceSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 147A6DC6ECFEB67E77F1A45E /* ServiceSnapshot.swift */; };
 		08CADE1C03DA1BD22D6F57B2 /* BobbydoroEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4DCBF1FE3C4F91A38169E3D /* BobbydoroEngine.swift */; };
 		091EC3B2F1060D7EE1317E4E /* IslandWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D710BD7834228045869D0184 /* IslandWindowController.swift */; };
+		09295DE4C6166B9FF2DA0A7F /* ClaudeAppLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1DF59252E447CE25BDBA4A /* ClaudeAppLauncher.swift */; };
 		0A267EE2955C7AD8E02A296C /* N8nPoller.swift in Sources */ = {isa = PBXBuildFile; fileRef = B89DA1A0C21AE3535A1760BB /* N8nPoller.swift */; };
 		0BD9756F8AD5C1ECA6B604FB /* FlowDictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECD4A635006365A493A57B18 /* FlowDictation.swift */; };
 		118FC4AE0AC74D84B4A134D8 /* VercelPoller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71718D1B87A39A4879DD2A9D /* VercelPoller.swift */; };
@@ -85,6 +87,7 @@
 		5C6D0BC8C546718CAA82BF90 /* MusicController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F142FB3952B5F0639383047 /* MusicController.swift */; };
 		60E361FFE84C387E5E3ED1AA /* SoundEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BE21C2B315D37AA70ED45E9 /* SoundEngine.swift */; };
 		62C4EE3F74DAA59764729E62 /* UploadCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B241B043223AFBBFB7418A5E /* UploadCanvasView.swift */; };
+		6359625850D873BD10FCCE4B /* MyAgents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 148298F361EC2533578F995C /* MyAgents.swift */; };
 		63B87D9E49F228ADCEC4C293 /* WakeSpotter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC1DE3225F5239394398E6B6 /* WakeSpotter.swift */; };
 		697C358F1160A146D5E0676E /* ServiceDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = A251822C9824E30675B2D26D /* ServiceDetail.swift */; };
 		6A7AA429AFE90F38547FBC46 /* ReviewPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAEEB5AEE85B9F20457D68DC /* ReviewPolicy.swift */; };
@@ -107,6 +110,7 @@
 		7C75CCB3DC0116D8D3B12313 /* AskQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBB84A66045EB20CAC93A8A6 /* AskQuestion.swift */; };
 		7CF0E28C3C049624200FFB36 /* WhatsAppController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A7538E542C7A0696EB3FF2 /* WhatsAppController.swift */; };
 		7E99FD5D8E88EC7FC10E91EF /* WhatsAppWebhook.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2E5DF01F97CBDED4D54508F /* WhatsAppWebhook.swift */; };
+		7FC3E6C138A943E76A9B46F8 /* SessionPlans.swift in Sources */ = {isa = PBXBuildFile; fileRef = 571D1C57D3AC64BC5D0ED04B /* SessionPlans.swift */; };
 		80D1CB884F0587EFCB839315 /* LiveVoiceControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54E47E39D2D52584FA219FA1 /* LiveVoiceControls.swift */; };
 		8551E592C5FFC6A0A7458A26 /* TurnEndPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 787D306C2399FBAE8BBB86ED /* TurnEndPolicy.swift */; };
 		862CE6CB220D55E46F646DA9 /* GitHubPulse.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8D3AD61802A32C4833F3EDA /* GitHubPulse.swift */; };
@@ -197,6 +201,7 @@
 		FAB44F1AFBF19A01C8434767 /* BobbyWardrobe.swift in Sources */ = {isa = PBXBuildFile; fileRef = D29AA86408A742798D02B803 /* BobbyWardrobe.swift */; };
 		FAD78D74C6906D4EC8AA4101 /* UploadSequenceEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FD65943C32E150F1CD65C31 /* UploadSequenceEngine.swift */; };
 		FD4B5673A5427128DE1910F3 /* DictationTranscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56A2317343D062ACCAF4E5BD /* DictationTranscript.swift */; };
+		FF9D33703269EE2668782EE6 /* SubAgents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55185323F4D5B8E1DB53BEFD /* SubAgents.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -208,12 +213,15 @@
 		065B61C0809F2E3A461E9466 /* VoiceGenderNames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceGenderNames.swift; sourceTree = "<group>"; };
 		0793C2DA3333A385E075A04E /* PortfolioSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortfolioSettingsView.swift; sourceTree = "<group>"; };
 		098E543CF7C84490E7C21FA8 /* LocalBrain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalBrain.swift; sourceTree = "<group>"; };
+		0A1DF59252E447CE25BDBA4A /* ClaudeAppLauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeAppLauncher.swift; sourceTree = "<group>"; };
 		0B18C5025EC03C6FC11F45E5 /* FlowHubBobbys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowHubBobbys.swift; sourceTree = "<group>"; };
 		0BFB4C9E1BBD89E2E6319DCC /* FlowHub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowHub.swift; sourceTree = "<group>"; };
 		0D55389D2BF2AE0991A50B30 /* ColorHex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorHex.swift; sourceTree = "<group>"; };
 		1196E6DE4CA77C7D9B5851CD /* CLIRelayRun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CLIRelayRun.swift; sourceTree = "<group>"; };
 		1218B86E249691AF44F819AC /* HotKeyCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKeyCenter.swift; sourceTree = "<group>"; };
+		13D356C3BBCDD68999EE3B07 /* ClaudeAppPermissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeAppPermissions.swift; sourceTree = "<group>"; };
 		147A6DC6ECFEB67E77F1A45E /* ServiceSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceSnapshot.swift; sourceTree = "<group>"; };
+		148298F361EC2533578F995C /* MyAgents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyAgents.swift; sourceTree = "<group>"; };
 		14EA4F18C69EE1F181408CF0 /* SystemMute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemMute.swift; sourceTree = "<group>"; };
 		15A1A8206F73376F4CAF2057 /* IslandRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandRootView.swift; sourceTree = "<group>"; };
 		168A9A73B519018FAB0AA465 /* GitHubActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubActivity.swift; sourceTree = "<group>"; };
@@ -254,7 +262,9 @@
 		4F142FB3952B5F0639383047 /* MusicController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicController.swift; sourceTree = "<group>"; };
 		506824380E9C80B9BC6DCE72 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		54E47E39D2D52584FA219FA1 /* LiveVoiceControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveVoiceControls.swift; sourceTree = "<group>"; };
+		55185323F4D5B8E1DB53BEFD /* SubAgents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubAgents.swift; sourceTree = "<group>"; };
 		56A2317343D062ACCAF4E5BD /* DictationTranscript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationTranscript.swift; sourceTree = "<group>"; };
+		571D1C57D3AC64BC5D0ED04B /* SessionPlans.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionPlans.swift; sourceTree = "<group>"; };
 		572C184A9B6E8FB8DB64D6EF /* BobbyStill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BobbyStill.swift; sourceTree = "<group>"; };
 		5A5CB029F97C5F050CCF9A79 /* ClaudeDesktopChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeDesktopChat.swift; sourceTree = "<group>"; };
 		5CB06C175FF10385FD8E8C80 /* MailTriageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailTriageStore.swift; sourceTree = "<group>"; };
@@ -426,6 +436,8 @@
 				D797CC384B5BC70D34F121BC /* ChatMarkdown.swift */,
 				BFE88A53AEAA637F866D479D /* ChatMarkdownView.swift */,
 				A4A3A030C5163D3418C87221 /* ChatSubscription.swift */,
+				0A1DF59252E447CE25BDBA4A /* ClaudeAppLauncher.swift */,
+				13D356C3BBCDD68999EE3B07 /* ClaudeAppPermissions.swift */,
 				5A5CB029F97C5F050CCF9A79 /* ClaudeDesktopChat.swift */,
 				95FF987AE2A4E9EFB6A15519 /* ClaudeDesktopChatWatcher.swift */,
 				1EA7D927F6BB2667D37AA963 /* ClaudeHookDetection.swift */,
@@ -493,6 +505,7 @@
 				5CB06C175FF10385FD8E8C80 /* MailTriageStore.swift */,
 				23F907A5CC3CC05876548E96 /* MailViews.swift */,
 				4F142FB3952B5F0639383047 /* MusicController.swift */,
+				148298F361EC2533578F995C /* MyAgents.swift */,
 				B89DA1A0C21AE3535A1760BB /* N8nPoller.swift */,
 				F1BD8F3CAA60CF37640759E1 /* NotchBuddyApp.swift */,
 				FEA33C361A28DB015A9ECDB2 /* NotchHomeViews.swift */,
@@ -516,6 +529,7 @@
 				A869C1D5C97B68BC04E49FF6 /* SessionBoard.swift */,
 				363E14E2DF8A6FC629E1C89E /* SessionDrop.swift */,
 				344E876933F4FCF67912CD86 /* SessionLauncher.swift */,
+				571D1C57D3AC64BC5D0ED04B /* SessionPlans.swift */,
 				B2C57EA9BF72452EE9425662 /* SettingsSearch.swift */,
 				9DFD657366DCCC47D6C0FEAB /* SettingsSearchMatch.swift */,
 				7C1A7D5CBE2AC084A10C5FF3 /* SettingsView.swift */,
@@ -525,6 +539,7 @@
 				6A9E6EB7C8468A8339CF6A5C /* SpotifyController.swift */,
 				914A792788D403F836BEB570 /* SpotifyViews.swift */,
 				2EF78999D68D56ADE4CEFBE2 /* StripePoller.swift */,
+				55185323F4D5B8E1DB53BEFD /* SubAgents.swift */,
 				14EA4F18C69EE1F181408CF0 /* SystemMute.swift */,
 				87AF6F7A027AB1D46309DD49 /* TerminalTarget.swift */,
 				244A7909EEDA4BFF4C2EA9B5 /* TerminalTarget+AppKit.swift */,
@@ -776,6 +791,8 @@
 				8FC5907E9506DC79EB1DDC3C /* ChatMarkdown.swift in Sources */,
 				4976F8BF814D6F817370F1D8 /* ChatMarkdownView.swift in Sources */,
 				7BB6BE4E2F247849662B663C /* ChatSubscription.swift in Sources */,
+				09295DE4C6166B9FF2DA0A7F /* ClaudeAppLauncher.swift in Sources */,
+				02B8C0E8E9731F0B2A3DE639 /* ClaudeAppPermissions.swift in Sources */,
 				2C14F1DB0449CEB5F29DFB4A /* ClaudeDesktopChat.swift in Sources */,
 				57251211943B23F85582E786 /* ClaudeDesktopChatWatcher.swift in Sources */,
 				1DCF28998358810CDBC93F91 /* ClaudeHookDetection.swift in Sources */,
@@ -853,6 +870,7 @@
 				02014FFA0D8C24D2926776D4 /* MailTriageStore.swift in Sources */,
 				2A57CCE7D6813E6340C036BE /* MailViews.swift in Sources */,
 				5C6D0BC8C546718CAA82BF90 /* MusicController.swift in Sources */,
+				6359625850D873BD10FCCE4B /* MyAgents.swift in Sources */,
 				0A267EE2955C7AD8E02A296C /* N8nPoller.swift in Sources */,
 				06BF5FD95E03010CAFDBF2D0 /* NotchBuddyApp.swift in Sources */,
 				B6DD72C75DEA7F5364696AC0 /* NotchHomeViews.swift in Sources */,
@@ -883,6 +901,7 @@
 				F0C4D77EA6107DF8B3DBD126 /* SessionBoard.swift in Sources */,
 				F6019DF6050A6A5A4D88655F /* SessionDrop.swift in Sources */,
 				4C59AC547C3BBC5F5985B93B /* SessionLauncher.swift in Sources */,
+				7FC3E6C138A943E76A9B46F8 /* SessionPlans.swift in Sources */,
 				35468D647AFF3E66EE158994 /* SettingsSearch.swift in Sources */,
 				A50FF47A189A49FDE5494369 /* SettingsSearchMatch.swift in Sources */,
 				56BE8C733F10A030A638FB60 /* SettingsView.swift in Sources */,
@@ -893,6 +912,7 @@
 				4B99E2AD54926078AB087B43 /* SpotifyViews.swift in Sources */,
 				6BB32D6B5E627555994DC3CB /* SpotterGeneration.swift in Sources */,
 				1558BB00C530B721172F6E65 /* StripePoller.swift in Sources */,
+				FF9D33703269EE2668782EE6 /* SubAgents.swift in Sources */,
 				F6730E5412B9D7CA7F654503 /* SystemMute.swift in Sources */,
 				9EA178EA395B116336C1FA10 /* TerminalTarget+AppKit.swift in Sources */,
 				1D4CE0CCD2B5A0FFE50C7F06 /* TerminalTarget.swift in Sources */,

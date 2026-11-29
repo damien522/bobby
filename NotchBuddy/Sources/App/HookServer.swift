@@ -244,6 +244,7 @@ final class HookServer: @unchecked Sendable {
             return
         }
         write(session, waiting: waiting[shown], client: pill, to: index)
+        if state.tasks[index].sessionKey != shown { state.tasks[index].sessionKey = shown }
         let lines = board.lines(pill: pill).map { line in
             SessionLine(id: line.session, title: line.value.title,
                         state: waiting[line.session] ?? line.value.state,
@@ -744,6 +745,12 @@ final class HookServer: @unchecked Sendable {
         func step(_ text: String) { note { $0.appendStep(text) } }
         defer { syncPill(agentId) }
 
+        #if !APPSTORE
+        // The session moves again (a tool ran, it answered, it ended): the permission was given.
+        if name != "Notification", AppState.shared.waitingPill == "\(agentId)|\(sessionId)" {
+            NotificationCenter.default.post(name: .islandWaiting, object: nil)
+        }
+        #endif
         switch name {
 
         case "SessionStart":
@@ -783,6 +790,8 @@ final class HookServer: @unchecked Sendable {
             let tool = payload["tool_name"] as? String ?? "Tool"
             note { $0.finalLine = nil }
             RecapStore.shared.preToolUse(sessionId: recapSessionId, tool: tool)
+            // The agent's own plan (its plan or task-list tool), for the Home rows.
+            SessionPlans.shared.update(session: key, tool: tool, input: payload["tool_input"] as? [String: Any] ?? [:])
             // AskUserQuestion is handled via the dedicated --ask hook.
             // Skip state/step update here to avoid flickering over the question card.
             guard tool != "AskUserQuestion" else { break }
@@ -839,6 +848,19 @@ final class HookServer: @unchecked Sendable {
             if lower.contains("rate limit") || lower.contains("limite d") {
                 note { $0.state = .ratelimit }
                 SoundEngine.shared.play("rate")
+            } else if lower.contains("permission") || lower.contains("autorisation") || lower.contains("approval") {
+                // A session in the Claude app asks for a permission (the app shows the prompt, it sends
+                // Bobby no PermissionRequest): the notch stays lit until the session moves again.
+                note {
+                    $0.state = .question
+                    $0.appendStep(message)
+                }
+                #if !APPSTORE
+                NotificationCenter.default.post(name: .islandWaiting, object: IslandWaiting(
+                    pill: "\(agentId)|\(sessionId)", bundleId: hostApp ?? bundleId,
+                    text: String(localized: "notify.permission \(projectName)")))
+                #endif
+                if !terminalInFront { SoundEngine.shared.play("approval") }
             } else if message.hasSuffix("?") {
                 note {
                     $0.state = .question
@@ -921,6 +943,7 @@ final class HookServer: @unchecked Sendable {
             clearPillBadge(id: agentId)
 
         case "SessionEnd":
+            SessionPlans.shared.end(session: key)
             // A popped-out session that ends takes its own pill down; the client's pill goes
             // only with the last session behind it.
             if let popped = board.remove(pill: agentId, session: key),
@@ -1154,6 +1177,16 @@ final class HookServer: @unchecked Sendable {
             return
         }
 
+        // « Autoriser la session »: this session's requests go through without a card (never a plan).
+        if tool != "ExitPlanMode", allowedSessions.contains("\(pillId)|\(sessionId)") {
+            nbLog("PermissionRequest \(tool): session allowed, answered at once")
+            Task.detached { [weak self] in
+                self?.sendLine(fd: fd, text: #"{"permissionDecision":"allow"}"#)
+                close(fd)
+            }
+            return
+        }
+
         // A plan is too long for the card: show its title.
         let command = tool == "ExitPlanMode"
             ? Self.planTitle(toolInput["plan"] as? String)
@@ -1336,6 +1369,25 @@ final class HookServer: @unchecked Sendable {
               let json = String(data: data, encoding: .utf8) else { return }
         RecapStore.shared.recordDecision(pillId: head.pillId, decision: "deny")
         removeApproval(id: head.id, answer: json)
+    }
+
+    /// Sessions let through for the rest of them (« Autoriser la session »): "pill|session",
+    /// until Bobby quits. Plans still come to the card.
+    private var allowedSessions: Set<String> = []
+
+    /// Allows the request on the card, and everything else this session asks from now on
+    /// (its other waiting requests too).
+    @MainActor
+    func allowSession(for id: UUID? = nil) {
+        guard let head = approvals.head, id == nil || id == head.id else { return }
+        let key = "\(head.pillId)|\(head.sessionId)"
+        allowedSessions.insert(key)
+        nbLog("Session \(head.sessionId.prefix(8)) on \(head.pillId) allowed for the rest of it")
+        sendApprovalDecision("allow", for: head.id)
+        for e in approvals.entries where "\(e.pillId)|\(e.sessionId)" == key && e.tool != "ExitPlanMode" {
+            RecapStore.shared.recordDecision(pillId: e.pillId, decision: "allow")
+            removeApproval(id: e.id, answer: #"{"permissionDecision":"allow"}"#)
+        }
     }
 
     @MainActor
@@ -3814,6 +3866,33 @@ def _codex_read_rollout(path):
     return meta, contexts
 
 
+def _codex_mcp_sets_approval(tool_name, codex_home):
+    # True when ~/.codex/config.toml gives this MCP server (or one of its tools) an approval
+    # setting of its own; unreadable config -> True (keep the relay, the historical behaviour).
+    try:
+        server = tool_name[len('mcp__'):].split('__', 1)[0]
+        if not server:
+            return True
+        path = Path(codex_home).expanduser() / 'config.toml'
+        if not path.is_file():
+            return False
+        section = None
+        for raw in path.read_text(encoding='utf-8', errors='replace').splitlines():
+            line = raw.strip()
+            if line.startswith('['):
+                section = line.strip('[] ').replace('"', '').replace("'", '')
+                continue
+            if section is None or not (section == 'mcp_servers.' + server
+                                       or section.startswith('mcp_servers.' + server + '.')):
+                continue
+            key = line.split('=', 1)[0].strip().lower()
+            if 'approval' in key or 'approve' in key:
+                return True
+        return False
+    except Exception:
+        return True
+
+
 def codex_uses_automatic_review(payload, codex_home=None):
     # True only for a proven automatic-review Codex PermissionRequest; the caller
     # then skips the relay entirely. Unknown, malformed, missing or human-reviewed
@@ -3826,8 +3905,9 @@ def codex_uses_automatic_review(payload, codex_home=None):
         tool_name = payload.get('tool_name')
         if not isinstance(tool_name, str) or not tool_name:
             return False  # unknown tool -> unknown reviewer routing
-        if tool_name.startswith('mcp__'):
-            return False  # an MCP server can override the reviewer per call
+        home = codex_home or os.environ.get('CODEX_HOME') or os.path.expanduser('~/.codex')
+        if tool_name.startswith('mcp__') and _codex_mcp_sets_approval(tool_name, home):
+            return False  # this MCP server sets its own approval in config.toml: keep the relay
         session_id = payload.get('session_id')
         transcript_path = payload.get('transcript_path')
         if not isinstance(session_id, str) or not session_id:

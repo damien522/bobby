@@ -466,6 +466,10 @@ struct ApprovalView: View {
                         PrimaryButton("Allow") {
                             HookServer.shared.sendApprovalDecision("allow", for: shownId)
                         }
+                        // Everything this session asks from now on (a task that asks the same thing 6 times).
+                        SecondaryButton("approval.allow-session") {
+                            HookServer.shared.allowSession(for: shownId)
+                        }
                         // Codex, Copilot CLI and Muse Code do not support updatedPermissions
                         let asking = PillCatalog.basePillId(approval?.pillId ?? "")
                         let hideAlways = asking == "agent_codex"

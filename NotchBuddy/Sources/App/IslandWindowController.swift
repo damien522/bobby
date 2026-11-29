@@ -23,6 +23,9 @@ final class IslandWindowController: NSWindowController {
     /// Shows the resting notch while it has something to say (IslandStripView).
     private var stripSubscription: AnyCancellable?
     private var notifyWork: DispatchWorkItem?
+    /// The app a waiting session runs in (a click on the lit notch brings it to the front).
+    private var waitingBundle: String?
+    private var waitingURL: URL?
 
     // Confused recovery timer (set by handleDizzy)
     private var confusedRecoveryTimer: DispatchWorkItem?
@@ -976,6 +979,10 @@ final class IslandWindowController: NSWindowController {
         }
 
         #if !APPSTORE
+        // Permissions asked in the Claude app (it sends no hook for them).
+        ClaudeAppPermissions.shared.start()
+        // My agents' schedules (Settings → Agents).
+        MyAgentsStore.shared.startScheduler()
         // The red button: Bobby stops talking and listening, the call ends.
         NotificationCenter.default.addObserver(forName: .callHangUp, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -986,12 +993,34 @@ final class IslandWindowController: NSWindowController {
                 self.closeVoiceTurn()
             }
         }
+        // A session waits for a permission in its app: lit until it moves again; a click opens that app.
+        NotificationCenter.default.addObserver(forName: .islandWaiting, object: nil, queue: .main) { [weak self] note in
+            let waiting = note.object as? IslandWaiting
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.notifyWork?.cancel()
+                if let waiting {
+                    appendAppLog("nb.log", "[Notch] \(waiting.pill) waits for a permission (mode \(self.state.mode), fsm \(self.fsm.state), corner \(self.state.islandPlacement.isCorner), screen \(IslandWindowController.islandScreen().localizedName))")
+                    self.state.waitingPill = waiting.pill
+                    self.waitingBundle = waiting.bundleId
+                    self.waitingURL = waiting.url
+                    self.state.stripText = waiting.text
+                    self.state.islandGlow = .notify
+                } else if self.state.waitingPill != nil {
+                    appendAppLog("nb.log", "[Notch] permission given, the session moves again")
+                    self.state.waitingPill = nil
+                    self.waitingBundle = nil
+                    if self.state.islandGlow == .notify { self.state.islandGlow = .none }
+                    self.state.stripText = ""
+                }
+            }
+        }
         // A notification: the resting notch lights up and says it for a few seconds.
         NotificationCenter.default.addObserver(forName: .islandNotify, object: nil, queue: .main) { [weak self] note in
             let line = note.object as? String ?? ""
             MainActor.assumeIsolated {
                 guard let self, self.state.mode != .expanded, self.state.callStart == nil,
-                      self.state.islandGlow != .dictation else { return }
+                      self.state.islandGlow != .dictation, self.state.waitingPill == nil else { return }
                 self.state.stripText = line
                 self.state.islandGlow = .notify
                 self.notifyWork?.cancel()
@@ -1011,6 +1040,7 @@ final class IslandWindowController: NSWindowController {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] on in
                 MainActor.assumeIsolated {
+                    appendAppLog("nb.log", "[Notch] strip \(on ? "on" : "off") (mode \(self?.state.mode.rawValue ?? "?"))")
                     guard let self, self.state.mode != .expanded else { return }
                     if on { self.setMode(.compact) }
                     else if self.fsm.state == .hidden { self.setMode(.hidden) }
@@ -1169,7 +1199,25 @@ final class IslandWindowController: NSWindowController {
                     finishDrag()
                 } else {
                     self.attachDragStart = nil
-                    if hadPendingClick && self.state.mode != .expanded && self.state.callStart != nil {
+                    if hadPendingClick && self.state.mode != .expanded && self.state.waitingPill != nil {
+                        // A session waits for a permission: open its app, where the prompt is.
+                        if let url = self.waitingURL {
+                            NSWorkspace.shared.open(url)
+                        } else if let id = self.waitingBundle,
+                           let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first {
+                            app.activate()
+                        }
+                    } else if hadPendingClick && self.state.mode != .expanded && self.state.islandGlow == .notify,
+                       let report = MyAgentsStore.shared.unreadReport {
+                        // An agent just finished: the click opens its report.
+                        self.fsm.openedExternally()
+                        MyAgentsStore.shared.open(report)
+                    } else if hadPendingClick && self.state.mode != .expanded && self.state.islandGlow == .notify,
+                              SubAgents.shared.run?.finished != nil {
+                        // The research is ready: the click opens the answer.
+                        self.fsm.openedExternally()
+                        self.expand(to: .assistant)
+                    } else if hadPendingClick && self.state.mode != .expanded && self.state.callStart != nil {
                         // Next turn of the run loop: the red button (same click) may have hung up.
                         DispatchQueue.main.async {
                             guard self.state.callStart != nil else { return }
@@ -2332,6 +2380,8 @@ extension Notification.Name {
     static let islandActivateCardSelection = Notification.Name("notchBuddy.islandActivateCardSelection")
     static let openFullSettings    = Notification.Name("notchBuddy.openFullSettings")
     static let hookReveal       = Notification.Name("notchBuddy.hookReveal")
+    /// A session waits for a permission in its own app (object: IslandWaiting), or nil: it moved on.
+    static let islandWaiting    = Notification.Name("notchBuddy.islandWaiting")
     /// A notification for the resting notch (object: its one line): it lights up and says it.
     static let islandNotify     = Notification.Name("notchBuddy.islandNotify")
     static let musicReveal      = Notification.Name("notchBuddy.musicReveal")
@@ -2382,3 +2432,14 @@ func islandSize(mode: IslandMode, view: IslandView,
         return (IslandConst.expandedWidth, layout.height)
     }
 }
+
+#if !APPSTORE
+/// A session waiting for a permission in its own app: its pill, that app, and the line shown.
+struct IslandWaiting {
+    let pill: String
+    let bundleId: String
+    let text: String
+    /// Where a click goes, when the app has a better place than its front window.
+    var url: URL? = nil
+}
+#endif

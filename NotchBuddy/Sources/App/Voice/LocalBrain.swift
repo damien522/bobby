@@ -128,6 +128,10 @@ enum BrainError: LocalizedError {
 final class LocalBrainSession {
     static let shared = LocalBrainSession()
     private var messages: [[String: Any]] = []
+    /// My agents' runs (Settings → Agents) bring their own instructions instead of the call's.
+    private let customSystem: String?
+
+    init(system: String? = nil) { customSystem = system }
 
     func reset() { messages = [] }
 
@@ -140,8 +144,8 @@ final class LocalBrainSession {
         }
         if messages.isEmpty {
             // The call picks up where the fn key (or the last call) left off, within the short memory.
-            messages = [["role": "system", "content": Self.system()]]
-            for e in Assistant.shared.recentExchanges {
+            messages = [["role": "system", "content": customSystem ?? Self.system()]]
+            for e in customSystem == nil ? Assistant.shared.recentExchanges : [] {
                 messages.append(["role": "user", "content": e.q])
                 messages.append(["role": "assistant", "content": e.a])
             }
@@ -292,7 +296,16 @@ enum BrainTools {
     /// Tools that take a few seconds: Bobby says "Je regarde" first.
     static let slow: Set<String> = ["ask_accounts"]
 
-    static let schema: [[String: Any]] = [
+    /// The tools, plus "ask_agent" once the user has agents (Settings → Agents).
+    static var schema: [[String: Any]] {
+        let names = MyAgentsStore.shared.agents.map(\.name)
+        guard !names.isEmpty else { return base }
+        return base + [tool("ask_agent", "Confie une tâche à l'un de ses agents (ils travaillent en fond et préviennent quand c'est fini).",
+                            ["agent": ["type": "string", "enum": names],
+                             "task": ["type": "string", "description": "La tâche, complète et autonome."]], ["agent", "task"])]
+    }
+
+    private static let base: [[String: Any]] = [
         tool("service_status", "État d'un service branché à Bobby : ventes Stripe du jour, GitHub, Vercel, Resend, n8n, Notion, rendez-vous Cal.com, sessions Claude Code/Codex en cours (agents), quotas Claude/Codex, musique, météo.",
              ["service": ["type": "string", "enum": ["stripe", "github", "vercel", "resend", "n8n", "notion", "calcom", "agents",
                                                      "claudePlan", "codexPlan", "music", "weatherToday", "weatherTomorrow"]]], ["service"]),
@@ -309,6 +322,10 @@ enum BrainTools {
               "instruction": ["type": "string", "description": "La consigne complète, autonome."],
               "project": ["type": "string", "description": "Nom du projet (dossier), si connu."]], ["agent", "instruction"]),
         tool("open_app", "Ouvre une application du Mac.", ["name": ["type": "string"]], ["name"]),
+        tool("send_to_claude", "Écrit un prompt et lance une session Claude Code dans l'app Claude quand il demande de lancer quelque chose « via Claude », « dans Claude Code » ou « demande à Claude ». Son avancement apparaît dans l'encoche.",
+             ["request": ["type": "string", "description": "Sa demande complète."]], ["request"]),
+        tool("research", "Lance une vraie recherche ou une analyse en fond, avec plusieurs sous-agents en parallèle (web, comptes). Pour les questions qui demandent de chercher et comparer. Bobby lira le résumé quand c'est prêt.",
+             ["question": ["type": "string", "description": "La demande complète."]], ["question"]),
     ]
 
     private static func tool(_ name: String, _ description: String, _ props: [String: Any], _ required: [String]) -> [String: Any] {
@@ -336,6 +353,34 @@ enum BrainTools {
             return startTask(agent: s("agent"), instruction: s("instruction"), project: s("project"))
         case "open_app":
             return LiveVoiceInfo.shared.openApp(s("name"), locale: locale).message
+        case "send_to_claude":
+            let request = s("request")
+            let context = Assistant.shared.recentExchanges.map { "Moi : \($0.q)\nToi : \($0.a)" }.joined(separator: "\n")
+            Task { @MainActor in
+                let prompt = await ClaudeAppLauncher.writePrompt(for: request, context: context.isEmpty ? request : context + "\n\nMoi : " + request) ?? request
+                _ = await ClaudeAppLauncher.send(prompt, folder: ClaudeAppLauncher.folder(for: request))
+            }
+            return "Session Claude Code en cours de lancement avec le prompt ; son avancement apparaîtra dans l'encoche."
+        case "research":
+            let q = s("question")
+            Task { @MainActor in
+                var answer = await SubAgents.shared.research(q, context: q)
+                if answer == nil { answer = await askAccounts(q) }
+                guard let answer else { return }
+                Assistant.shared.show(question: q, answer: answer, files: [])
+                Assistant.shared.remember(q, answer)
+                // In a call, Bobby says it as soon as it's ready.
+                if AppState.shared.callStart != nil {
+                    for sentence in OmniVoice.sentences(Assistant.spoken(answer)).prefix(4) {
+                        VoiceSpeaker.shared.enqueue(sentence, locale: VoiceSettings.answerLocale)
+                    }
+                }
+            }
+            return "Recherche lancée en fond avec des sous-agents. Dis-le en une phrase ; Bobby lira le résumé quand c'est prêt."
+        case "ask_agent":
+            guard let agent = MyAgentsStore.shared.agent(named: s("agent")) else { return "Agent inconnu." }
+            MyAgentsStore.shared.run(agent, task: s("task").isEmpty ? nil : s("task"))
+            return "Confié à \(agent.name). Il préviendra quand ce sera fini."
         default:
             return "Outil inconnu."
         }

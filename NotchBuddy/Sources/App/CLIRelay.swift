@@ -92,6 +92,9 @@ struct CLIRequest: Sendable {
     /// Claude Code only, Bobby's agent mode: the folder it may write in (~/Documents/Bobby).
     /// The user's claude.ai connectors load, and only `agentConnectorTools` are allowed.
     var agentDir: URL? = nil
+    /// Bobby's own agents (Settings → Agents): the connector families it may use ("Gmail", "Shopify",
+    /// "Web"…). nil: all of `agentConnectorTools` and the web, as for the fn agent.
+    var connectors: Set<String>? = nil
 }
 
 /// The connector tools the agent may use: reading, searching, drafting, creating a doc.
@@ -163,8 +166,12 @@ enum CLIRelay {
             if let dir = r.agentDir {
                 // Bobby's agent: web, its own folder, and the allowed connector tools only.
                 let path = "/" + dir.path   // "//Users/…": an absolute path in a permission rule
-                let allowed = ["WebSearch", "WebFetch", "Read(\(path)/**)", "Write(\(path)/**)", "Edit(\(path)/**)"]
-                    + agentConnectorTools
+                let web = r.connectors.map { $0.contains("Web") } ?? true
+                let connectorTools = agentConnectorTools.filter { tool in
+                    r.connectors.map { families in families.contains { tool.hasPrefix("mcp__claude_ai_" + $0 + "__") } } ?? true
+                }
+                let allowed = (web ? ["WebSearch", "WebFetch"] : []) + ["Read(\(path)/**)", "Write(\(path)/**)", "Edit(\(path)/**)"]
+                    + connectorTools
                 var out = ["-p", "--output-format", "json"]
                 if let model { out += ["--model", model] }
                 out += ["--system-prompt", r.system, "--tools", "WebSearch,WebFetch,Read,Write,Edit",

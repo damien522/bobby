@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bobby, mes agents</title>
+<style>
+  :root { --page: #D9DEE6; --win: #1C1C1F; --side: #161618; --card: #232327; --line: #303036; --text: #F3F2F5; --soft: #A9A6B2; --dim: #8E8B97;
+          --coral: #FF7A6B; --ciel: #5AB8FF; --menthe: #43CFA0; --soleil: #FFC53D; --lilas: #A98BFA; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); font: 13px/1.4 -apple-system, "SF Pro Text", system-ui, sans-serif; color: #23202B; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 16px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; } .sub { color: #4C4957; margin: 0 0 22px; font-size: 14px; max-width: 860px; }
+  h2 { font-size: 15px; margin: 26px 0 10px; }
+  .row2 { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  /* settings window */
+  .win { width: 760px; max-width: 100%; background: var(--win); border-radius: 12px; overflow: hidden; display: grid; grid-template-columns: 170px 1fr; color: var(--text); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  .side { background: var(--side); padding: 14px 8px; display: flex; flex-direction: column; gap: 2px; }
+  .side .h { color: var(--dim); font-size: 11px; font-weight: 700; letter-spacing: .06em; margin: 10px 8px 4px; }
+  .side div:not(.h) { padding: 5px 8px; border-radius: 6px; color: var(--soft); }
+  .side .on { background: #2E2E34; color: var(--text); }
+  .main { padding: 18px 20px; }
+  .main h3 { margin: 0 0 2px; font-size: 18px; } .main .lead { color: var(--soft); margin: 0 0 14px; }
+  .agent { display: grid; grid-template-columns: 40px 1fr auto auto; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+  .agent .cl { width: 38px; }
+  .agent b { font-size: 13.5px; } .agent small { display: block; color: var(--soft); font-size: 11.5px; }
+  .tag { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: #2E2E34; color: var(--soft); margin-left: 6px; }
+  .when { color: var(--soft); font-size: 11.5px; text-align: right; }
+  .btn { border: 0; border-radius: 7px; padding: 5px 11px; font: 600 12px system-ui; background: #34343A; color: var(--text); }
+  .btn.p { background: var(--coral); color: #1b0f0d; }
+  .add { border: 1px dashed #3A3A41; border-radius: 12px; padding: 10px; color: var(--soft); text-align: center; }
+  .sep { color: var(--dim); font-size: 11px; font-weight: 700; letter-spacing: .06em; margin: 18px 0 8px; }
+  .int { display: flex; justify-content: space-between; color: var(--soft); padding: 6px 2px; border-bottom: 1px solid #26262B; }
+  /* edit sheet */
+  .sheet { width: 400px; max-width: 100%; background: #26262B; color: var(--text); border-radius: 14px; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+  .sheet h4 { margin: 0 0 12px; font-size: 15px; display: flex; align-items: center; gap: 10px; } .sheet h4 .cl { width: 34px; }
+  .f { margin-bottom: 11px; } .f label { display: block; color: var(--soft); font-size: 11.5px; margin-bottom: 4px; }
+  .in { background: #1C1C1F; border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; }
+  .in.area { min-height: 62px; color: #D8D6DD; }
+  .dots { display: flex; gap: 8px; } .dots i { width: 20px; height: 20px; border-radius: 50%; display: block; } .dots i.sel { box-shadow: 0 0 0 2px #26262B, 0 0 0 4px #fff; }
+  .seg { display: inline-flex; background: #1C1C1F; border-radius: 8px; padding: 2px; gap: 2px; } .seg span { padding: 4px 10px; border-radius: 6px; color: var(--soft); font-weight: 600; font-size: 12px; } .seg .on { background: #3A3A41; color: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips span { padding: 3px 9px; border-radius: 999px; background: #1C1C1F; border: 1px solid var(--line); color: var(--soft); font-size: 11.5px; } .chips .on { border-color: var(--menthe); color: var(--text); }
+  .foot { display: flex; justify-content: space-between; margin-top: 14px; }
+  /* notch */
+  .notch { width: 560px; max-width: 100%; background: #000; border-radius: 0 0 28px 28px; padding: 12px 16px 14px; color: var(--text); }
+  .pill { width: 300px; background: #000; border-radius: 0 0 16px 16px; padding: 6px 12px; display: flex; align-items: center; gap: 8px; }
+  .pill .cl { width: 22px; } .mini { display: flex; gap: 4px; margin-left: auto; } .mini .cl { width: 14px; }
+  .report { display: grid; grid-template-columns: 50px 1fr; gap: 12px; }
+  .report .cl { width: 48px; }
+  .report .t { font-weight: 700; } .report .t small { color: var(--dim); font-weight: 500; margin-left: 6px; }
+  .report p { margin: 4px 0; color: #D8D6DD; font-size: 12.5px; } .report ul { margin: 4px 0 0; padding-left: 16px; color: #C8C6CE; font-size: 12px; }
+  .file { display: inline-block; margin-top: 6px; background: #1E1E22; border: 1px solid #303036; border-radius: 7px; padding: 3px 8px; font-size: 11.5px; color: var(--soft); }
+  .notes { max-width: 860px; display: grid; gap: 6px; margin-top: 18px; } .notes div { background: #fff; border-radius: 10px; padding: 9px 12px; } .notes b { display: inline-block; min-width: 170px; }
+</style></head>
+<body><div class="wrap">
+<h1>Bobby, mes agents</h1>
+<p class="sub">Phase G. Des agents que tu crées toi-même dans Bobby, chacun avec son petit nuage, ses consignes, son moteur (Claude, Codex ou Qwen local), ses connecteurs, son dossier et, si tu veux, une heure fixe. Rien à installer en plus.</p>
+
+<h2>1. Réglages → Agents</h2>
+<div class="row2">
+  <div class="win">
+    <div class="side"><div class="h">FLOW</div><div>Dictée</div><div>Notetaker</div><div class="h">NOTCH</div><div>Général</div><div class="on">Agents</div><div>Chat</div><div>Connecteurs</div><div>Voix</div></div>
+    <div class="main">
+      <h3>Mes agents</h3>
+      <p class="lead">Confie-leur une tâche à la voix (« demande à Mails de… »), en un clic, ou à heure fixe.</p>
+      <div id="list"></div>
+      <div class="add">+ Nouvel agent</div>
+      <div class="sep">BRANCHEMENTS (COMME AUJOURD'HUI)</div>
+      <div class="int"><span>Claude Code</span><span>Hooks installés</span></div>
+      <div class="int"><span>Codex</span><span>Hooks installés</span></div>
+    </div>
+  </div>
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<h2>2. Dans l'encoche</h2>
+<div class="row2">
+  <div>
+    <div class="pill" id="pill"></div>
+    <p style="max-width:300px;color:#4C4957;margin:8px 0 0">Au travail : le petit nuage de l'agent bouge parmi les mini-Bobbys. Fini : le halo s'allume avec « Mails a fini ».</p>
+  </div>
+  <div class="notch" id="report"></div>
+</div>
+
+<div class="notes">
+  <div><b>Moteur</b>Claude (ton abonnement, avec tes connecteurs Gmail, Drive, Shopify…), Codex (ton abonnement ChatGPT) ou Qwen local (gratuit, hors ligne, pour les petites tâches).</div>
+  <div><b>Connecteurs</b>Ceux qu'il a le droit d'utiliser. Un agent « Mails » n'a que Gmail, il ne touche pas à Shopify.</div>
+  <div><b>Dossier</b>Où il écrit ses documents (par défaut ~/Documents/Bobby/&lt;nom&gt;). Il ne peut rien envoyer, supprimer ni publier : pour un mail, il fait un brouillon.</div>
+  <div><b>À heure fixe</b>Tous les jours, en semaine, ou toutes les N heures. Tant que le Mac est allumé et Bobby ouvert.</div>
+  <div><b>Rapport</b>La réponse s'affiche dans l'encoche (même format court que fn), les 20 derniers rapports restent dans la fiche de l'agent.</div>
+</div>
+</div>
+<script>
+const INK = '#23202B';
+const CLOUD = 'M52 150 C 36 150, 34 118, 54 112 C 50 84, 80 70, 96 86 C 104 62, 140 64, 142 92 C 166 92, 170 128, 152 140 C 160 160, 140 168, 128 162 C 116 172, 84 172, 74 162 C 64 168, 50 164, 52 150 Z';
+const nuage = (c, happy) => `<svg class="cl" viewBox="30 60 142 116" style="overflow:visible"><path d="${CLOUD}" fill="${c}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>${happy
+  ? `<g fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"><path d="M76 110 q 8 -10 16 0"/><path d="M110 110 q 8 -10 16 0"/></g>`
+  : `<ellipse cx="84" cy="108" rx="9.4" ry="12" fill="${INK}"/><ellipse cx="118" cy="108" rx="9.4" ry="12" fill="${INK}"/>`}</svg>`;
+const agents = [
+  ['Mails', '#5AB8FF', 'Claude', 'Trie mes mails et prépare les réponses', 'Tous les jours · 8 h 00'],
+  ['Recherche', '#43CFA0', 'Claude', 'Cherche sur le web et me fait un résumé', 'À la demande'],
+  ['Rédaction', '#A98BFA', 'Claude', 'Écrit fiches produit et emails Reclaim', 'À la demande'],
+  ['Veille', '#FFC53D', 'Qwen local', 'Nouveautés concurrents, en 5 points', 'Lundi · 9 h 00'],
+];
+document.getElementById('list').innerHTML = agents.map(([n, c, m, d, w]) =>
+  `<div class="agent">${nuage(c)}<div><b>${n}</b><span class="tag">${m}</span><small>${d}</small></div><div class="when">${w}</div><button class="btn">Lancer</button></div>`).join('');
+document.getElementById('sheet').innerHTML = `<h4>${nuage('#5AB8FF')} Mails</h4>
+  <div class="f"><label>Nom</label><div class="in">Mails</div></div>
+  <div class="f"><label>Couleur</label><div class="dots">${['#FF7A6B','#5AB8FF','#43CFA0','#FFC53D','#A98BFA'].map((c,i)=>`<i style="background:${c}" class="${i==1?'sel':''}"></i>`).join('')}</div></div>
+  <div class="f"><label>Consignes</label><div class="in area">Chaque matin, lis mes mails non lus de Gmail. Résume ce qui compte en 5 points et prépare un brouillon de réponse pour les clients.</div></div>
+  <div class="f"><label>Moteur</label><div class="seg"><span class="on">Claude</span><span>Codex</span><span>Qwen local</span></div></div>
+  <div class="f"><label>Connecteurs autorisés</label><div class="chips"><span class="on">Gmail</span><span>Drive</span><span>Docs</span><span>Sheets</span><span>Shopify</span><span class="on">Web</span></div></div>
+  <div class="f"><label>Dossier</label><div class="in">~/Documents/Bobby/Mails</div></div>
+  <div class="f"><label>À heure fixe</label><div class="seg"><span>Jamais</span><span class="on">Chaque jour</span><span>En semaine</span><span>Toutes les N h</span></div> <span class="in" style="display:inline-block;margin-left:6px">08:00</span></div>
+  <div class="foot"><button class="btn">Supprimer</button><button class="btn p">Enregistrer</button></div>`;
+document.getElementById('pill').innerHTML = `${nuage('#FF7A6B')}<span style="color:#A9A6B2;font-size:11px">Mails travaille…</span><div class="mini">${nuage('#5AB8FF')}${nuage('#43CFA0')}</div>`;
+document.getElementById('report').innerHTML = `<div class="report">${nuage('#5AB8FF', true)}<div>
+  <div class="t">Mails <small>a fini · 8 h 02</small></div>
+  <p><b>3 mails comptent ce matin, 2 brouillons sont prêts dans Gmail.</b></p>
+  <ul><li><b>Émilien :</b> valide le brief de la pub cuillère avant midi.</li><li><b>Shopify :</b> remboursement demandé sur la commande #4412.</li><li><b>Klaviyo :</b> facture du mois, rien à faire.</li></ul>
+  <span class="file">Résumé du 29 nov.md</span></div></div>`;
+</script>
+</body></html>
