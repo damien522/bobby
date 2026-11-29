@@ -42,6 +42,15 @@ enum ClaudeAppLauncher {
         let hint = "Ce message part dans la conversation existante « \(conv.title) », qui a déjà tout son contexte : "
             + "écris seulement ce qu'il faut y demander, sans la présenter ni la nommer.\n\n"
         let prompt = await writePrompt(for: request, context: hint + context) ?? request
+        // Open in the Claude app (or a terminal): Bobby can't write in it, so it shows it with the message to paste.
+        let openElsewhere = await Task.detached { ConversationIndex.isOpen(conv.id) }.value
+        if openElsewhere, !BackgroundClaude.shared.isBackground(conv.id) {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(prompt, forType: .string)
+            if let url = URL(string: "claude://resume?session=\(conv.id)") { NSWorkspace.shared.open(url) }
+            appendAppLog("nb.log", "[ClaudeApp] conversation \(conv.id.prefix(8)) open elsewhere: shown, message on the clipboard")
+            return String(format: String(localized: "conv.open %@", defaultValue: "**« %@ » is open in the Claude app.** I showed it to you and put the message on the clipboard: paste it (⌘V) and send."), conv.title)
+        }
         let ok = BackgroundClaude.isTrusted(conv.folder)
             && BackgroundClaude.shared.start(prompt: prompt, folder: conv.folder, resume: conv.id) != nil
         appendAppLog("nb.log", "[ClaudeApp] conversation \(conv.id.prefix(8)): \(ok ? "resumed" : "failed")")

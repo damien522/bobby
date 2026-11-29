@@ -50,6 +50,21 @@ enum ConversationIndex {
         return Conversation(id: url.deletingPathExtension().lastPathComponent, title: name, folder: folder, modified: modified)
     }
 
+    /// A Claude Code process already has it open (the Claude app keeps one per open conversation,
+    /// `--resume=<id>`; a terminal one has it in its arguments): only that process may write in it.
+    static func isOpen(_ id: String) -> Bool {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/ps")
+        p.arguments = ["-axo", "command="]
+        let out = Pipe()
+        p.standardOutput = out
+        p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return true }   // unsure: treat it as open
+        let text = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        p.waitUntilExit()
+        return text.split(separator: "\n").contains { $0.contains(id) && $0.contains("claude") }
+    }
+
     private static let filler: Set<String> = ["la", "le", "les", "des", "une", "dans", "sur", "pour", "avec", "conversation",
                                               "discussion", "session", "envoie", "envoyer", "demande", "the", "and", "in", "to"]
 

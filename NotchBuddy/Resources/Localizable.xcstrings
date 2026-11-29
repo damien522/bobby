@@ -1,6 +1,7 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "conv.open %@": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "**« %@ » is open in the Claude app.** I showed it to you and put the message on the clipboard: paste it (⌘V) and send."}}, "fr": {"stringUnit": {"state": "translated", "value": "**« %@ » est ouverte dans l'app Claude.** Je te l'ai affichée et le message est dans le presse-papiers : colle-le (⌘V) et envoie."}}}},
     "conv.notfound": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "**I can't find that conversation.** Say a few words of its title."}}, "fr": {"stringUnit": {"state": "translated", "value": "**Je ne trouve pas cette conversation.** Dis quelques mots de son titre."}}}},
     "conv.busy %@": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "**« %@ » is working right now.** Try again when it's done."}}, "fr": {"stringUnit": {"state": "translated", "value": "**« %@ » est en train de travailler.** Réessaie quand c'est fini."}}}},
     "conv.failed %@": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "**I couldn't resume « %@ ».** The message is on the clipboard."}}, "fr": {"stringUnit": {"state": "translated", "value": "**Je n'ai pas pu reprendre « %@ ».** Le message est dans le presse-papiers."}}}},
