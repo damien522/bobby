@@ -195,7 +195,7 @@ final class MyAgentsStore: ObservableObject {
         devant, puis au besoin 3 à 6 puces « - **Mot-clé :** une phrase ». 150 mots au plus, pas de titre ni de tableau. \
         Si tu écris un document, mets-le dans \(agent.folder) et dis-le en une phrase. Tu ne peux rien envoyer, supprimer \
         ni publier : pour un mail, prépare un brouillon. Ne parle jamais de tes outils.
-        """
+        """ + ProfileStore.promptBlock
     }
 
     private static func execute(_ agent: MyAgent, task: String?) async -> (String, Bool) {

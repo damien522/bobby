@@ -54,6 +54,7 @@
 		326971DDA23F331116E5A628 /* VoiceBrain.swift in Sources */ = {isa = PBXBuildFile; fileRef = C563E55884A7750B40EC9A01 /* VoiceBrain.swift */; };
 		352CD4E146AE486013366EC9 /* VoiceQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 654AF6918593586EFF1989C6 /* VoiceQuery.swift */; };
 		35468D647AFF3E66EE158994 /* SettingsSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C57EA9BF72452EE9425662 /* SettingsSearch.swift */; };
+		36BCE3050A2AFCB52952982C /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBBEDEC296AC560C9B657473 /* Onboarding.swift */; };
 		3714C4B9D32D611D45BD8F30 /* ColorHex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D55389D2BF2AE0991A50B30 /* ColorHex.swift */; };
 		387C264EC24937E8DE1D1DA7 /* MailAgent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3354331F3796665541F42FF /* MailAgent.swift */; };
 		38DD91D8883DEE11F52AF7FB /* FlowHubBobbys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B18C5025EC03C6FC11F45E5 /* FlowHubBobbys.swift */; };
@@ -359,6 +360,7 @@
 		C563E55884A7750B40EC9A01 /* VoiceBrain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceBrain.swift; sourceTree = "<group>"; };
 		C581F7B1A9F14B281B60063E /* GreetingCanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GreetingCanvasView.swift; sourceTree = "<group>"; };
 		C6FD0E3208970C96D3532DCA /* BobbyRoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BobbyRoom.swift; sourceTree = "<group>"; };
+		CBBEDEC296AC560C9B657473 /* Onboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Onboarding.swift; sourceTree = "<group>"; };
 		CC2669CBBE5BDF9C775132D1 /* FlowHubNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowHubNotes.swift; sourceTree = "<group>"; };
 		CCF7FA8DEA10FA889A60447B /* FlowCleanup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowCleanup.swift; sourceTree = "<group>"; };
 		CD11C7925B0A7831BFC2199C /* VoiceSpeaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceSpeaker.swift; sourceTree = "<group>"; };
@@ -518,6 +520,7 @@
 				7A666A5E3F809301028F0DF8 /* NoteTaker.swift */,
 				BE03E03D1804B0B92C5C2DAD /* NotionPoller.swift */,
 				F56C7E1EBC74664A7F1689CF /* NowPlayingViews.swift */,
+				CBBEDEC296AC560C9B657473 /* Onboarding.swift */,
 				7C8178EB447DDE9C03427B36 /* ParakeetEngine.swift */,
 				9EF1D0C0784ED873065DD8C0 /* PillSessionRegistry.swift */,
 				0364C7995680F9FA9F85F905 /* PortfolioController.swift */,
@@ -885,6 +888,7 @@
 				2F36E3C6C073E968A682AFA4 /* NotionPoller.swift in Sources */,
 				03FDC0AA0CEDE913B59D0F4D /* NowPlayingViews.swift in Sources */,
 				D24C0E0E8424C5A820B89962 /* OmniVoiceEngine.swift in Sources */,
+				36BCE3050A2AFCB52952982C /* Onboarding.swift in Sources */,
 				C47046BF30AC3E2350DABFDC /* ParakeetEngine.swift in Sources */,
 				6FC29E0F42EE754FD89F9583 /* PillCatalog.swift in Sources */,
 				D6DE7B67FD45AB9479EED0D5 /* PillColors.swift in Sources */,

@@ -6,13 +6,13 @@ import SwiftUI
 /// The pages of the Bobby window: Flow (the dictation, the Notetaker) and the notch's settings.
 enum HubPage: String, CaseIterable, Identifiable {
     case dictation, notes, insights, dictionary, snippets, styles, settings
-    case room, general, pills, agents, chat, integrations, voice, shortcuts, permissions, connectors
+    case room, general, profile, models, pills, agents, chat, integrations, voice, shortcuts, permissions, connectors
     case mailOverview, mailRules, mailBanned, mailVIP
 
     var id: String { rawValue }
 
     static let flowPages: [HubPage] = [.dictation, .notes, .insights, .dictionary, .snippets, .styles, .settings]
-    static let notchPages: [HubPage] = [.room, .general, .permissions, .connectors, .pills, .agents, .chat, .integrations, .voice, .shortcuts]
+    static let notchPages: [HubPage] = [.room, .general, .profile, .permissions, .connectors, .models, .pills, .agents, .chat, .integrations, .voice, .shortcuts]
     static let mailPages: [HubPage] = [.mailOverview, .mailRules, .mailBanned, .mailVIP]
 
     /// The section of Settings this page shows, for the notch's pages.
@@ -46,6 +46,8 @@ enum HubPage: String, CaseIterable, Identifiable {
         case .shortcuts:    return String(localized: "Shortcuts")
         case .permissions:  return String(localized: "perm.title", defaultValue: "Permissions")
         case .connectors:   return String(localized: "conn.title", defaultValue: "Connectors")
+        case .profile:      return String(localized: "profile.title", defaultValue: "Profile")
+        case .models:       return String(localized: "models.title", defaultValue: "Models")
         case .dictation:  return String(localized: "hub.page.dictation")
         case .notes:      return String(localized: "hub.page.notes")
         case .insights:   return String(localized: "hub.page.insights")
@@ -79,6 +81,8 @@ enum HubPage: String, CaseIterable, Identifiable {
         case .shortcuts:    return "keyboard"
         case .permissions:  return "lock.shield"
         case .connectors:   return "link"
+        case .profile:      return "person.crop.circle"
+        case .models:       return "cpu"
         case .mailOverview: return "tray"
         case .mailRules:    return "line.3.horizontal.decrease"
         case .mailBanned:   return "nosign"
@@ -249,6 +253,8 @@ struct FlowHubView: View {
         case .settings:   HubSettingsPage()
         case .permissions: HubPermissionsPage()
         case .connectors:  HubConnectorsPage()
+        case .profile:     HubProfilePage()
+        case .models:      HubModelsPage()
         case .room:       HubRoomPage(router: router)
         case .mailOverview: HubMailOverviewPage()
         case .mailRules:    HubMailRulesPage()

@@ -28,6 +28,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if !APPSTORE
+        // The first time: profile, permissions, keys, models, voice.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { OnboardingController.shared.showIfNeeded() }
+        #endif
         // Ignore SIGPIPE — prevents crash when nb-hook closes socket before we write response
         signal(SIGPIPE, SIG_IGN)
         #if !APPSTORE

@@ -111,7 +111,7 @@ final class SubAgents: ObservableObject {
         complète et autonome en français. Chaque sous-tâche doit pouvoir se faire seule, sans le résultat d'une autre : \
         nomme toujours le sujet en entier (jamais « ces concurrents identifiés »). \(mine.isEmpty ? "" : "S'il convient, mets dans \"agent\" le nom d'un de ses agents :\n\(mine)\n")\
         Réponds uniquement en JSON.
-        """
+        """ + ProfileStore.promptBlock
     }
 
     /// Sub-agents and the planner think with Sonnet: smart enough to be worth splitting for.
@@ -141,7 +141,7 @@ final class SubAgents: ObservableObject {
         Ta part : \(sub.task)\(agentPart)
         Cherche vraiment (web, et ses comptes si c'est utile), puis rends un compte rendu factuel en 5 puces au plus, \
         avec les chiffres et le nom des sources. 150 mots au plus. Tu ne peux rien envoyer, supprimer ni publier.
-        """
+        """ + ProfileStore.promptBlock
         var request = CLIRequest(model: model, system: system, prompt: sub.task, web: true,
                                  readDir: nil, noWebPolicy: nil, timeout: 300)
         request.thinking = false

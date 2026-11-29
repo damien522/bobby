@@ -29,7 +29,7 @@ enum ClaudeAppLauncher {
         précédents pour le contexte), écris le meilleur prompt possible : le contexte utile, ce qu'il faut chercher ou \
         faire (tous les sujets qu'il cite), et le format de réponse attendu. Écris-le dans sa langue, à la première \
         personne, comme s'il l'écrivait lui-même. Réponds uniquement par le prompt, sans guillemets ni commentaire.
-        """
+        """ + ProfileStore.promptBlock
         var req = CLIRequest(model: Assistant.model, system: system, prompt: context, web: false,
                              readDir: nil, noWebPolicy: nil, timeout: 60)
         req.thinking = false

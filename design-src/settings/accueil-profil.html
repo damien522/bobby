@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bobby, premier lancement</title>
+<style>
+  :root { --page: #D9DEE6; --win: #1C1C1F; --card: #232327; --line: #303036; --text: #F3F2F5; --soft: #B4B1BC; --dim: #8E8B97; --coral: #FF7A6B; --menthe: #43CFA0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); font: 14px/1.45 -apple-system, "SF Pro Text", system-ui, sans-serif; color: #23202B; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 16px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; } .sub { color: #4C4957; margin: 0 0 22px; max-width: 860px; }
+  .shots { display: flex; flex-wrap: wrap; gap: 26px; align-items: flex-start; }
+  .shot h2 { font-size: 15px; margin: 0 0 8px; } .shot ul { margin: 10px 0 0; padding-left: 18px; width: 520px; max-width: 100%; }
+  .win { width: 520px; max-width: 100%; background: var(--win); color: var(--text); border-radius: 14px; padding: 22px 24px 18px; box-shadow: 0 18px 40px rgba(0,0,0,.25); }
+  .steps { display: flex; gap: 6px; margin-bottom: 16px; } .steps i { flex: 1; height: 4px; border-radius: 2px; background: #34343A; } .steps i.on { background: var(--coral); }
+  .win h3 { margin: 0 0 4px; font-size: 19px; } .win .lead { color: var(--soft); margin: 0 0 14px; }
+  .cl { width: 52px; }
+  .f { margin-bottom: 10px; } .f label { display: block; color: var(--soft); font-size: 12px; margin-bottom: 4px; }
+  .in { background: #141416; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; color: #E6E4EA; }
+  .in.area { min-height: 70px; }
+  .row { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid #2A2A2F; }
+  .row small { display: block; color: var(--dim); font-size: 12px; }
+  .ok { color: var(--menthe); font-weight: 600; font-size: 13px; }
+  .btn { border: 0; border-radius: 8px; padding: 6px 12px; font: 600 13px system-ui; background: #34343A; color: var(--text); }
+  .btn.p { background: var(--coral); color: #1b0f0d; }
+  .bar { height: 5px; background: #2B2B30; border-radius: 3px; overflow: hidden; width: 110px; } .bar i { display: block; height: 100%; background: var(--coral); }
+  .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; color: var(--dim); font-size: 12.5px; }
+  .ic { width: 22px; height: 22px; border-radius: 6px; background: #2E2E34; display: grid; place-items: center; font-size: 13px; }
+  .tot { color: var(--soft); font-size: 12.5px; margin-top: 8px; }
+</style></head>
+<body><div class="wrap">
+<h1>Premier lancement : profil, permissions, touches, modèles, voix</h1>
+<p class="sub">Six écrans, à la première ouverture de Bobby (et rejouables depuis les Réglages). Le profil est lu par toutes les IA de Bobby (fn, appel, sous-agents, tes agents) pour qu'elles sachent qui tu es et ce que tu vends. Les écrans Profil et Modèles restent ensuite dans les Réglages.</p>
+<div class="shots" id="shots"></div>
+</div>
+<script>
+const INK = '#23202B';
+const CLOUD = 'M52 150 C 36 150, 34 118, 54 112 C 50 84, 80 70, 96 86 C 104 62, 140 64, 142 92 C 166 92, 170 128, 152 140 C 160 160, 140 168, 128 162 C 116 172, 84 172, 74 162 C 64 168, 50 164, 52 150 Z';
+const nuage = `<svg class="cl" viewBox="30 60 142 116" style="overflow:visible"><path d="${CLOUD}" fill="#FF7A6B" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><g fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"><path d="M76 110 q 8 -10 16 0"/><path d="M110 110 q 8 -10 16 0"/></g></svg>`;
+const steps = n => `<div class="steps">${[1,2,3,4,5,6].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
+const foot = (l, r) => `<div class="foot"><span>${l}</span><span>${r}</span></div>`;
+const shots = [
+  ['1. Bienvenue', `<div class="win">${steps(1)}${nuage}<h3>Salut, moi c'est Bobby.</h3><p class="lead">Je vis dans ton encoche. Je réponds à tes questions (touche fn), je t'appelle (« Hey Bobby »), je suis tes sessions Claude et Codex, et je lance du travail pour toi. Trois minutes pour me régler.</p>${foot('', '<button class="btn p">Commencer</button>')}</div>`,
+   ['Aucun compte à créer : Bobby utilise tes abonnements Claude et Codex déjà sur le Mac.']],
+  ['2. Ton profil', `<div class="win">${steps(2)}<h3>Qui es-tu ?</h3><p class="lead">Toutes mes IA le lisent : je t'appelle par ton prénom et je comprends tes demandes du premier coup.</p>
+    <div class="f"><label>Ton prénom</label><div class="in">Damien</div></div>
+    <div class="f"><label>Ce que tu fais</label><div class="in area">Exemple : je dirige Reclaim (my-reclaim.com), une marque DTC vendue aux États-Unis. Produit phare : … Shopify, pubs Meta, emails Klaviyo. Associé : Émilien.</div></div>
+    <div class="f"><label>Comment je te réponds</label><div class="in">Français, cash et direct, réponses courtes.</div></div>
+    ${foot('<span>Importer depuis un fichier…</span>', '<button class="btn">Passer</button> <button class="btn p">Continuer</button>')}</div>`,
+   ['Un seul texte libre, avec des exemples pour guider ; modifiable ensuite dans Réglages → Profil.', '« Importer depuis un fichier » : un .md ou .txt (par exemple ta fiche de marque) remplit le champ.', 'Reste sur ton Mac (un fichier dans le dossier de Bobby), envoyé seulement avec tes questions aux IA que tu utilises déjà.']],
+  ['3. Permissions', `<div class="win">${steps(3)}<h3>Ce que j'ai le droit de faire</h3><p class="lead">Chacune s'active d'un clic ; macOS te demande confirmation.</p>
+    ${[['🎙', 'Micro', 'pour la touche fn et « Hey Bobby »', 1], ['⌨︎', 'Accessibilité', 'pour coller le texte là où tu écris', 1], ['🗣', 'Reconnaissance vocale', 'pour entendre « Hey Bobby »', 0], ['📅', 'Calendrier', 'facultatif : « qu\'est-ce que j\'ai demain ? »', 0], ['🖥', 'Enregistrement de l\'écran', 'facultatif : l\'agent tuto voit ton écran', 0]].map(([i, t, d, ok]) => `<div class="row"><div class="ic">${i}</div><div>${t}<small>${d}</small></div>${ok ? '<span class="ok">✓ Activé</span>' : '<button class="btn">Autoriser</button>'}</div>`).join('')}
+    ${foot('2 sur 5', '<button class="btn p">Continuer</button>')}</div>`,
+   ['Les obligatoires d\'abord, les facultatives marquées comme telles.']],
+  ['4. Tes touches', `<div class="win">${steps(4)}<h3>Sur quelles touches ?</h3><p class="lead">Maintiens la touche, parle, lâche. Change-les si elles te gênent.</p>
+    ${[['Dictée', 'le texte s\'écrit là où tu tapes', '⌃ Contrôle droit'], ['Assistant', 'une question, la réponse dans l\'encoche', 'fn'], ['Coller la dernière dictée', '', '⌃⌘V']].map(([t, d, k]) => `<div class="row"><div class="ic">⌨︎</div><div>${t}<small>${d}</small></div><button class="btn">${k}</button></div>`).join('')}
+    ${foot('Clique une touche, puis appuie sur la nouvelle', '<button class="btn p">Continuer</button>')}</div>`,
+   ['Mêmes réglages que Réglages → Touches.', 'Bobby signale si une touche est déjà prise.']],
+  ['5. Modèles (aussi : Réglages → Modèles)', `<div class="win">${steps(5)}<h3>Ce qui tourne sur ton Mac</h3><p class="lead">Gratuit, privé, hors ligne. Tu peux en sauter et les ajouter plus tard.</p>
+    ${[['Dictée (Parakeet)', 'transcrit ce que tu dis · taille réelle affichée', 'ok'], ['Voix de Bobby (OmniVoice)', 'parle avec ta voix clonée · 1,4 Go', 'ok'], ['Cerveau de l\'appel (Qwen 3.5 4B)', 'répond en moins d\'une seconde · 2,7 Go', 'dl']].map(([t, d, s]) => `<div class="row"><div class="ic">⬇︎</div><div>${t}<small>${d}</small></div>${s === 'ok' ? '<span class="ok">✓ Prêt</span>' : '<div class="bar"><i style="width:46%"></i></div>'}</div>`).join('')}
+    <div class="tot">Espace utilisé : 1,9 Go · après téléchargement : 4,6 Go</div>
+    ${foot('', '<button class="btn p">Continuer</button>')}</div>`,
+   ['Même liste dans Réglages → Modèles, avec Supprimer pour chacun.', 'Les téléchargements continuent si tu passes à l\'écran suivant.']],
+  ['6. Ta voix', `<div class="win">${steps(6)}<h3>Je parle avec quelle voix ?</h3><p class="lead">Enregistre-toi 6 secondes, importe une voix (ElevenLabs…), ou garde la voix du Mac.</p>
+    <div class="row"><div class="ic">●</div><div>Enregistrer ma voix<small>lis la phrase affichée, calmement</small></div><button class="btn">Enregistrer</button></div>
+    <div class="row"><div class="ic">↥</div><div>Importer un fichier<small>un extrait audio propre</small></div><button class="btn">Importer…</button></div>
+    ${foot('Voix du Mac pour l\'instant', '<button class="btn p">Terminer</button>')}</div>`,
+   ['Réutilise ce qui existe déjà dans Réglages → Voix.', 'À la fin : l\'encoche fait coucou, et une notification rappelle fn et « Hey Bobby ».']],
+];
+document.getElementById('shots').innerHTML = shots.map(([t, h, li]) => `<div class="shot"><h2>${t}</h2>${h}<ul>${li.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('');
+</script>
+</body></html>

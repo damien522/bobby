@@ -141,7 +141,37 @@ final class Parakeet: ObservableObject {
 
     /// 16 kHz mono samples → text.
     func transcribe(_ samples: [Float]) async throws -> String {
-        try await transcribeWithTimings(samples).text
+        Self.quotesForUnknown(try await transcribeWithTimings(samples).text)
+    }
+
+    /// Parakeet has no token for quote marks and writes "<unk>" instead: in pairs they become
+    /// « … » (French) or “…” (English); a lone one is dropped.
+    nonisolated static func quotesForUnknown(_ text: String) -> String {
+        guard text.contains("<unk>") else { return text }
+        let parts = text.components(separatedBy: "<unk>")
+        let lower = " " + text.lowercased() + " "
+        let french = ["é", "è", "à", "ç", "ê", " le ", " la ", " les ", " de ", " et ", " je ", " tu ", " est "]
+            .contains { lower.contains($0) }
+        let (open, close) = french ? ("« ", " »") : ("“", "”")
+        var out = parts[0]
+        var i = 1
+        while i < parts.count {
+            if i + 1 < parts.count {
+                // A pair: the words between go inside the marks.
+                let inner = parts[i].trimmingCharacters(in: .whitespaces)
+                out = out.hasSuffix(" ") || out.isEmpty ? out : out + " "
+                out += open + inner + close
+                let after = parts[i + 1]
+                out += after.first.map { $0.isLetter || $0.isNumber } == true ? " " + after : after
+                i += 2
+            } else {
+                // A lone one: dropped, the words kept.
+                let rest = parts[i]
+                out = out.hasSuffix(" ") || rest.hasPrefix(" ") || out.isEmpty ? out + rest : out + " " + rest
+                i += 1
+            }
+        }
+        return out.replacingOccurrences(of: "  ", with: " ").trimmingCharacters(in: .whitespaces)
     }
 
     func transcribeWithTimings(_ samples: [Float]) async throws -> ASRResult {

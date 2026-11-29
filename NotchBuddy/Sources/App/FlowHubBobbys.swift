@@ -252,6 +252,10 @@ struct HubHeroTheme {
                                                                m("#A78BFA", 46, 0.6), m("#34D399", 40, 0.95)])
         case .general:
             return .init(color: Color(hex: "#8E939C"), cast: [m("#F5F6F8", 60, 0.4, outfit: .scarf), m("#FB923C", 46, 0.85)])
+        case .profile:
+            return .init(color: Color(hex: "#FF7A6B"), cast: [m("#FF7A6B", 60, 0.4), m("#5AB8FF", 44, 0.85)])
+        case .models:
+            return .init(color: Color(hex: "#43CFA0"), cast: [m("#43CFA0", 50, 0.3, state: .working, roams: false), m("#FFC53D", 44, 0.8)])
         case .pills:
             return .init(color: Color(hex: "#F5A524"), cast: [m("#F5A524", 44, 0.05), m("#3B9EFF", 44, 0.3), m("#34D399", 44, 0.55),
                                                                m("#E07950", 44, 0.8), m("#A78BFA", 44, 1)])

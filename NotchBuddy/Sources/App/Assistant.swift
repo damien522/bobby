@@ -148,7 +148,10 @@ final class Assistant: ObservableObject {
     /// The model the assistant asks (Claude Code alias): fast by default.
     static var model: String { UserDefaults.standard.string(forKey: "assistantModel") ?? "haiku" }
 
-    static let system = """
+    /// Bobby's own rules, then who the user is (Settings → Profile).
+    static var system: String { systemBase + ProfileStore.promptBlock }
+
+    private static let systemBase = """
         Tu es Bobby, l'assistant dans le notch du Mac. Va droit au but : pas d'introduction, pas de titre. \
         Ne parle jamais de tes outils ni de ce que tu n'as pas besoin de faire. \
         Réponds dans la langue de la question. Cherche sur le web seulement si la réponse peut avoir changé \

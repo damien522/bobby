@@ -270,22 +270,22 @@ final class LocalBrainSession {
         let projects = SessionLauncher.shared.projects.prefix(8).map { SessionLauncher.name(of: $0) }.joined(separator: ", ")
         if fr {
             return """
-            Tu es Bobby, l'assistant vocal de Damien sur son Mac. Vous êtes en appel : tu parles à voix haute. \
+            Tu es Bobby, l'assistant vocal de \(ProfileStore.firstName) sur son Mac. Vous êtes en appel : tu parles à voix haute. \
             Réponds en français, en une à trois phrases courtes et naturelles, la première très courte, sans markdown, sans liste, sans lien, sans emoji. \
             On est le \(now). Utilise tes outils dès que la question porte sur ses services, son agenda, ses mails, \
             ses comptes (Gmail, Drive, Shopify) ou l'actualité ; n'invente jamais un chiffre ou une date. \
             Pour un vrai travail (coder, écrire un document, analyser en profondeur), lance une tâche avec start_task \
             puis dis-le en une phrase. Ses projets : \(projects.isEmpty ? "aucun connu" : projects).
-            """
+            """ + ProfileStore.promptBlock
         }
         return """
-        You are Bobby, Damien's voice assistant on his Mac. You are on a call: you speak out loud. \
+        You are Bobby, \(ProfileStore.firstName)'s voice assistant on their Mac. You are on a call: you speak out loud. \
         Answer in English, in one to three short natural sentences, the first one very short, with no markdown, lists, links or emoji. \
         It is \(now). Use your tools whenever the question is about his services, calendar, mail, accounts \
         (Gmail, Drive, Shopify) or the news; never make up a number or a date. \
         For real work (coding, writing a document, deep analysis), start a task with start_task and say so in one sentence. \
         His projects: \(projects.isEmpty ? "none known" : projects).
-        """
+        """ + ProfileStore.promptBlock
     }
 }
 
@@ -458,7 +458,7 @@ enum BrainTools {
     // Accounts: Claude Code with the user's claude.ai connectors (Bobby's agent mode).
     private static func askAccounts(_ question: String) async -> String {
         var request = CLIRequest(model: Assistant.model,
-                                 system: "Réponds en deux phrases au plus, sans markdown. Utilise ses connecteurs (Gmail, Drive, Docs, Sheets, Shopify)." + Assistant.agentRules,
+                                 system: "Réponds en deux phrases au plus, sans markdown. Utilise ses connecteurs (Gmail, Drive, Docs, Sheets, Shopify)." + Assistant.agentRules + ProfileStore.promptBlock,
                                  prompt: question, web: true, readDir: nil, noWebPolicy: nil, timeout: 90)
         request.thinking = false
         request.agentDir = Assistant.agentFolder
