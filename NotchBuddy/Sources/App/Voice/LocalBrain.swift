@@ -322,7 +322,7 @@ enum BrainTools {
               "instruction": ["type": "string", "description": "La consigne complète, autonome."],
               "project": ["type": "string", "description": "Nom du projet (dossier), si connu."]], ["agent", "instruction"]),
         tool("open_app", "Ouvre une application du Mac.", ["name": ["type": "string"]], ["name"]),
-        tool("send_to_claude", "Écrit un prompt et lance une session Claude Code dans l'app Claude quand il demande de lancer quelque chose « via Claude », « dans Claude Code » ou « demande à Claude ». Son avancement apparaît dans l'encoche.",
+        tool("send_to_claude", "Écrit un prompt et lance Claude Code en arrière-plan quand il demande de lancer quelque chose « via Claude », « dans Claude Code » ou « demande à Claude ». Son avancement et ses autorisations apparaissent dans l'encoche.",
              ["request": ["type": "string", "description": "Sa demande complète."]], ["request"]),
         tool("research", "Lance une vraie recherche ou une analyse en fond, avec plusieurs sous-agents en parallèle (web, comptes). Pour les questions qui demandent de chercher et comparer. Bobby lira le résumé quand c'est prêt.",
              ["question": ["type": "string", "description": "La demande complète."]], ["question"]),
@@ -358,9 +358,9 @@ enum BrainTools {
             let context = Assistant.shared.recentExchanges.map { "Moi : \($0.q)\nToi : \($0.a)" }.joined(separator: "\n")
             Task { @MainActor in
                 let prompt = await ClaudeAppLauncher.writePrompt(for: request, context: context.isEmpty ? request : context + "\n\nMoi : " + request) ?? request
-                _ = await ClaudeAppLauncher.send(prompt, folder: ClaudeAppLauncher.folder(for: request))
+                _ = ClaudeAppLauncher.launch(prompt, folder: ClaudeAppLauncher.folder(for: request))
             }
-            return "Session Claude Code en cours de lancement avec le prompt ; son avancement apparaîtra dans l'encoche."
+            return "Claude Code se lance en arrière-plan avec le prompt ; son avancement et ses autorisations apparaîtront dans l'encoche."
         case "research":
             let q = s("question")
             Task { @MainActor in

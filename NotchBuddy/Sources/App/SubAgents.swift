@@ -60,6 +60,10 @@ final class SubAgents: ObservableObject {
                             agent: p.agent.flatMap { MyAgentsStore.shared.agent(named: $0) }))
         }
         run = Run(question: question, subs: subs)
+        // Only during an fn question (a call's research shows no spinner).
+        if AppState.shared.assistantStatus != nil {
+            AppState.shared.assistantStatus = String(localized: "subagents.status \(subs.count)")
+        }
         let state = AppState.shared
         for s in subs {
             state.removeTask(id: s.id)
@@ -76,8 +80,6 @@ final class SubAgents: ObservableObject {
         let answer = await Self.gather(question: context, subs: run?.subs ?? subs)
         run?.finished = Date()
         appendAppLog("nb.log", "[SubAgents] gathered in \(Int(Date().timeIntervalSince(t0))) s total")
-        NotificationCenter.default.post(name: .islandNotify,
-                                        object: String(localized: "subagents.done", defaultValue: "Research ready"))
         Task {
             try? await Task.sleep(for: .seconds(30))
             for s in subs { state.removeTask(id: s.id) }

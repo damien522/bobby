@@ -545,8 +545,10 @@ final class AppState: ObservableObject {
     @Published var callStart: Date? = nil
     /// A session waiting for a permission in its own app (the Claude app): "pill|session", until it moves.
     @Published var waitingPill: String? = nil
+    /// The fn assistant at work (« Réfléchit… », « Recherche… »): the notch stays closed with a spinner.
+    @Published var assistantStatus: String? = nil
     /// The resting notch has something to show (IslandStripView).
-    var stripActive: Bool { islandGlow != .none || !stripText.isEmpty || callStart != nil }
+    var stripActive: Bool { islandGlow != .none || !stripText.isEmpty || callStart != nil || assistantStatus != nil }
     #endif
 
     // Claude plan gauge (from statusline hook)

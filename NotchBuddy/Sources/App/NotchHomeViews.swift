@@ -15,6 +15,17 @@ enum PlanLayout {
     nonisolated(unsafe) static var height: CGFloat?
 }
 
+/// Home's height, from its rows (nil: the layout's own height, as when nothing runs).
+enum HomeLayout {
+    nonisolated(unsafe) static var height: CGFloat?
+    static let range: ClosedRange<CGFloat> = 120...340
+}
+
+private struct HomeListHeight: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 // MARK: - Agents
 
 enum AgentFamily: Equatable {
@@ -260,6 +271,9 @@ struct HomeView: View {
                         }
                     }
                     .padding(6)
+                    .background(GeometryReader { g in
+                        Color.clear.preference(key: HomeListHeight.self, value: g.size.height)
+                    })
                 }
                 .background(Color(hex: "#161618"))
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: "#26262A"), lineWidth: 1))
@@ -267,6 +281,23 @@ struct HomeView: View {
             }
         }
         .padding(.horizontal, 14).padding(.top, 4).padding(.bottom, 12)
+        // Dynamic Island: as tall as its rows (tab bar 42 + list + padding), the layout's own when empty.
+        .onPreferenceChange(HomeListHeight.self) { list in
+            let h: CGFloat? = sessions.isEmpty || list <= 0 ? nil
+                : min(HomeLayout.range.upperBound, max(HomeLayout.range.lowerBound, 42 + list + 16))
+            guard (HomeLayout.height ?? 0) != (h ?? 0), abs((HomeLayout.height ?? 0) - (h ?? 0)) > 2 || h == nil else { return }
+            HomeLayout.height = h
+            NotificationCenter.default.post(name: .islandResize, object: nil)
+        }
+        .onDisappear {
+            // Another view takes the overview (a service pill): it keeps its own height.
+            if HomeLayout.height != nil { HomeLayout.height = nil }
+        }
+        .onChange(of: sessions.isEmpty) { _, empty in
+            guard empty, HomeLayout.height != nil else { return }
+            HomeLayout.height = nil
+            NotificationCenter.default.post(name: .islandResize, object: nil)
+        }
     }
 
     /// The row the user opened, else the first one that needs you or just finished with something to show.
@@ -403,6 +434,19 @@ struct HomeRow: View {
                         HStack(spacing: 6) { ForEach(files, id: \.self) { RenduChip(path: $0) } }
                     }
                 }
+                #if !APPSTORE
+                if let id = backgroundId {
+                    // No window: open it in the Claude app (it takes the session over), or end it.
+                    HStack(spacing: 8) {
+                        SecondaryButton(String(localized: "background.open", defaultValue: "Open in Claude")) {
+                            BackgroundClaude.shared.openInClaudeApp(id)
+                        }
+                        SecondaryButton(String(localized: "background.close", defaultValue: "Close")) {
+                            BackgroundClaude.shared.close(id)
+                        }
+                    }
+                }
+                #endif
                 replyField
             }
         }
@@ -428,9 +472,23 @@ struct HomeRow: View {
         .background(Color(hex: "#26262A")).clipShape(RoundedRectangle(cornerRadius: 11))
     }
 
+    /// A session Bobby runs with no window (BackgroundClaude): its id, to reply to it directly.
+    private var backgroundId: String? {
+        #if !APPSTORE
+        if let key = task.sessionKey, BackgroundClaude.shared.isBackground(key) { return key }
+        #endif
+        return nil
+    }
+
     private func send() {
         let text = reply.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
+        #if !APPSTORE
+        if let id = backgroundId, BackgroundClaude.shared.send(text, to: id) {
+            reply = ""
+            return
+        }
+        #endif
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
         if !ClaudeHost.activate(task.hostApp ?? task.sessionBundleId), let id = task.sessionBundleId,

@@ -82,7 +82,14 @@ struct IslandStripView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if let start = state.callStart {
+        if let status = state.assistantStatus, state.callStart == nil {
+            Text(verbatim: status)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundColor(Color(hex: "#B4B1BC"))
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            ProgressView().controlSize(.mini).tint(Color(hex: "#FF7A6B"))
+        } else if let start = state.callStart {
             LevelBars(color: callColor, count: 5) { callLevels(speaking: state.voiceSubState == .speaking) }
             Spacer(minLength: 0)
             TimelineView(.periodic(from: start, by: 1)) { ctx in

@@ -206,8 +206,12 @@ final class Assistant: ObservableObject {
         answer = ""
         files = []
         busy = true
-        // NSApp.delegate is SwiftUI's adaptor, not AppDelegate: open the island the way the hooks do.
-        NotificationCenter.default.post(name: .hookExpand, object: IslandView.assistant)
+        // The notch stays closed while Bobby works (a spinner and a word); the answer opens it.
+        AppState.shared.assistantStatus = ClaudeAppLauncher.wants(text)
+            ? String(localized: "assistant.status-launch", defaultValue: "Starting Claude…")
+            : SubAgents.looksLikeResearch(text)
+            ? String(localized: "assistant.status-research", defaultValue: "Searching…")
+            : String(localized: "assistant.status-thinking", defaultValue: "Thinking…")
         appendAppLog("nb.log", "[Assistant] asked (\(text.count) characters)")
         // « Demande à Mails de… »: one of my agents takes it (Settings → Agents).
         if let (agent, job) = Self.delegation(text) {
@@ -224,15 +228,19 @@ final class Assistant: ObservableObject {
                 guard let self else { return }
                 let prompt = await ClaudeAppLauncher.writePrompt(for: text, context: self.withMemory(text)) ?? text
                 guard !Task.isCancelled else { return }
-                let sent = await ClaudeAppLauncher.send(prompt, folder: ClaudeAppLauncher.folder(for: text))
-                if !sent {
+                let how = ClaudeAppLauncher.launch(prompt, folder: ClaudeAppLauncher.folder(for: text))
+                if how == .failed {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(prompt, forType: .string)
                 }
                 let quoted = prompt.split(separator: "\n", omittingEmptySubsequences: false).map { "> " + $0 }.joined(separator: "\n")
-                self.answer = (sent ? String(localized: "claude-app.sent", defaultValue: "**Sent to Claude Code.** Its progress shows in the notch.")
-                                    : String(localized: "claude-app.failed", defaultValue: "**I couldn't send it to Claude.** The prompt is on the clipboard."))
-                    + "\n\n" + quoted
+                let head: String
+                switch how {
+                case .background: head = String(localized: "claude-app.sent", defaultValue: "**Sent to Claude Code.** Its progress shows in the notch.")
+                case .terminal:   head = String(localized: "claude-app.terminal", defaultValue: "**Opened in the terminal this once:** Claude Code asks whether to trust this folder.")
+                case .failed:     head = String(localized: "claude-app.failed", defaultValue: "**I couldn't start it.** The prompt is on the clipboard.")
+                }
+                self.answer = head + "\n\n" + quoted
                 self.remember(text, self.answer)
                 self.busy = false
                 NotificationCenter.default.post(name: .assistantAnswered, object: nil)
@@ -368,6 +376,17 @@ final class Assistant: ObservableObject {
 
 // MARK: - The answer in the notch
 
+/// The answer card's height, from what it holds (nil: the layout's own height).
+enum AssistantLayout {
+    nonisolated(unsafe) static var height: CGFloat?
+    static let range: ClosedRange<CGFloat> = 118...340
+}
+
+private struct AssistantContentHeight: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 struct AssistantView: View {
     @ObservedObject var state: AppState
     @ObservedObject private var assistant = Assistant.shared
@@ -417,6 +436,9 @@ struct AssistantView: View {
                         SubAgentsCardView()
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(GeometryReader { g in
+                        Color.clear.preference(key: AssistantContentHeight.self, value: g.size.height)
+                    })
                 }
             }
             if !assistant.files.isEmpty {
@@ -424,6 +446,15 @@ struct AssistantView: View {
             }
         }
         .padding(.horizontal, 18).padding(.top, 4).padding(.bottom, 14)
+        // Dynamic Island: the card is as tall as its answer (tab bar 42 + question row 37 + files + padding).
+        .onPreferenceChange(AssistantContentHeight.self) { content in
+            guard content > 0 else { return }
+            let files: CGFloat = assistant.files.isEmpty ? 0 : 34
+            let h = min(AssistantLayout.range.upperBound, max(AssistantLayout.range.lowerBound, 42 + 37 + content + files + 20))
+            guard abs((AssistantLayout.height ?? 0) - h) > 2 else { return }
+            AssistantLayout.height = h
+            NotificationCenter.default.post(name: .islandResize, object: nil)
+        }
     }
 }
 /// A small round icon button in the assistant's header.

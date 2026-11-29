@@ -1152,7 +1152,9 @@ final class HookServer: @unchecked Sendable {
         // Terminal sessions: only when turned on in Settings, else the terminal asks itself.
         let terminalHost = isCursorEditor || isVSCodeEditor ? nil
             : ClaudeHost.terminal(termProgram: termProgram, bundleId: bundleId)
-        let isTerminal = terminalHost != nil && ClaudeHost.terminalCardsEnabled
+        // Bobby's own background sessions have no window: their cards always come to the notch.
+        let isTerminal = terminalHost != nil
+            && (ClaudeHost.terminalCardsEnabled || terminalHost?.bundleId == "fr.damien.bobby")
         guard isCodexRequest || isCopilotRequest || isMuseRequest || isHermesRequest || isCursorEditor || isVSCodeEditor || isTerminal else {
             Task.detached { [weak self] in
                 self?.sendLine(fd: fd, text: #"{"permissionDecision":"ask"}"#)
@@ -1477,7 +1479,9 @@ final class HookServer: @unchecked Sendable {
         // Terminal sessions: only when turned on in Settings, else the terminal asks itself.
         let terminalHost = isCursorEditor || isVSCodeEditor ? nil
             : ClaudeHost.terminal(termProgram: termProgram, bundleId: bundleId)
-        let isTerminal = terminalHost != nil && ClaudeHost.terminalCardsEnabled
+        // Bobby's own background sessions have no window: their cards always come to the notch.
+        let isTerminal = terminalHost != nil
+            && (ClaudeHost.terminalCardsEnabled || terminalHost?.bundleId == "fr.damien.bobby")
         guard isCodexRequest || isCursorEditor || isVSCodeEditor || isTerminal else {
             Task.detached { [weak self] in
                 self?.sendLine(fd: fd, text: #"{"permissionDecision":"ask"}"#)

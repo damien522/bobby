@@ -445,6 +445,20 @@ final class IslandWindowController: NSWindowController {
         #endif
     }
 
+    /// Views that wait for the user (a decision, typing, a call…) never fold by themselves.
+    private static let holdViews: Set<IslandView> = [.approval, .question, .prompt, .launch, .listening,
+                                                     .voiceResult, .mail, .upload, .uploading, .choose,
+                                                     .greeting, .settings, .wardrobe]
+
+    /// The open island may fold by itself (countdown) or on a click elsewhere.
+    private var canFoldByItself: Bool {
+        var calling = false
+        #if !APPSTORE
+        calling = state.callStart != nil
+        #endif
+        return !state.isPinned && fsm.isHeldOpen?() != true && !calling && !Self.holdViews.contains(state.view)
+    }
+
     // MARK: - Polling loop
     // 60 Hz while the island is on screen, Bobby is on the desktop, a drag is under way or the
     // pointer is near the island; 8 Hz (with timer tolerance) while it is hidden and the pointer
@@ -557,6 +571,17 @@ final class IslandWindowController: NSWindowController {
         }
         if !inIsland && previouslyInIsland {
             fsm.mouseLeft()
+        }
+
+        // The white countdown bar ran out: fold for real. The pointer on the island holds it open.
+        if state.mode == .expanded {
+            if inIsland {
+                state.lastActivity = .now
+            } else if canFoldByItself, Date.now.timeIntervalSince(state.lastActivity) > state.autoCloseInterval {
+                appendAppLog("nb.log", "[Notch] folded after the countdown (\(state.view))")
+                state.lastActivity = .now
+                fsm.collapse()
+            }
         }
 
         // Bot-head hover (love emote)
@@ -966,7 +991,16 @@ final class IslandWindowController: NSWindowController {
         // The fn answer is read: fold after the auto-close delay (15 s), unless the pointer is on it.
         NotificationCenter.default.addObserver(forName: .assistantAnswered, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, self.state.mode == .expanded, self.state.view == .assistant, !self.wasInIsland else { return }
+                guard let self else { return }
+                // The answer is in: now the card opens (it stayed closed with a spinner meanwhile),
+                // then folds after the auto-close delay unless the pointer is on it.
+                let wasWorking = self.state.assistantStatus != nil
+                self.state.assistantStatus = nil
+                if wasWorking, self.state.callStart == nil, self.state.pendingApproval == nil {
+                    self.fsm.openedExternally()
+                    self.expand(to: .assistant)
+                }
+                guard self.state.mode == .expanded, self.state.view == .assistant, !self.wasInIsland else { return }
                 self.fsm.mouseLeft()
             }
         }
@@ -1034,8 +1068,8 @@ final class IslandWindowController: NSWindowController {
             }
         }
         // The strip comes and goes: show the resting notch for it, hide it again after.
-        stripSubscription = state.$islandGlow.combineLatest(state.$stripText, state.$callStart)
-            .map { glow, text, call in glow != .none || !text.isEmpty || call != nil }
+        stripSubscription = state.$islandGlow.combineLatest(state.$stripText, state.$callStart, state.$assistantStatus)
+            .map { glow, text, call, working in glow != .none || !text.isEmpty || call != nil || working != nil }
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] on in
@@ -1099,6 +1133,14 @@ final class IslandWindowController: NSWindowController {
         // Window attach drag.
         // Uses MainActor.assumeIsolated (synchronous) to avoid race with pollFrame().
         // Global mouseUp is the reliable fallback when cursor is outside our panel frame.
+        // A click in another app folds the open island (not a card that waits for an answer).
+        NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.state.mode == .expanded, self.canFoldByItself else { return }
+                appendAppLog("nb.log", "[Notch] folded by a click elsewhere (\(self.state.view))")
+                self.fsm.collapse()
+            }
+        }
         NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
             guard let self else { return event }
             MainActor.assumeIsolated {
@@ -2426,7 +2468,15 @@ func islandSize(mode: IslandMode, view: IslandView,
         if view == .question, let h = QuestionLayout.height {
             return (IslandConst.expandedWidth, h)
         }
+        #if !APPSTORE
+        if view == .assistant, let h = AssistantLayout.height {
+            return (IslandConst.expandedWidth, h)
+        }
+        #endif
         if view == .overview, let h = MailLayout.detailHeight {
+            return (IslandConst.expandedWidth, h)
+        }
+        if view == .overview, let h = HomeLayout.height {
             return (IslandConst.expandedWidth, h)
         }
         return (IslandConst.expandedWidth, layout.height)

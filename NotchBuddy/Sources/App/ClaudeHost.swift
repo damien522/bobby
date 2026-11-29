@@ -33,6 +33,7 @@ struct ClaudeHost: Equatable {
         "com.stablyai.orca":          "Orca",
         "com.conductor.app":          "Conductor", // runs Claude Code with no TERM_PROGRAM
         "com.t3tools.t3code": "T3 Code",
+        "fr.damien.bobby":            "Bobby",   // BackgroundClaude: Claude Code with no window
     ]
     private static let termPrograms: [String: String] = [
         "warpterminal":   "dev.warp.Warp-Stable",
@@ -44,6 +45,7 @@ struct ClaudeHost: Equatable {
         "wezterm":        "com.github.wez.wezterm",
         "hyper":          "co.zeit.hyper",
         "zed":            "dev.zed.Zed",
+        "bobby":          "fr.damien.bobby",
     ]
 
     /// The terminal a session runs in, or nil when it isn't a known terminal.

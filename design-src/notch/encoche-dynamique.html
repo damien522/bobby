@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bobby, encoche dynamique</title>
+<style>
+  :root { --page: #D9DEE6; --text: #F3F2F5; --soft: #B4B1BC; --dim: #8E8B97; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); font: 14px/1.45 -apple-system, "SF Pro Text", system-ui, sans-serif; color: #23202B; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 16px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; } .sub { color: #4C4957; margin: 0 0 22px; max-width: 860px; }
+  .shots { display: flex; flex-wrap: wrap; gap: 30px; align-items: flex-start; }
+  .shot h2 { font-size: 15px; margin: 0 0 8px; } .shot ul { margin: 10px 0 0; padding-left: 18px; width: 520px; max-width: 100%; }
+  .pill { width: 300px; height: 32px; background: #000; border-radius: 0 0 14px 14px; display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--soft); font-size: 12px; }
+  .cl { width: 22px; flex: none; }
+  .spin { width: 13px; height: 13px; border-radius: 50%; border: 2px solid #3A3A40; border-top-color: #FF7A6B; animation: s .8s linear infinite; margin-left: auto; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .card { width: 560px; max-width: 100%; background: #000; border-radius: 0 0 26px 26px; padding: 10px 18px 14px; color: var(--text); position: relative; }
+  .q { color: var(--dim); font-size: 12px; margin-bottom: 6px; }
+  .card p { margin: 0; } .card ul { margin: 4px 0 0; padding-left: 18px; color: #DCDAE1; font-size: 13px; }
+  .bar { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); height: 2px; border-radius: 2px; background: rgba(255,255,255,.35); animation: b 4s linear infinite; }
+  @keyframes b { from { width: 160px; } to { width: 0; } }
+  .tag { display: inline-block; font-size: 11px; color: #23202B; background: #fff; border-radius: 6px; padding: 1px 6px; margin-bottom: 6px; }
+</style></head>
+<body><div class="wrap">
+<h1>L'encoche s'ouvre moins, et juste à la bonne taille</h1>
+<p class="sub">Pendant que Bobby travaille, l'encoche reste fermée avec un petit rond qui tourne. Elle ne s'ouvre qu'avec la réponse, à la hauteur exacte du texte, puis se referme seule (barre blanche) ou dès que tu cliques ailleurs.</p>
+<div class="shots" id="shots"></div>
+</div>
+<script>
+const INK = '#23202B';
+const CLOUD = 'M52 150 C 36 150, 34 118, 54 112 C 50 84, 80 70, 96 86 C 104 62, 140 64, 142 92 C 166 92, 170 128, 152 140 C 160 160, 140 168, 128 162 C 116 172, 84 172, 74 162 C 64 168, 50 164, 52 150 Z';
+const nuage = `<svg class="cl" viewBox="30 60 142 116" style="overflow:visible"><path d="${CLOUD}" fill="#FF7A6B" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><ellipse cx="84" cy="108" rx="9.4" ry="12" fill="${INK}"/><ellipse cx="118" cy="108" rx="9.4" ry="12" fill="${INK}"/></svg>`;
+const shots = [
+  ['1. Bobby travaille : encoche fermée', `<div class="pill">${nuage}<span>Recherche…</span><span class="spin"></span></div>`,
+   ['Plus de grande carte « je lance la recherche ».', 'Le mot dit ce qu’il fait : « Réfléchit… », « Recherche… », « 3 sous-agents… ».', 'Elle ne prend que la largeur de l’encoche fermée.']],
+  ['2. La réponse : juste la hauteur qu’il faut', `<div class="card"><div class="q">Quelle est la capitale de l’Australie ?</div><p><b>La capitale de l’Australie est Canberra.</b></p><div class="bar"></div></div>
+   <div style="height:14px"></div>
+   <div class="card"><div class="q">Pourquoi mes pubs Meta coûtent plus cher en décembre ?</div><p><b>La demande publicitaire explose pendant les fêtes.</b></p><ul><li><b>Concurrence :</b> les enchères montent.</li><li><b>Audience chère :</b> CPM et CPC en hausse.</li><li><b>Conversions :</b> plus de comparaison.</li></ul><div class="bar"></div></div>`,
+   ['Une réponse d’une ligne donne une encoche basse ; une réponse longue, plus haute (jusqu’à une limite, puis ça défile).', 'Plus de grand espace noir sous le texte.']],
+  ['3. Elle se referme seule', `<div class="card"><span class="tag">ta souris n’est pas dessus</span><div class="q">…</div><p><b>…la réponse…</b></p><div class="bar"></div></div>`,
+   ['La barre blanche décompte, puis l’encoche se replie vraiment.', 'Un clic ailleurs (dans une autre app) la replie tout de suite.', 'Souris dessus : elle reste ouverte tant que tu lis.']],
+];
+document.getElementById('shots').innerHTML = shots.map(([t, h, li]) => `<div class="shot"><h2>${t}</h2>${h}<ul>${li.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('');
+</script>
+</body></html>
