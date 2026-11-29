@@ -56,6 +56,7 @@
 		35468D647AFF3E66EE158994 /* SettingsSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C57EA9BF72452EE9425662 /* SettingsSearch.swift */; };
 		36BCE3050A2AFCB52952982C /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBBEDEC296AC560C9B657473 /* Onboarding.swift */; };
 		3714C4B9D32D611D45BD8F30 /* ColorHex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D55389D2BF2AE0991A50B30 /* ColorHex.swift */; };
+		3749D7B74EA68964014CB82B /* ConnectorLibraryPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82F036463D215A0939A9D26 /* ConnectorLibraryPage.swift */; };
 		387C264EC24937E8DE1D1DA7 /* MailAgent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3354331F3796665541F42FF /* MailAgent.swift */; };
 		38DD91D8883DEE11F52AF7FB /* FlowHubBobbys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B18C5025EC03C6FC11F45E5 /* FlowHubBobbys.swift */; };
 		390486F7CDC01C1BCDBB27F9 /* VoiceActionRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2737EC4885ADB8FDDA1C610 /* VoiceActionRunner.swift */; };
@@ -99,6 +100,7 @@
 		6D158183870434FEDF07E050 /* LocalChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8790ACE9F73BD74640A0F20C /* LocalChat.swift */; };
 		6FC29E0F42EE754FD89F9583 /* PillCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDF985B43918F1BEB1131334 /* PillCatalog.swift */; };
 		6FC65C190ED614C664C9BC17 /* SafeWebURL.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2FDED98F7F6C755A72C97A3 /* SafeWebURL.swift */; };
+		705799068D1EEDE94C944E63 /* ConnectorLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B72064D2FF1B4647E702B81 /* ConnectorLibrary.swift */; };
 		70B43118C693920430BB6AB9 /* MailPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = F205F7AFCEAC73DFF69F0A25 /* MailPlan.swift */; };
 		718410ED630AE3AC5DF59A95 /* VoiceSpeaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD11C7925B0A7831BFC2199C /* VoiceSpeaker.swift */; };
 		74B4C23EEEADCD73D66CBA2E /* FlowLanguages.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBB761EA15EABCD584DD012B /* FlowLanguages.swift */; };
@@ -166,6 +168,7 @@
 		C808B654C84D9F71DBF8493A /* GithubPoller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CB8B6E5E9DA6164F979E88F /* GithubPoller.swift */; };
 		C940B651C6CA952D99388E04 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 192844E7299DEED5C2372067 /* AppDelegate.swift */; };
 		CA3321C14A11FED94E48B3E3 /* IslandRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15A1A8206F73376F4CAF2057 /* IslandRootView.swift */; };
+		CA91303801E172D8DB79A08B /* ConnectorLogos in Resources */ = {isa = PBXBuildFile; fileRef = A763FB54A5A6674CFF600FA1 /* ConnectorLogos */; };
 		CD8DECA66B9E09C97E469DB9 /* BotCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A29F4C0B02BE91654D02AA0C /* BotCanvasView.swift */; };
 		CE5ACDD856C76B717ABA295F /* VoiceResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C432FE1286945E42D3E11D7 /* VoiceResultView.swift */; };
 		CF89B87E2E6E6D838ECE9B8F /* MachineVitals.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D4076443F9849FF25CCCFB /* MachineVitals.swift */; };
@@ -298,6 +301,7 @@
 		7922ADC4E5E50C66B71CA90D /* BotEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotEngine.swift; sourceTree = "<group>"; };
 		79D8DD79C3DD9BBC584B3CB2 /* HookServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HookServer.swift; sourceTree = "<group>"; };
 		7A666A5E3F809301028F0DF8 /* NoteTaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTaker.swift; sourceTree = "<group>"; };
+		7B72064D2FF1B4647E702B81 /* ConnectorLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectorLibrary.swift; sourceTree = "<group>"; };
 		7BCCECE63B17B1AB99544779 /* DesktopBobbyLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopBobbyLogic.swift; sourceTree = "<group>"; };
 		7C1A7D5CBE2AC084A10C5FF3 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		7C432FE1286945E42D3E11D7 /* VoiceResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceResultView.swift; sourceTree = "<group>"; };
@@ -331,6 +335,7 @@
 		A3354331F3796665541F42FF /* MailAgent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailAgent.swift; sourceTree = "<group>"; };
 		A450373688E0863142D261D4 /* BobbyOutfitDrawing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BobbyOutfitDrawing.swift; sourceTree = "<group>"; };
 		A4A3A030C5163D3418C87221 /* ChatSubscription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatSubscription.swift; sourceTree = "<group>"; };
+		A763FB54A5A6674CFF600FA1 /* ConnectorLogos */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ConnectorLogos; path = Resources/ConnectorLogos; sourceTree = SOURCE_ROOT; };
 		A83860BCF966BD341140F415 /* MailAgentViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailAgentViews.swift; sourceTree = "<group>"; };
 		A83D5410BD030B243ADDCFF4 /* ClaudeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeService.swift; sourceTree = "<group>"; };
 		A869C1D5C97B68BC04E49FF6 /* SessionBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionBoard.swift; sourceTree = "<group>"; };
@@ -348,6 +353,7 @@
 		B328028D18F590D6680B8A2B /* VoiceEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceEngine.swift; sourceTree = "<group>"; };
 		B580132E58253D7BE8C34A22 /* AnalyzerDictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyzerDictation.swift; sourceTree = "<group>"; };
 		B59DD402B4D54D4A7DD36AB2 /* CryptoViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CryptoViews.swift; sourceTree = "<group>"; };
+		B82F036463D215A0939A9D26 /* ConnectorLibraryPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectorLibraryPage.swift; sourceTree = "<group>"; };
 		B89DA1A0C21AE3535A1760BB /* N8nPoller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = N8nPoller.swift; sourceTree = "<group>"; };
 		B9FD7D3FF0430C30379D580F /* WhatsNew.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNew.swift; sourceTree = "<group>"; };
 		BAEEB5AEE85B9F20457D68DC /* ReviewPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPolicy.swift; sourceTree = "<group>"; };
@@ -457,6 +463,8 @@
 				39956C0B27F57A21F3521BB8 /* CLIRelay.swift */,
 				1196E6DE4CA77C7D9B5851CD /* CLIRelayRun.swift */,
 				73FA4DF1BE5246CCFFB72E5C /* CodexPlanGauge.swift */,
+				7B72064D2FF1B4647E702B81 /* ConnectorLibrary.swift */,
+				B82F036463D215A0939A9D26 /* ConnectorLibraryPage.swift */,
 				425D3D31AEE0A0BEEBA05CA5 /* CornerIsland.swift */,
 				73DF398C822D98F541B62F89 /* CryptoController.swift */,
 				B59DD402B4D54D4A7DD36AB2 /* CryptoViews.swift */,
@@ -629,6 +637,7 @@
 		D3593DF62D69E62DA5121807 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				A763FB54A5A6674CFF600FA1 /* ConnectorLogos */,
 				B2AA83D80260660475FAB052 /* Localizable.xcstrings */,
 				C066E2B991AA4F56B2724263 /* sounds */,
 				F98B78522A69505AF1519A91 /* whats-new.json */,
@@ -738,6 +747,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				DCAC390FF9EC65B945A15B24 /* Assets.xcassets in Resources */,
+				CA91303801E172D8DB79A08B /* ConnectorLogos in Resources */,
 				7AEED9FBB924F0DD1D07E1A5 /* Localizable.xcstrings in Resources */,
 				F06EE0A97CB77096A337AA8B /* sounds in Resources */,
 				20020883EEC68D17A3091396 /* whats-new.json in Resources */,
@@ -815,6 +825,8 @@
 				89BC677F3ACB387A475FFFED /* ClaudeVoiceBrain.swift in Sources */,
 				9AD370335A3ECC9C82375F93 /* CodexPlanGauge.swift in Sources */,
 				3714C4B9D32D611D45BD8F30 /* ColorHex.swift in Sources */,
+				705799068D1EEDE94C944E63 /* ConnectorLibrary.swift in Sources */,
+				3749D7B74EA68964014CB82B /* ConnectorLibraryPage.swift in Sources */,
 				E5D08513CFEA5D5E6760ECA4 /* ConversationContext.swift in Sources */,
 				AC832DD1470841D60002FAE3 /* CornerIsland.swift in Sources */,
 				DEDE942C3CD3F30B492BEEF5 /* CryptoController.swift in Sources */,

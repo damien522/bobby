@@ -188,7 +188,8 @@ final class ConnectorScan: ObservableObject {
             p.executableURL = URL(fileURLWithPath: exe)
             p.arguments = ["mcp", "list"]
             // Like the chat relay: Node found next to claude, no stdin to wait on.
-            var env = ProcessInfo.processInfo.environment
+            // Without the variables of a Claude session that may have launched Bobby (they change what claude lists).
+            var env = ProcessInfo.processInfo.environment.filter { !$0.key.hasPrefix("CLAUDE") && !$0.key.hasPrefix("MCP_") }
             let dir = (exe as NSString).deletingLastPathComponent
             env["PATH"] = ([dir, "/opt/homebrew/bin", "/usr/local/bin"] + [env["PATH"] ?? "/usr/bin:/bin"]).joined(separator: ":")
             p.environment = env
@@ -222,90 +223,4 @@ final class ConnectorScan: ObservableObject {
     static let googleNames: Set<String> = ["Gmail", "Google Drive", "Google Docs", "Google Sheets", "Google Calendar", "Google Agenda"]
 }
 
-struct HubConnectorsPage: View {
-    @ObservedObject private var scan = ConnectorScan.shared
-    private let claudeSettings = URL(string: "https://claude.ai/settings/connectors")!
-
-    var body: some View {
-        let google = scan.claude.filter { ConnectorScan.googleNames.contains($0.name) }
-        let others = scan.claude.filter { !ConnectorScan.googleNames.contains($0.name) }
-        let found = scan.claude.filter(\.connected).count + (scan.claudeInstalled ? 1 : 0) + (scan.codexInstalled ? 1 : 0)
-            + (scan.openClaw ? 1 : 0) + (scan.localModels.isEmpty ? 0 : 1)
-        HubPageScaffold(title: String(localized: "conn.title", defaultValue: "Connectors"),
-                        subtitle: String(localized: "conn.subtitle", defaultValue: "What Bobby can read and do for you, when you ask.")) {
-            HStack(spacing: 10) {
-                Image(systemName: scan.scanning ? "arrow.triangle.2.circlepath" : "checkmark.circle.fill")
-                    .foregroundColor(HubTheme.green)
-                Text(scan.scanning ? String(localized: "conn.scanning", defaultValue: "Looking for your connectors…")
-                     : String(format: String(localized: "conn.found %lld", defaultValue: "%lld connectors found on their own. Nothing to set up."), found))
-                    .font(.system(size: 12.5, weight: .medium))
-                Spacer()
-                Button(String(localized: "conn.rescan", defaultValue: "Look again")) { scan.scan() }.buttonStyle(HubButtonStyle())
-            }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12).fill(HubTheme.green.opacity(0.08)))
-
-            HubLabel(String(localized: "conn.ai", defaultValue: "Your AIs"))
-            HubCard {
-                row("Claude", String(localized: "conn.claude.detail", defaultValue: "Your plan, through Claude Code"), on: scan.claudeInstalled,
-                    onText: String(localized: "conn.plan", defaultValue: "Plan"))
-                HubDivider()
-                row("Codex", String(localized: "conn.codex.detail", defaultValue: "Your ChatGPT plan"), on: scan.codexInstalled,
-                    onText: String(localized: "conn.plan", defaultValue: "Plan"))
-                HubDivider()
-                row(String(localized: "conn.local", defaultValue: "Local model"),
-                    scan.localModels.first.map { String(format: String(localized: "conn.local.found %@", defaultValue: "%@ found in LM Studio · runs in Bobby later"), $0) }
-                        ?? String(localized: "conn.local.none", defaultValue: "No MLX model found"),
-                    on: !scan.localModels.isEmpty, onText: String(localized: "conn.found", defaultValue: "Found"))
-                HubDivider()
-                row("OpenClaw", String(localized: "conn.openclaw.detail", defaultValue: "Your agents, on this Mac"), on: scan.openClaw,
-                    onText: String(localized: "conn.detected", defaultValue: "Detected"))
-            }
-
-            HubLabel(String(localized: "conn.google", defaultValue: "Google Workspace · through your Claude account"))
-            claudeCard(google.isEmpty && !scan.scanning ? [ConnectorScan.ClaudeConnector(name: "Gmail", connected: false)] : google)
-
-            if !others.isEmpty {
-                HubLabel(String(localized: "conn.others", defaultValue: "Your other connectors · through your Claude account"))
-                claudeCard(others)
-            }
-
-            HubLabel(String(localized: "conn.mac", defaultValue: "On your Mac · direct access, no account"))
-            HubCard {
-                ForEach(Array([BobbyPermission.calendar, .reminders, .contacts].enumerated()), id: \.element) { i, p in
-                    if i > 0 { HubDivider() }
-                    HubRow(title: p.title, detail: p.detail) {
-                        if p.granted == true { HubStatusTag(on: true) }
-                        else { Button(String(localized: "perm.allow", defaultValue: "Allow")) { Task { await p.request() } }.buttonStyle(HubButtonStyle(primary: true)) }
-                    }
-                }
-            }
-            Text(String(localized: "conn.how", defaultValue: "\"Through Claude\": when you ask Bobby's agent \"summarise my mails from this morning\", it hands the question to Claude Code, which uses your claude.ai connectors. Add or connect one on claude.ai and it shows here."))
-                .font(.system(size: 12)).foregroundColor(HubTheme.muted).fixedSize(horizontal: false, vertical: true)
-        }
-        .onAppear { if scan.scannedAt == nil { scan.scan() } }
-    }
-
-    private func row(_ title: String, _ detail: String, on: Bool, onText: String) -> some View {
-        HubRow(title: title, detail: detail) {
-            HubStatusTag(on: on, onText: onText, offText: String(localized: "conn.missing", defaultValue: "Not found"))
-        }
-    }
-
-    private func claudeCard(_ list: [ConnectorScan.ClaudeConnector]) -> some View {
-        HubCard {
-            ForEach(Array(list.enumerated()), id: \.element.id) { i, c in
-                if i > 0 { HubDivider() }
-                HubRow(title: c.name) {
-                    if c.connected {
-                        HubStatusTag(on: true, onText: String(localized: "conn.via-claude", defaultValue: "Through Claude"))
-                    } else {
-                        Button(String(localized: "conn.connect", defaultValue: "Connect")) { NSWorkspace.shared.open(claudeSettings) }
-                            .buttonStyle(HubButtonStyle(primary: true))
-                    }
-                }
-            }
-        }
-    }
-}
 #endif

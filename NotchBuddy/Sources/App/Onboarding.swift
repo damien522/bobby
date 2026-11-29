@@ -42,7 +42,8 @@ final class ProfileStore: ObservableObject {
         if !about.isEmpty { lines.append("Ce qu'il fait : \(about)") }
         let style = p.style.trimmingCharacters(in: .whitespacesAndNewlines)
         if !style.isEmpty { lines.append("Comment lui répondre : \(style)") }
-        return lines.isEmpty ? "" : "\n\n" + lines.joined(separator: "\n")
+        let tools = ConnectorLibrary.promptBlock
+        return lines.isEmpty && tools.isEmpty ? "" : "\n\n" + lines.joined(separator: "\n") + tools
     }
 
     /// The first name, or a neutral word.

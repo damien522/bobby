@@ -252,7 +252,7 @@ struct FlowHubView: View {
         case .styles:     HubStylesPage(router: router)
         case .settings:   HubSettingsPage()
         case .permissions: HubPermissionsPage()
-        case .connectors:  HubConnectorsPage()
+        case .connectors:  ConnectorLibraryPage()
         case .profile:     HubProfilePage()
         case .models:      HubModelsPage()
         case .room:       HubRoomPage(router: router)
