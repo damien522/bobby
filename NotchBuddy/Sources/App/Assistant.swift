@@ -188,6 +188,22 @@ final class Assistant: ObservableObject {
         (par exemple « Prompt collé. »), sans gras. Pour une question, pas de balises.
         """
 
+    /// « Écris un mail », « rédige », « reformule »…: Claude writes what gets pasted.
+    static func wantsWriting(_ text: String) -> Bool {
+        let t = text.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+        return t.range(of: #"\b(ecris|ecrire|redige|rediger|reformule|traduis|prompt|brouillon|write|draft|rewrite|translate)"#,
+                       options: .regularExpression) != nil
+    }
+
+    /// The fn key's local brain: the notch's short format, its tools, today's date.
+    static var localSystem: String {
+        let now = Date().formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute()
+                                    .locale(Locale(identifier: VoiceSettings.language == "fr" ? "fr_FR" : "en_US")))
+        return system + readRules
+            + "\n\nOn est le \(now). Utilise tes outils dès que la question porte sur l'actualité, la météo (outil weather), "
+            + "ses services, son agenda, ses mails ou ses comptes ; n'invente jamais un chiffre ou une date."
+    }
+
     /// The text between <coller> tags (to paste) and what is left to show.
     static func splitPaste(_ reply: String) -> (paste: String?, said: String) {
         guard let open = reply.range(of: "<coller>"),
@@ -287,6 +303,27 @@ final class Assistant: ObservableObject {
                 NotificationCenter.default.post(name: .assistantAnswered, object: nil)
                 return
             }
+            // A simple question: the local brain on this Mac (web, weather, services…), a second
+            // instead of five. Writing to paste, and anything it can't answer, stay with Claude.
+            if LocalBrain.isActive, !Self.wantsWriting(text), !SubAgents.looksLikeResearch(text) {
+                let t0 = Date()
+                // Data first: the weather from Open-Meteo, news and prices from a web search.
+                var reply = await LocalFacts.weather(text)
+                if reply == nil { reply = await LocalFacts.fromWeb(text, system: Self.system + Self.readRules) }
+                if reply == nil {
+                    reply = await LocalBrainSession(system: Self.localSystem).turn(self?.withMemory(text) ?? text, onSentence: { _ in })
+                }
+                if let reply, !reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    appendAppLog("nb.log", String(format: "[Assistant] local answer in %.1f s", Date().timeIntervalSince(t0)))
+                    guard let self, !Task.isCancelled else { return }
+                    self.answer = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+                    self.remember(text, self.answer)
+                    self.busy = false
+                    SoundEngine.shared.play("finish")
+                    NotificationCenter.default.post(name: .assistantAnswered, object: nil)
+                    return
+                }
+            }
             let agent = Self.agentMode
             let started = Date()
             // A research one agent can do alone: Sonnet, not the fast model.
@@ -296,10 +333,15 @@ final class Assistant: ObservableObject {
                                      timeout: agent ? 240 : 60)
             request.thinking = false
             if agent { request.agentDir = Self.agentFolder }
-            let reply: String
+            var reply: String
             do { reply = try await CLIRelay.ask(.claude, request) } catch {
                 reply = error.localizedDescription
                 appendAppLog("nb.log", "[Assistant] Claude failed: \(error.localizedDescription)")
+                // Offline, or a limit: the local brain answers instead, and says so.
+                if LocalBrain.isActive,
+                   let local = await LocalBrainSession(system: Self.localSystem).turn(text, onSentence: { _ in }) {
+                    reply = local + "\n\n" + String(localized: "assistant.local-fallback", defaultValue: "_Local answer: Claude didn't reply._")
+                }
             }
             appendAppLog("nb.log", "[Assistant] answer \(reply.count) characters")
             guard let self, !Task.isCancelled else { return }

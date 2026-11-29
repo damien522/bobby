@@ -1,6 +1,7 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "assistant.local-fallback": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "_Local answer: Claude didn't reply._"}}, "fr": {"stringUnit": {"state": "translated", "value": "_Réponse locale : Claude n'a pas répondu._"}}}},
     "assistant.status-memory": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Searching your conversations…"}}, "fr": {"stringUnit": {"state": "translated", "value": "Cherche dans tes conversations…"}}}},
     "assistant.status-screen": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Looking at your screen…"}}, "fr": {"stringUnit": {"state": "translated", "value": "Regarde ton écran…"}}}},
     "memory.nothing": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "**I found nothing about it in your Claude Code and Codex conversations on this Mac.**"}}, "fr": {"stringUnit": {"state": "translated", "value": "**Je n'ai rien trouvé là-dessus dans tes conversations Claude Code et Codex de ce Mac.**"}}}},

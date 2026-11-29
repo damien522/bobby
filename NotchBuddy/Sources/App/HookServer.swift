@@ -897,8 +897,23 @@ final class HookServer: @unchecked Sendable {
                 expandIfNeeded(to: .finished)
             } else {
                 setPillBadge(id: finished, badge: .finished)
-                NotificationCenter.default.post(name: .islandNotify,
-                                                object: String(localized: "notify.finished \(display.projectName)"))
+                let project = display.projectName
+                #if !APPSTORE
+                // The local brain says in a few words what the session did; else just « … a fini ».
+                if LocalBrain.isActive, !finalText.isEmpty {
+                    Task { @MainActor in
+                        let what = await LocalBrainServer.shared.quick(
+                            system: "Résume en 8 mots au plus ce que cette session de code vient de faire, à l'infinitif ou au participe passé, sans point final.",
+                            prompt: String(finalText.prefix(1500)))
+                        let line = what.map { "\(project) : \($0)" } ?? String(localized: "notify.finished \(project)")
+                        NotificationCenter.default.post(name: .islandNotify, object: line)
+                    }
+                } else {
+                    NotificationCenter.default.post(name: .islandNotify, object: String(localized: "notify.finished \(project)"))
+                }
+                #else
+                NotificationCenter.default.post(name: .islandNotify, object: String(localized: "notify.finished \(project)"))
+                #endif
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + SessionBoard.finishMoment) {
                 // The session (or a sibling) may have started a new turn meanwhile.

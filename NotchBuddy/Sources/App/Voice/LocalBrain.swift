@@ -322,6 +322,8 @@ enum BrainTools {
               "instruction": ["type": "string", "description": "La consigne complète, autonome."],
               "project": ["type": "string", "description": "Nom du projet (dossier), si connu."]], ["agent", "instruction"]),
         tool("open_app", "Ouvre une application du Mac.", ["name": ["type": "string"]], ["name"]),
+        tool("weather", "Météo d'une ville, aujourd'hui ou demain (prévision réelle : température, ciel, pluie, vent).",
+             ["city": ["type": "string"], "day": ["type": "string", "enum": ["today", "tomorrow"]]], ["city"]),
         tool("search_memory", "Cherche dans ses conversations passées avec Claude Code et Codex (ce qui avait été dit ou décidé, où en était un projet).",
              ["question": ["type": "string"]], ["question"]),
         tool("look_at_screen", "Regarde la fenêtre qu'il a devant lui (capture) pour répondre à « comment je fais… », « c'est quoi ce bouton ».",
@@ -357,6 +359,16 @@ enum BrainTools {
             return startTask(agent: s("agent"), instruction: s("instruction"), project: s("project"))
         case "open_app":
             return LiveVoiceInfo.shared.openApp(s("name"), locale: locale).message
+        case "weather":
+            let fr = VoiceSettings.language == "fr"
+            guard let w = await WeatherSource.shared.forecast(city: s("city"), tomorrow: s("day") == "tomorrow", french: fr) else {
+                return "Ville introuvable ou météo indisponible."
+            }
+            var parts = ["\(w.city) : \(VoiceAnswer.weatherText(w.code, fr: fr)), \(w.min) à \(w.max) °C"]
+            if let now = w.nowTemp, s("day") != "tomorrow" { parts.append("\(now) °C en ce moment") }
+            if let rain = w.rainChance { parts.append("pluie \(rain) %") }
+            if let wind = w.wind { parts.append("vent \(wind) km/h") }
+            return parts.joined(separator: ", ")
         case "search_memory":
             return Assistant.spoken(await MemorySearch.answer(s("question")))
         case "look_at_screen":
@@ -430,7 +442,7 @@ enum BrainTools {
     }
 
     // Web: DuckDuckGo's HTML results (no key), titles and snippets of the first five.
-    private static func webSearch(_ query: String) async -> String {
+    static func webSearch(_ query: String) async -> String {
         var comps = URLComponents(string: "https://html.duckduckgo.com/html/")!
         comps.queryItems = [URLQueryItem(name: "q", value: query)]
         var req = URLRequest(url: comps.url!, timeoutInterval: 8)
@@ -566,6 +578,91 @@ struct LocalBrainSettingsRow: View {
                 Text(err).font(.system(size: 11)).foregroundStyle(.red)
             }
         }
+    }
+}
+
+// MARK: - Small jobs for the local brain
+
+extension LocalBrainServer {
+    /// A one-shot answer, no tools (summaries): nil when the model isn't there or is slow.
+    func quick(system: String, prompt: String, maxTokens: Int = 40, timeout: TimeInterval = 6) async -> String? {
+        guard LocalBrain.isActive, (try? await ready()) != nil else { return nil }
+        var req = URLRequest(url: base.appendingPathComponent("v1/chat/completions"), timeoutInterval: timeout)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: [
+            "messages": [["role": "system", "content": system], ["role": "user", "content": prompt]],
+            "temperature": 0.3, "max_tokens": maxTokens, "chat_template_kwargs": ["enable_thinking": false],
+        ])
+        guard let (data, _) = try? await URLSession.shared.data(for: req),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let msg = ((obj["choices"] as? [[String: Any]])?.first?["message"] as? [String: Any])?["content"] as? String
+        else { return nil }
+        let text = msg.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\"«»")))
+        return text.isEmpty ? nil : text
+    }
+}
+
+// MARK: - Answers that must come from data, not from the model's memory
+//
+// A 4B model invents the weather when asked (measured: 2 times out of 3, even told to use its tool,
+// even forced to). So the weather comes straight from Open-Meteo, and news, prices or times from
+// a web search made first, the model only putting the results into words.
+
+@MainActor
+enum LocalFacts {
+    static func folded(_ t: String) -> String { t.lowercased().folding(options: .diacriticInsensitive, locale: nil) }
+
+    static func isWeather(_ text: String) -> Bool {
+        folded(text).range(of: #"\b(meteo|quel temps|il fait (froid|chaud|beau|moche)|va.t.il pleuvoir|il pleut|pleuvoir|neiger|temperature|weather|forecast)\b"#,
+                           options: .regularExpression) != nil
+    }
+
+    /// News, prices, times, results, anything that changes: search first.
+    static func needsWeb(_ text: String) -> Bool {
+        folded(text).range(of: #"\b(actu|actualite|news|derniere?s?|recemment|aujourd.hui|cette semaine|prix|combien coute|tarif|horaires?|ouvert|ferme|resultat|score|qui a gagne|cours (du|de l)|bourse|sortie|annonce|latest|price|today)\b"#,
+                           options: .regularExpression) != nil
+    }
+
+    /// « météo à Saint-Quentin demain » → Saint-Quentin.
+    static func city(in text: String) -> String? {
+        var t = text.replacingOccurrences(of: #"[?!.,;:]"#, with: " ", options: .regularExpression)
+        for w in ["demain", "aujourd'hui", "aujourd’hui", "ce soir", "ce matin", "cette semaine", "ce week-end", "tomorrow", "today", "tonight"] {
+            t = t.replacingOccurrences(of: w, with: " ", options: .caseInsensitive)
+        }
+        let words = t.split(separator: " ").map(String.init)
+        guard let i = words.lastIndex(where: { ["à", "a", "au", "sur", "de", "pour", "in", "at", "for"].contains($0.lowercased()) }),
+              i + 1 < words.count else { return nil }
+        let city = words[(i + 1)...].joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        return city.count >= 2 ? city : nil
+    }
+
+    /// The weather, in the notch's short format (nil: not a weather question, or no city found).
+    static func weather(_ text: String) async -> String? {
+        guard isWeather(text), let city = city(in: text) else { return nil }
+        let fr = VoiceSettings.language == "fr"
+        let tomorrow = folded(text).contains("demain") || folded(text).contains("tomorrow")
+        guard let w = await WeatherSource.shared.forecast(city: city, tomorrow: tomorrow, french: fr) else {
+            return fr ? "**Je ne trouve pas la météo de \(city).**" : "**I can't find the weather for \(city).**"
+        }
+        let sky = VoiceAnswer.weatherText(w.code, fr: fr)
+        let when = tomorrow ? (fr ? "demain" : "tomorrow") : (fr ? "aujourd'hui" : "today")
+        var lines = ["**\(w.city) \(when) : \(sky), \(w.min) à \(w.max) °C.**"]
+        var details: [String] = []
+        if !tomorrow, let now = w.nowTemp { details.append(fr ? "\(now) °C en ce moment" : "\(now) °C now") }
+        if let rain = w.rainChance { details.append(fr ? "pluie \(rain) %" : "rain \(rain) %") }
+        if let wind = w.wind { details.append(fr ? "vent \(wind) km/h" : "wind \(wind) km/h") }
+        if !details.isEmpty { lines.append(details.joined(separator: " · ")) }
+        return lines.joined(separator: "\n\n")
+    }
+
+    /// A question about something that changes: the web first, then the model writes from it.
+    static func fromWeb(_ text: String, system: String) async -> String? {
+        guard needsWeb(text) else { return nil }
+        let results = await BrainTools.webSearch(text)
+        return await LocalBrainServer.shared.quick(
+            system: system + "\n\nRéponds uniquement à partir des résultats de recherche ci-dessous ; s'ils ne suffisent pas, dis-le.",
+            prompt: "Question : \(text)\n\nRésultats :\n\(results)", maxTokens: 350, timeout: 20)
     }
 }
 #endif
