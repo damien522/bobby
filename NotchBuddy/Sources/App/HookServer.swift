@@ -1211,6 +1211,7 @@ final class HookServer: @unchecked Sendable {
         // A plan is too long for the card: show its title.
         let command = tool == "ExitPlanMode"
             ? Self.planTitle(toolInput["plan"] as? String)
+            : tool.hasPrefix(ConnectorRules.prefix) ? ConnectorRules.describe(tool, toolInput)
             : toolInput["command"] as? String ?? tool
 
         // Several requests can wait at once (several sessions or agents): they queue, the
@@ -1437,6 +1438,10 @@ final class HookServer: @unchecked Sendable {
             return
         }
 
+        // « Toujours » on a Bobby agent's connector tool: the tool's rule becomes "Toujours autoriser".
+        if decision == "always", head.sessionId.hasPrefix("agent-"), head.tool.hasPrefix(ConnectorRules.prefix) {
+            ConnectorRules.set(head.tool, .allow)
+        }
         let json: String
         switch decision {
         case "allow":  json = #"{"permissionDecision":"allow"}"#

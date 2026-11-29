@@ -203,12 +203,42 @@ final class ConnectorScan: ObservableObject {
             let data = out.fileHandleForReading.readDataToEndOfFile()
             p.waitUntilExit()
             let found = Self.parse(String(decoding: data, as: UTF8.self))
+            let tools = Self.listTools(exe: exe, env: env)
+            if !tools.isEmpty { UserDefaults.standard.set(tools, forKey: "lib.tools") }
             await MainActor.run {
                 self.claude = found
                 self.scanning = false
                 self.scannedAt = Date()
             }
         }
+    }
+
+    /// Every claude.ai connector tool, from the first line Claude Code prints (its tool list),
+    /// stopped before it asks the model anything.
+    nonisolated static func listTools(exe: String, env: [String: String]) -> [String] {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: exe)
+        p.arguments = ["-p", "ok", "--output-format", "stream-json", "--verbose", "--setting-sources", "user",
+                       "--settings", #"{"disableAllHooks":true}"#, "--no-session-persistence", "--model", "haiku"]
+        p.environment = env
+        p.currentDirectoryURL = FileManager.default.temporaryDirectory
+        p.standardInput = FileHandle.nullDevice
+        let out = Pipe()
+        p.standardOutput = out
+        p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return [] }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 60) { if p.isRunning { p.terminate() } }
+        var buf = Data()
+        while !buf.contains(0x0A) {
+            let chunk = out.fileHandleForReading.availableData
+            if chunk.isEmpty { break }
+            buf.append(chunk)
+        }
+        if p.isRunning { p.terminate() }
+        guard let line = buf.split(separator: 0x0A).first,
+              let obj = try? JSONSerialization.jsonObject(with: Data(line)) as? [String: Any],
+              let tools = obj["tools"] as? [String] else { return [] }
+        return tools.filter { $0.hasPrefix(ConnectorRules.prefix) }
     }
 
     /// "claude.ai Gmail: https://… - ✔ Connected" → Gmail, connected.

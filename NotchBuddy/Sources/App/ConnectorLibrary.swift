@@ -259,21 +259,13 @@ final class ConnectorLibrary: ObservableObject {
 
     // MARK: What Bobby may do with each one
 
-    nonisolated static func readOnly(_ id: String) -> Bool { UserDefaults.standard.object(forKey: "lib.\(id).readOnly") as? Bool ?? true }
-    nonisolated static func drafts(_ id: String) -> Bool { UserDefaults.standard.bool(forKey: "lib.\(id).drafts") }
-
-    /// Told to every AI with the profile: what it may write, connector by connector.
+    /// Told to every AI with the profile: what is plugged in, and how asking works.
     nonisolated static var promptBlock: String {
         let ids = Set(UserDefaults.standard.stringArray(forKey: "lib.connected") ?? [])
         let on = LibConnector.all.filter { ids.contains($0.id) }
         guard !on.isEmpty else { return "" }
-        let ro = on.filter { readOnly($0.id) && !drafts($0.id) }.map(\.name)
-        var lines = ["Outils branchés : " + on.map(\.name).joined(separator: ", ") + "."]
-        if !ro.isEmpty { lines.append("En lecture seule (ne rien créer, modifier ni envoyer) : " + ro.joined(separator: ", ") + ".") }
-        let wr = on.filter { !readOnly($0.id) }.map(\.name)
-        let dr = on.filter { readOnly($0.id) && drafts($0.id) }.map(\.name)
-        if !dr.isEmpty { lines.append("Brouillons autorisés, jamais d'envoi sans accord : " + dr.joined(separator: ", ") + ".") }
-        if !wr.isEmpty { lines.append("Écriture autorisée (créer et modifier des docs, fichiers, brouillons ; jamais envoyer, partager ni supprimer) : " + wr.joined(separator: ", ") + ".") }
+        let lines = ["Outils branchés : " + on.map(\.name).joined(separator: ", ") + ".",
+                     "Certaines actions (écrire, envoyer, supprimer) demandent l'accord de l'utilisateur dans l'encoche. S'il refuse, ne réessaie pas."]
         return "\n" + lines.joined(separator: "\n")
     }
 }

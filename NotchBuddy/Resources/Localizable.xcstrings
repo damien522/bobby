@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "lib.tools": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "What Bobby's agents may do"}}, "fr": {"stringUnit": {"state": "translated", "value": "Ce que les agents de Bobby peuvent faire"}}}},
+    "lib.tools.none": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Its tools show here after the next scan."}}, "fr": {"stringUnit": {"state": "translated", "value": "Ses outils apparaissent ici après la prochaine analyse."}}}},
+    "lib.tools.all": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "All:"}}, "fr": {"stringUnit": {"state": "translated", "value": "Tout :"}}}},
+    "lib.group.read": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Reading"}}, "fr": {"stringUnit": {"state": "translated", "value": "Lecture"}}}},
+    "lib.group.write": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Writing"}}, "fr": {"stringUnit": {"state": "translated", "value": "Écriture"}}}},
+    "lib.group.send": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Sending"}}, "fr": {"stringUnit": {"state": "translated", "value": "Envoi"}}}},
+    "lib.group.delete": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Deleting"}}, "fr": {"stringUnit": {"state": "translated", "value": "Suppression"}}}},
+    "lib.rule.allow": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Always allow"}}, "fr": {"stringUnit": {"state": "translated", "value": "Toujours autoriser"}}}},
+    "lib.rule.ask": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Ask"}}, "fr": {"stringUnit": {"state": "translated", "value": "Demander"}}}},
+    "lib.rule.block": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Block"}}, "fr": {"stringUnit": {"state": "translated", "value": "Bloquer"}}}},
     "lib.fam.all": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "All"}}, "fr": {"stringUnit": {"state": "translated", "value": "Tout"}}}},
     "lib.fam.on": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Connected"}}, "fr": {"stringUnit": {"state": "translated", "value": "Branchés"}}}},
     "lib.fam.commerce": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Commerce"}}, "fr": {"stringUnit": {"state": "translated", "value": "Commerce"}}}},

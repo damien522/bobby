@@ -112,18 +112,13 @@ let agentConnectorTools: [String] = [
     "Claude_Docs__read", "Claude_Docs__query", "Claude_Docs__guide", "Claude_Docs__create",
 ].map { "mcp__claude_ai_" + $0 }
 
-/// The agent's own settings, on top of the user's: no hooks, and refusals that win over any "allow".
-let agentSettingsJSON: String = {
-    let deny = ["Bash", "NotebookEdit"] + [
-        "Gmail__send_message", "Gmail__reply", "Gmail__forward", "Gmail__trash_message", "Gmail__trash_thread",
-        "Gmail__delete_draft", "Gmail__delete_label", "Google_Drive__share_file", "Google_Drive__trash_file",
-        "Claude_Docs__delete",
-        "Vercel", "Supabase", "Studio_creatif",
-    ].map { "mcp__claude_ai_" + $0 }
-    let settings: [String: Any] = ["disableAllHooks": true, "permissions": ["deny": deny]]
+/// The agent's own settings, on top of the user's: no hooks, and the tools set to "Bloquer"
+/// (or out of this agent's connectors) refused outright, whatever else allows them.
+func agentSettingsJSON(deny blocked: [String]) -> String {
+    let settings: [String: Any] = ["disableAllHooks": true, "permissions": ["deny": ["Bash", "NotebookEdit"] + blocked]]
     let data = (try? JSONSerialization.data(withJSONObject: settings)) ?? Data()
     return String(decoding: data, as: UTF8.self)
-}()
+}
 
 enum CLIFailure: LocalizedError, Equatable {
     case notInstalled(String)
@@ -169,30 +164,26 @@ enum CLIRelay {
                 // Bobby's agent: web, its own folder, and the allowed connector tools only.
                 let path = "/" + dir.path   // "//Users/…": an absolute path in a permission rule
                 let web = r.connectors.map { $0.contains("Web") } ?? true
-                let connectorTools = agentConnectorTools.filter { tool in
+                // Each connector tool by its rule (Settings → Connectors): allowed, refused, or
+                // asked in the notch through the approve tool.
+                let known = ConnectorRules.knownTools.isEmpty ? agentConnectorTools : ConnectorRules.knownTools
+                let mine = known.filter { tool in
                     r.connectors.map { families in families.contains { tool.hasPrefix("mcp__claude_ai_" + $0 + "__") } } ?? true
-                }.filter { tool in
-                    // Connecteurs → <service>: drafts need "Brouillons" or writing; editing needs "Lecture seule" off.
-                    let t = String(tool.dropFirst("mcp__claude_ai_".count))
-                    let can = { (id: String, draft: Bool) in !ConnectorLibrary.readOnly(id) || (draft && ConnectorLibrary.drafts(id)) }
-                    switch t {
-                    case "Gmail__create_draft": return can("gmail", true)
-                    case "Gmail__update_draft", "Gmail__label_thread", "Gmail__label_message", "Gmail__create_label": return can("gmail", false)
-                    case "Google_Drive__create_file": return can("googledrive", true)
-                    case "Google_Drive__update_file", "Google_Drive__copy_file": return can("googledrive", false)
-                    case "Google_Docs__update_doc": return can("googledocs", false)
-                    default: return true
-                    }
                 }
+                let connectorTools = mine.filter { ConnectorRules.rule($0) == .allow }
+                let blocked = known.filter { !mine.contains($0) || ConnectorRules.rule($0) == .block }
                 let allowed = (web ? ["WebSearch", "WebFetch"] : []) + ["Read(\(path)/**)", "Write(\(path)/**)", "Edit(\(path)/**)"]
                     + connectorTools
                 var out = ["-p", "--output-format", "json"]
                 if let model { out += ["--model", model] }
                 out += ["--system-prompt", r.system, "--tools", "WebSearch,WebFetch,Read,Write,Edit",
                         "--allowedTools", allowed.joined(separator: ","), "--add-dir", dir.path]
-                // The claude.ai connectors need the user settings; their hooks stay off, and
-                // Bash and every sending, deleting or deploying tool are denied outright.
-                return out + ["--setting-sources", "user", "--settings", agentSettingsJSON,
+                // The claude.ai connectors need the user settings; their hooks stay off.
+                // Default mode: the user's auto mode would let tools through without asking.
+                return out + ["--permission-mode", "default",
+                              "--setting-sources", "user", "--settings", agentSettingsJSON(deny: blocked),
+                              "--mcp-config", ConnectorRules.approveConfig(),
+                              "--permission-prompt-tool", ConnectorRules.approveTool,
                               "--no-session-persistence", "--disable-slash-commands"]
             }
             let tools = r.readDir != nil ? ["Read"] : (r.web ? ["WebSearch", "WebFetch"] : [])

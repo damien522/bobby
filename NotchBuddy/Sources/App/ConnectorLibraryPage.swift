@@ -307,8 +307,7 @@ private struct LibSheet: View {
     private enum Way: Hashable { case cli, keys, claude, permission }
     @State private var way: Way?
     @State private var values: [String: String] = [:]
-    @State private var readOnly = true
-    @State private var drafts = false
+    @State private var rules: [String: ToolRule] = [:]
 
     private var ways: [Way] {
         var w: [Way] = []
@@ -354,9 +353,8 @@ private struct LibSheet: View {
                     heading(state == .add ? String(localized: "lib.how.add", defaultValue: "How to connect it")
                             : String(localized: "lib.how.on", defaultValue: "How it's connected"))
                     if state == .add { choices } else { current(state) }
-                    if connector.ways.contains(where: { if case .builtin = $0 { false } else if case .app = $0 { false } else if case .permission = $0 { false } else { true } }) {
-                        toggle(String(localized: "lib.readonly", defaultValue: "Read only"), $readOnly)
-                        toggle(String(localized: "lib.drafts", defaultValue: "Allow drafts"), $drafts)
+                    if state != .add, let name = connector.claudeName {
+                        toolRules(ConnectorRules.tools(of: name))
                     }
                 }
                 .padding(.horizontal, 24).padding(.bottom, 20)
@@ -379,8 +377,6 @@ private struct LibSheet: View {
         .overlay(alignment: .leading) { Rectangle().fill(LibColor.hair).frame(width: 1) }
         .onAppear(perform: load)
         .onChange(of: connector.id) { _, _ in load() }
-        .onChange(of: readOnly) { _, v in UserDefaults.standard.set(v, forKey: "lib.\(connector.id).readOnly") }
-        .onChange(of: drafts) { _, v in UserDefaults.standard.set(v, forKey: "lib.\(connector.id).drafts") }
     }
 
     private var asks: [String] {
@@ -392,21 +388,89 @@ private struct LibSheet: View {
     private func load() {
         way = ways.first
         values = [:]
-        readOnly = ConnectorLibrary.readOnly(connector.id)
-        drafts = ConnectorLibrary.drafts(connector.id)
+        rules = Dictionary(uniqueKeysWithValues: (connector.claudeName.map(ConnectorRules.tools) ?? []).map { ($0, ConnectorRules.rule($0)) })
     }
 
     private func heading(_ text: String) -> some View {
         Text(text).font(.system(size: 13.5, weight: .semibold, design: .rounded)).padding(.top, 18).padding(.bottom, 6)
     }
 
-    private func toggle(_ title: String, _ value: Binding<Bool>) -> some View {
-        HStack {
-            Text(title).font(.system(size: 13.5, design: .rounded)).foregroundColor(LibColor.mist)
-            Spacer()
-            Toggle(title, isOn: value).toggleStyle(.switch).tint(LibColor.mint).labelsHidden()
+    // MARK: What Bobby's agents may do, tool by tool
+
+    @ViewBuilder private func toolRules(_ tools: [String]) -> some View {
+        heading(String(localized: "lib.tools", defaultValue: "What Bobby's agents may do"))
+        if tools.isEmpty {
+            Text(String(localized: "lib.tools.none", defaultValue: "Its tools show here after the next scan."))
+                .font(.system(size: 12.5, design: .rounded)).foregroundColor(LibColor.mist)
         }
-        .padding(.vertical, 10)
+        ForEach(ConnectorRules.Group.allCases, id: \.self) { g in
+            let inGroup = tools.filter { ConnectorRules.group($0) == g }
+            if !inGroup.isEmpty {
+                HStack {
+                    Text(groupName(g)).font(.system(size: 13, weight: .semibold, design: .rounded))
+                    Spacer()
+                    Text(String(localized: "lib.tools.all", defaultValue: "All:")).font(.system(size: 12, design: .rounded)).foregroundColor(LibColor.fog)
+                    ruleSegment(Set(inGroup.map { rules[$0] ?? .ask }).count == 1 ? rules[inGroup[0]] : nil) { r in
+                        for t in inGroup { setRule(t, r) }
+                    }
+                }
+                .padding(.top, 14).padding(.bottom, 2)
+                ForEach(inGroup, id: \.self) { t in
+                    HStack {
+                        Text(verbatim: ConnectorRules.label(t)).font(.system(size: 13, design: .rounded)).foregroundColor(LibColor.ink)
+                        Spacer()
+                        ruleSegment(rules[t]) { setRule(t, $0) }
+                    }
+                    .padding(.vertical, 6)
+                    .overlay(alignment: .top) { Rectangle().fill(LibColor.hair).frame(height: 1) }
+                }
+            }
+        }
+    }
+
+    private func setRule(_ tool: String, _ r: ToolRule) {
+        ConnectorRules.set(tool, r)
+        rules[tool] = r
+    }
+
+    private func groupName(_ g: ConnectorRules.Group) -> String {
+        switch g {
+        case .read: String(localized: "lib.group.read", defaultValue: "Reading")
+        case .write: String(localized: "lib.group.write", defaultValue: "Writing")
+        case .send: String(localized: "lib.group.send", defaultValue: "Sending")
+        case .delete: String(localized: "lib.group.delete", defaultValue: "Deleting")
+        }
+    }
+
+    /// ✓ Always allow · ? Ask · ⊘ Block, as in the Claude app.
+    private func ruleSegment(_ current: ToolRule?, _ pick: @escaping (ToolRule) -> Void) -> some View {
+        HStack(spacing: 2) {
+            ForEach(ToolRule.allCases, id: \.self) { r in
+                let on = current == r
+                let tint: Color = r == .allow ? LibColor.mint : r == .ask ? LibColor.blue : Color(hex: "#FF5A5F")
+                Button { pick(r) } label: {
+                    Image(systemName: r == .allow ? "checkmark" : r == .ask ? "questionmark" : "nosign")
+                        .font(.system(size: 11, weight: .bold))
+                        .frame(width: 30, height: 24)
+                        .foregroundColor(on ? tint : LibColor.fog)
+                        .background(RoundedRectangle(cornerRadius: 7).fill(on ? tint.opacity(0.18) : .clear))
+                }
+                .buttonStyle(.plain)
+                .help(ruleName(r))
+                .accessibilityLabel(ruleName(r))
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(RoundedRectangle(cornerRadius: 9).fill(LibColor.sky2))
+    }
+
+    private func ruleName(_ r: ToolRule) -> String {
+        switch r {
+        case .allow: String(localized: "lib.rule.allow", defaultValue: "Always allow")
+        case .ask: String(localized: "lib.rule.ask", defaultValue: "Ask")
+        case .block: String(localized: "lib.rule.block", defaultValue: "Block")
+        }
     }
 
     @ViewBuilder private var choices: some View {

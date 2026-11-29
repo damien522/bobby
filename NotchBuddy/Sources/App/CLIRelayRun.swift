@@ -153,6 +153,7 @@ extension CLIRelay {
         env["PATH"] = ([dir, "/opt/homebrew/bin", "/usr/local/bin"] + [env["PATH"] ?? "/usr/bin:/bin"])
             .joined(separator: ":")
         env["NO_COLOR"] = "1"
+        env["BOBBY_RUN_ID"] = "agent-" + UUID().uuidString   // one notch « Autoriser la session » per run
         env.merge(environment(cli, request)) { _, added in added }
         run.process.environment = env
         run.process.standardInput = run.input
