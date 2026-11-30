@@ -510,7 +510,7 @@ struct AssistantView: View {
                 } else {
                     // The answer in bold, then bullets when it needs them (Lemon's shape).
                     VStack(alignment: .leading, spacing: 6) {
-                        ChatMarkdownView(markdown: assistant.answer)
+                        ChatMarkdownView(markdown: assistant.answer, scale: NotchLook.textScale)
                         SubAgentsCardView()
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

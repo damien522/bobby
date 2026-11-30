@@ -199,7 +199,7 @@ struct HubProfilePage: View {
             .foregroundColor(on ? HubTheme.text : HubTheme.secondary)
             .padding(.horizontal, 11).frame(height: 28)
             .background(Capsule().fill(on ? HubTheme.accent.opacity(0.22) : HubTheme.field))
-            .overlay(Capsule().strokeBorder(on ? HubTheme.accent.opacity(0.6) : Color.white.opacity(0.06)))
+            .overlay(Capsule().strokeBorder(on ? HubTheme.accent.opacity(0.6) : HubTheme.ink.opacity(0.06)))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

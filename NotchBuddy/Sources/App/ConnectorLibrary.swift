@@ -327,12 +327,13 @@ struct LibLogo: View {
 }
 
 enum LibColor {
-    static let sky = Color(hex: "#0E1118")
-    static let sky2 = Color(hex: "#151A24")
-    static let hair = Color(hex: "#232A37")
-    static let ink = Color(hex: "#F4F3F7")
-    static let mist = Color(hex: "#9AA0AE")
-    static let fog = Color(hex: "#8C92A2")
+    // Dark look, then light look (Mode clair).
+    static let sky = Color.hub("#0E1118", "#FFFFFF")
+    static let sky2 = Color.hub("#151A24", "#EEF0F4")
+    static let hair = Color.hub("#232A37", "#E2E4EA")
+    static let ink = Color.hub("#F4F3F7", "#16181D")
+    static let mist = Color.hub("#9AA0AE", "#575E6C")
+    static let fog = Color.hub("#8C92A2", "#6E7483")
     static let coral = Color(hex: "#FF7A6B")
     static let mint = Color(hex: "#43CFA0")
     static let blue = Color(hex: "#5AB8FF")

@@ -731,7 +731,7 @@ private struct RoomTag: View {
     var body: some View {
         Text(verbatim: text)
             .font(.system(size: 11.5 * scale, weight: .semibold))
-            .foregroundColor(Color(hex: "#E1E3E6"))
+            .foregroundColor(HubTheme.body)
             .monospacedDigit()
             .padding(.horizontal, 8 * scale)
             .padding(.vertical, 3 * scale)

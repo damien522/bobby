@@ -92,9 +92,9 @@ struct ConnectorLibraryPage: View {
                         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(LibColor.hair))
                 }
                 .padding(.horizontal, 14).padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.06)))
+                .background(RoundedRectangle(cornerRadius: 14).fill(HubTheme.ink.opacity(0.06)))
                 .overlay(RoundedRectangle(cornerRadius: 14)
-                    .strokeBorder(searching ? LibColor.coral.opacity(0.6) : Color.white.opacity(0.08)))
+                    .strokeBorder(searching ? LibColor.coral.opacity(0.6) : HubTheme.ink.opacity(0.08)))
                 .frame(maxWidth: 400)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -104,9 +104,9 @@ struct ConnectorLibraryPage: View {
         }
         .padding(.horizontal, 40).padding(.top, 36).padding(.bottom, 24)
         .background(
-            RadialGradient(gradient: Gradient(stops: [.init(color: Color(hex: "#16233A"), location: 0),
-                                                      .init(color: Color(hex: "#0A0E16"), location: 0.46),
-                                                      .init(color: .black, location: 0.8)]),
+            RadialGradient(gradient: Gradient(stops: [.init(color: Color.hub("#16233A", "#E4ECFA"), location: 0),
+                                                      .init(color: Color.hub("#0A0E16", "#F3F5FA"), location: 0.46),
+                                                      .init(color: HubTheme.panel, location: 0.8)]),
                            center: UnitPoint(x: 0.78, y: 0.4), startRadius: 0, endRadius: 620)
         )
     }
@@ -249,7 +249,7 @@ private struct LibPick: View {
                 Text(stateLabel(state) ?? String(localized: "lib.connect", defaultValue: "Connect"))
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .padding(.horizontal, 10).padding(.vertical, 3)
-                    .background(Capsule().fill(Color.white.opacity(0.1)))
+                    .background(Capsule().fill(HubTheme.ink.opacity(0.1)))
                     .padding(14)
             }
             .background(
@@ -333,7 +333,7 @@ private struct LibSheet: View {
             .overlay(alignment: .topTrailing) {
                 Button(action: close) {
                     Image(systemName: "xmark").font(.system(size: 12, weight: .semibold))
-                        .frame(width: 30, height: 30).background(Circle().fill(Color.white.opacity(0.08)))
+                        .frame(width: 30, height: 30).background(Circle().fill(HubTheme.ink.opacity(0.08)))
                 }
                 .buttonStyle(.plain).padding(16)
                 .accessibilityLabel(String(localized: "lib.close", defaultValue: "Close"))
@@ -364,7 +364,7 @@ private struct LibSheet: View {
                 Button(action: cta.1) {
                     Text(cta.0).font(.system(size: 14, weight: .bold, design: .rounded))
                         .frame(maxWidth: .infinity).padding(.vertical, 11)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(state == .add ? LibColor.coral : Color.white.opacity(0.08)))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(state == .add ? LibColor.coral : HubTheme.ink.opacity(0.08)))
                         .foregroundColor(state == .add ? Color(hex: "#1C0E0B") : LibColor.ink)
                 }
                 .buttonStyle(.plain).disabled(!ctaEnabled(state))
@@ -373,7 +373,7 @@ private struct LibSheet: View {
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Color(hex: "#0B0F16"))
+        .background(Color.hub("#0B0F16", "#F7F8FA"))
         .overlay(alignment: .leading) { Rectangle().fill(LibColor.hair).frame(width: 1) }
         .onAppear(perform: load)
         .onChange(of: connector.id) { _, _ in load() }

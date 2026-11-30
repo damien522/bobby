@@ -2735,14 +2735,14 @@ struct HubGroupBoxStyle: GroupBoxStyle {
         VStack(alignment: .leading, spacing: 10) {
             configuration.label
                 .font(.system(size: 13.5, weight: .semibold))
-                .foregroundColor(Color(hex: "#F5F6F8"))
+                .foregroundColor(HubTheme.text)
                 .padding(.leading, 4)
             VStack(alignment: .leading, spacing: 12) { configuration.content }
                 .font(.system(size: 13.5))
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(hex: "#18191C")))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.07)))
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(HubTheme.card))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(HubTheme.ink.opacity(0.07)))
         }
     }
 }

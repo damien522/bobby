@@ -100,7 +100,7 @@ struct HubChip: View {
         .padding(.trailing, 9)
         .frame(height: 30)
         .background(RoundedRectangle(cornerRadius: 8).fill(HubTheme.field))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.white.opacity(0.08)))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(HubTheme.ink.opacity(0.08)))
         .onHover { hover = $0 }
     }
 }
@@ -127,7 +127,7 @@ struct HubSnippetsPage: View {
                     .padding(8)
                     .frame(height: 90)
                     .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(HubTheme.field))
-                    .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.white.opacity(0.1)))
+                    .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(HubTheme.ink.opacity(0.1)))
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {
                             Text("hub.snippet-text-placeholder")
@@ -177,7 +177,7 @@ struct HubSnippetsPage: View {
                     Text(snippet.text)
                         .font(.system(size: 13))
                         .lineSpacing(2)
-                        .foregroundColor(Color(hex: "#D5D7DB"))
+                        .foregroundColor(HubTheme.body)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -228,7 +228,7 @@ struct HubStylesPage: View {
                             .foregroundColor(HubTheme.accent)
                         Text("hub.cleanup-key")
                             .font(.system(size: 12.5))
-                            .foregroundColor(Color(hex: "#C7CAD0"))
+                            .foregroundColor(HubTheme.body)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         Button(String(localized: "hub.open-settings")) {
@@ -331,7 +331,7 @@ struct HubAppIcon: View {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
                     .resizable()
             } else {
-                RoundedRectangle(cornerRadius: 5).fill(Color.white.opacity(0.08))
+                RoundedRectangle(cornerRadius: 5).fill(HubTheme.ink.opacity(0.08))
             }
         }
         .frame(width: 22, height: 22)

@@ -108,7 +108,7 @@ private struct HubStatCard: View {
 }
 
 /// Words per day, today in full orange.
-private struct HubBars: View {
+struct HubBars: View {
     let days: [(date: Date, words: Int)]
 
     var body: some View {
@@ -167,7 +167,7 @@ private struct HubAppBars: View {
                 }
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.06))
+                        Capsule().fill(HubTheme.ink.opacity(0.06))
                         Capsule().fill(HubTheme.accent).frame(width: max(4, geo.size.width * share))
                     }
                 }
