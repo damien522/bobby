@@ -38,8 +38,8 @@ enum HubPage: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .room:         return String(localized: "room.title")
-        case .general:      return String(localized: "General")
-        case .pills:        return String(localized: "Active pills")
+        case .general:      return String(localized: "hub.tab.behaviour", defaultValue: "Behaviour")
+        case .pills:        return String(localized: "hub.tab.pills", defaultValue: "Pills")
         case .agents:       return String(localized: "Agents")
         case .chat:         return String(localized: "Chat")
         case .integrations: return String(localized: "Integrations")

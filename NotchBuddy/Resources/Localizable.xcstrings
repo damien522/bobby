@@ -1,6 +1,9 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "profile.name-detail": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "All of Bobby's AIs call you this."}}, "fr": {"stringUnit": {"state": "translated", "value": "Toutes les IA de Bobby t'appellent ainsi."}}}},
+    "profile.about-detail": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Bobby tells the AIs before every answer."}}, "fr": {"stringUnit": {"state": "translated", "value": "Bobby le dit aux IA avant chaque réponse."}}}},
+    "profile.style-detail": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Tick what fits, or write your own rule."}}, "fr": {"stringUnit": {"state": "translated", "value": "Coche ce qui te va, ou écris ta propre règle."}}}},
     "hub.nav.home": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Home"}}, "fr": {"stringUnit": {"state": "translated", "value": "Accueil"}}}},
     "hub.nav.workspace": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Workspace"}}, "fr": {"stringUnit": {"state": "translated", "value": "Workspace"}}}},
     "hub.nav.mail": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Mailbox"}}, "fr": {"stringUnit": {"state": "translated", "value": "Boîte mail"}}}},

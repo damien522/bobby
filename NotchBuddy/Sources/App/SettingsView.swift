@@ -225,6 +225,7 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 18) {
                             sectionContent
                         }
+                        .modifier(HubSettingsLook(active: embeddedSection != nil))
                         .padding(.horizontal, embeddedSection == nil ? 20 : 28)
                         .padding(.top, embeddedSection == nil ? 0 : 20)
                         .padding(.bottom, 16)
@@ -2708,5 +2709,54 @@ extension SettingsView {
     init(embeddedSection: String) {
         self.init()
         self.embeddedSection = embeddedSection
+    }
+}
+
+// MARK: - The Bobby window's look for these sections
+
+/// In the Bobby window, the sections look like the Connectors page: each box a card with its
+/// title above, each switch with its label on the left and the switch on the right.
+struct HubSettingsLook: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content
+                .groupBoxStyle(HubGroupBoxStyle())
+                .toggleStyle(HubToggleStyle())
+        } else {
+            content
+        }
+    }
+}
+
+struct HubGroupBoxStyle: GroupBoxStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            configuration.label
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundColor(Color(hex: "#F5F6F8"))
+                .padding(.leading, 4)
+            VStack(alignment: .leading, spacing: 12) { configuration.content }
+                .font(.system(size: 13.5))
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(hex: "#18191C")))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.07)))
+        }
+    }
+}
+
+struct HubToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            configuration.label
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Toggle("", isOn: configuration.$isOn)
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .tint(Color(hex: "#34D399"))
+        }
+        .frame(maxWidth: .infinity)
     }
 }
