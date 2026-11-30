@@ -92,6 +92,9 @@ struct CLIRequest: Sendable {
     /// Claude Code only, Bobby's agent mode: the folder it may write in (~/Documents/Bobby).
     /// The user's claude.ai connectors load, and only `agentConnectorTools` are allowed.
     var agentDir: URL? = nil
+    /// A background job Bobby runs by itself (the Gmail sorting): exactly these connector tools are
+    /// allowed, nothing is asked in the notch, everything else is refused.
+    var allowTools: [String]? = nil
     /// Bobby's own agents (Settings → Agents): the connector families it may use ("Gmail", "Shopify",
     /// "Web"…). nil: all of `agentConnectorTools` and the web, as for the fn agent.
     var connectors: Set<String>? = nil
@@ -170,8 +173,8 @@ enum CLIRelay {
                 let mine = known.filter { tool in
                     r.connectors.map { families in families.contains { tool.hasPrefix("mcp__claude_ai_" + $0 + "__") } } ?? true
                 }
-                let connectorTools = mine.filter { ConnectorRules.rule($0) == .allow }
-                let blocked = known.filter { !mine.contains($0) || ConnectorRules.rule($0) == .block }
+                let connectorTools = r.allowTools ?? mine.filter { ConnectorRules.rule($0) == .allow }
+                let blocked = r.allowTools == nil ? known.filter { !mine.contains($0) || ConnectorRules.rule($0) == .block } : []
                 let allowed = (web ? ["WebSearch", "WebFetch"] : []) + ["Read(\(path)/**)", "Write(\(path)/**)", "Edit(\(path)/**)"]
                     + connectorTools
                 var out = ["-p", "--output-format", "json"]
@@ -182,9 +185,9 @@ enum CLIRelay {
                 // Default mode: the user's auto mode would let tools through without asking.
                 return out + ["--permission-mode", "default",
                               "--setting-sources", "user", "--settings", agentSettingsJSON(deny: blocked),
-                              "--mcp-config", ConnectorRules.approveConfig(),
-                              "--permission-prompt-tool", ConnectorRules.approveTool,
-                              "--no-session-persistence", "--disable-slash-commands"]
+                              ] + (r.allowTools == nil ? ["--mcp-config", ConnectorRules.approveConfig(),
+                                                           "--permission-prompt-tool", ConnectorRules.approveTool] : [])
+                    + ["--no-session-persistence", "--disable-slash-commands"]
             }
             let tools = r.readDir != nil ? ["Read"] : (r.web ? ["WebSearch", "WebFetch"] : [])
             var out = ["-p", "--output-format", "json"]

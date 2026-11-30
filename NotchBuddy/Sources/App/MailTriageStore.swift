@@ -35,7 +35,9 @@ final class MailTriageStore: ObservableObject {
         didSet {
             guard settings != oldValue else { return }
             save(settings, to: "triage.json")
-            if !loading && settings.autoSort != oldValue.autoSort { MailController.shared.triageSettingsChanged() }
+            if !loading && (settings.autoSort != oldValue.autoSort || settings.gmail != oldValue.gmail) {
+                MailController.shared.triageSettingsChanged()
+            }
         }
     }
     /// Newest first, the last 500.

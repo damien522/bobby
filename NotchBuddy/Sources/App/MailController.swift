@@ -110,10 +110,16 @@ final class MailController: ObservableObject {
     }
 
     /// The Mail section's automatic sorting reads the inboxes too, pill on or off.
-    private var autoSortOn: Bool { MailTriageStore.shared.settings.autoSort }
+    private var autoSortOn: Bool {
+        let s = MailTriageStore.shared.settings
+        return s.autoSort && s.gmail != true   // Gmail is sorted by GmailTriage, not through Mail
+    }
 
     /// The automatic sorting was turned on or off.
-    func triageSettingsChanged() { updatePolling() }
+    func triageSettingsChanged() {
+        updatePolling()
+        GmailTriage.shared.update()
+    }
 
     private init() {
         isMailRunning = Self.mailRunning()
@@ -308,7 +314,7 @@ final class MailController: ObservableObject {
     private func triage(_ list: [MailMessage]) async {
         let store = MailTriageStore.shared
         let settings = store.settings
-        guard settings.autoSort, let since = settings.autoSortSince else { return }
+        guard settings.autoSort, settings.gmail != true, let since = settings.autoSortSince else { return }
         let fresh = list.filter { $0.date >= since && !store.isSeen($0.id) }.sorted { $0.date < $1.date }
         guard !fresh.isEmpty else { return }
         store.markSeen(fresh.map(\.id))
@@ -359,6 +365,7 @@ final class MailController: ObservableObject {
 
     /// Puts back a message the journal shows as sorted.
     func undo(_ entry: MailJournalEntry) {
+        if entry.rfcId.hasPrefix("gmail:") { Task { await GmailTriage.shared.undo(entry) }; return }
         guard Self.mailRunning(), !entry.undone, !entry.rfcId.isEmpty else { return }
         Task {
             let script = MailScript.undoScript(account: entry.account, fromMailbox: entry.fromMailbox,
