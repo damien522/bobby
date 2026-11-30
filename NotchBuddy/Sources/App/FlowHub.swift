@@ -8,6 +8,7 @@ enum HubPage: String, CaseIterable, Identifiable {
     case dictation, notes, insights, dictionary, snippets, styles, settings
     case room, general, profile, models, pills, agents, chat, integrations, voice, shortcuts, permissions, connectors
     case mailOverview, mailRules, mailBanned, mailVIP
+    case home, workspace
 
     var id: String { rawValue }
 
@@ -59,11 +60,15 @@ enum HubPage: String, CaseIterable, Identifiable {
         case .mailRules:    return String(localized: "hub.mail.rules")
         case .mailBanned:   return String(localized: "hub.mail.banned")
         case .mailVIP:      return String(localized: "hub.mail.vip")
+        case .home:         return String(localized: "hub.nav.home", defaultValue: "Home")
+        case .workspace:    return String(localized: "hub.nav.workspace", defaultValue: "Workspace")
         }
     }
 
     var symbol: String {
         switch self {
+        case .home:       return "house"
+        case .workspace:  return "person.3"
         case .dictation:  return "mic"
         case .notes:      return "record.circle"
         case .insights:   return "chart.bar"
@@ -143,9 +148,65 @@ extension HubPage {
     }
 }
 
+/// A line of the sidebar: one page, or several shown as tabs at the top of the page.
+struct HubEntry: Identifiable {
+    let id: String
+    let title: String
+    let symbol: String
+    let pages: [HubPage]
+}
+
+/// The sidebar, by how often things are used: every day first, set-once things under Settings.
+enum HubNav {
+    static let home = HubEntry(id: "home", title: HubPage.home.title, symbol: "house", pages: [.home])
+    static let daily: [HubEntry] = [
+        HubEntry(id: "dictation", title: HubPage.dictation.title, symbol: "mic", pages: [.dictation, .insights]),
+        HubEntry(id: "meetings", title: HubPage.notes.title, symbol: "record.circle", pages: [.notes]),
+        HubEntry(id: "agents", title: String(localized: "Agents"), symbol: "person.3", pages: [.workspace, .agents]),
+        HubEntry(id: "connectors", title: HubPage.connectors.title, symbol: "link", pages: [.connectors, .chat]),
+        HubEntry(id: "mail", title: String(localized: "hub.nav.mail", defaultValue: "Mailbox"), symbol: "tray",
+                 pages: [.mailOverview, .mailRules, .mailVIP, .mailBanned]),
+    ]
+    static let custom: [HubEntry] = [
+        HubEntry(id: "notch", title: String(localized: "hub.nav.notch", defaultValue: "Notch"), symbol: "macbook", pages: [.pills, .general]),
+    ]
+    static let settings: [HubEntry] = [
+        HubEntry(id: "profile", title: HubPage.profile.title, symbol: "person.crop.circle", pages: [.profile]),
+        HubEntry(id: "voicekeys", title: String(localized: "hub.nav.voicekeys", defaultValue: "Voice and keys"), symbol: "keyboard",
+                 pages: [.shortcuts, .settings, .voice]),
+        HubEntry(id: "writing", title: String(localized: "hub.nav.writing", defaultValue: "Writing"), symbol: "pencil",
+                 pages: [.dictionary, .snippets, .styles]),
+        HubEntry(id: "models", title: HubPage.models.title, symbol: "cpu", pages: [.models]),
+        HubEntry(id: "permissions", title: HubPage.permissions.title, symbol: "lock.shield", pages: [.permissions]),
+    ]
+
+    static func entry(for page: HubPage) -> HubEntry? {
+        ([home] + daily + custom + settings).first { $0.pages.contains(page) }
+    }
+
+    /// A page's name as a tab of its line.
+    static func tabTitle(_ page: HubPage) -> String {
+        switch page {
+        case .dictation:    return String(localized: "hub.tab.history", defaultValue: "History")
+        case .insights:     return String(localized: "hub.tab.stats", defaultValue: "Statistics")
+        case .workspace:    return String(localized: "hub.nav.workspace", defaultValue: "Workspace")
+        case .agents:       return String(localized: "hub.tab.myagents", defaultValue: "My agents")
+        case .connectors:   return String(localized: "hub.tab.library", defaultValue: "Library")
+        case .chat:         return String(localized: "hub.tab.ai", defaultValue: "AI and keys")
+        case .mailOverview: return String(localized: "hub.tab.follow", defaultValue: "Overview")
+        case .mailRules:    return String(localized: "hub.tab.rules", defaultValue: "Rules")
+        case .pills:        return String(localized: "hub.tab.pills", defaultValue: "Pills")
+        case .general:      return String(localized: "hub.tab.behaviour", defaultValue: "Behaviour")
+        case .shortcuts:    return String(localized: "hub.tab.keys", defaultValue: "Keys")
+        case .settings:     return String(localized: "hub.tab.dictation", defaultValue: "Dictation")
+        default:            return page.title
+        }
+    }
+}
+
 @MainActor
 final class HubRouter: ObservableObject {
-    @Published var page: HubPage = .dictation
+    @Published var page: HubPage = .home
 }
 
 /// Opens the Bobby Flow window: the history of the dictations, the Notetaker, the numbers, the
@@ -224,6 +285,11 @@ struct FlowHubView: View {
             // The pages sit in one big card, like Wispr Flow's window.
             page
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .overlay(alignment: .topTrailing) {
+                    if let entry = HubNav.entry(for: router.page), entry.pages.count > 1 {
+                        HubTabs(entry: entry, router: router).padding(.top, 34).padding(.trailing, 44)
+                    }
+                }
                 .background(
                     RoundedRectangle(cornerRadius: 20, style: .continuous)
                         .fill(HubTheme.panel)
@@ -260,6 +326,8 @@ struct FlowHubView: View {
         case .mailRules:    HubMailRulesPage()
         case .mailBanned:   HubMailBannedPage()
         case .mailVIP:      HubMailVIPPage()
+        case .home:         HubDashboardPage(router: router)
+        case .workspace:    HubWorkspacePage()
         default:
             if let section = router.page.settingsSection {
                 VStack(alignment: .leading, spacing: 0) {
@@ -278,6 +346,7 @@ struct FlowHubView: View {
 
 private struct HubSidebar: View {
     @ObservedObject var router: HubRouter
+    @AppStorage("hub.settingsOpen") private var settingsOpen = false
     @ObservedObject private var flow = FlowDictation.shared
     @ObservedObject private var search = SettingsSearch.shared
 
@@ -304,19 +373,15 @@ private struct HubSidebar: View {
                     HubSearchResults(router: router)
                 } else {
                     VStack(alignment: .leading, spacing: 2) {
-                        HubSidebarHeader(text: "Flow")
-                        ForEach(HubPage.flowPages) { page in
-                            HubSidebarItem(page: page, selected: router.page == page) { router.page = page }
-                        }
-                        HubSidebarHeader(text: String(localized: "hub.section.notch"))
-                            .padding(.top, 14)
-                        ForEach(HubPage.notchPages) { page in
-                            HubSidebarItem(page: page, selected: router.page == page) { router.page = page }
-                        }
-                        HubSidebarHeader(text: "Mail")
-                            .padding(.top, 14)
-                        ForEach(HubPage.mailPages) { page in
-                            HubSidebarItem(page: page, selected: router.page == page) { router.page = page }
+                        HubEntryRow(entry: HubNav.home, router: router)
+                        HubSidebarHeader(text: String(localized: "hub.section.daily", defaultValue: "Every day")).padding(.top, 14)
+                        ForEach(HubNav.daily) { HubEntryRow(entry: $0, router: router) }
+                        HubSidebarHeader(text: String(localized: "hub.section.custom", defaultValue: "Make it yours")).padding(.top, 14)
+                        ForEach(HubNav.custom) { HubEntryRow(entry: $0, router: router) }
+                        // Set-once things: folded under Settings.
+                        HubSettingsToggle(open: $settingsOpen).padding(.top, 14)
+                        if settingsOpen || HubNav.settings.contains(where: { $0.pages.contains(router.page) }) {
+                            ForEach(HubNav.settings) { HubEntryRow(entry: $0, router: router, indent: true) }
                         }
                     }
                 }
@@ -366,6 +431,84 @@ private struct HubSidebarHeader: View {
             .foregroundColor(HubTheme.muted)
             .padding(.horizontal, 10)
             .padding(.bottom, 4)
+    }
+}
+
+/// One line of the sidebar; selected when its page (or one of its tabs) is shown.
+private struct HubEntryRow: View {
+    let entry: HubEntry
+    @ObservedObject var router: HubRouter
+    var indent = false
+    @State private var hover = false
+
+    var body: some View {
+        let selected = entry.pages.contains(router.page)
+        Button { if !selected { router.page = entry.pages[0] } } label: {
+            HStack(spacing: 10) {
+                Image(systemName: entry.symbol).font(.system(size: indent ? 13 : 14, weight: .medium)).frame(width: 20)
+                Text(entry.title).font(.system(size: indent ? 13.5 : 14, weight: selected ? .semibold : .regular))
+                Spacer(minLength: 0)
+            }
+            .foregroundColor(selected ? HubTheme.text : Color(hex: "#B7BBC2"))
+            .padding(.leading, indent ? 22 : 10).padding(.trailing, 10)
+            .frame(height: indent ? 30 : 32)
+            .background(RoundedRectangle(cornerRadius: 9).fill(Color.white.opacity(selected ? 0.08 : (hover ? 0.04 : 0))))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+    }
+}
+
+/// "Settings ›": opens and folds the set-once pages.
+private struct HubSettingsToggle: View {
+    @Binding var open: Bool
+    @State private var hover = false
+
+    var body: some View {
+        Button { withAnimation(.easeOut(duration: 0.18)) { open.toggle() } } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "gearshape").font(.system(size: 14, weight: .medium)).frame(width: 20)
+                Text(String(localized: "hub.nav.settings", defaultValue: "Settings")).font(.system(size: 14))
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
+                    .rotationEffect(.degrees(open ? 90 : 0)).foregroundColor(HubTheme.muted)
+            }
+            .foregroundColor(Color(hex: "#B7BBC2"))
+            .padding(.horizontal, 10).frame(height: 32)
+            .background(RoundedRectangle(cornerRadius: 9).fill(Color.white.opacity(hover ? 0.04 : 0)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .accessibilityValue(open ? String(localized: "hub.open", defaultValue: "Open") : String(localized: "hub.closed", defaultValue: "Closed"))
+    }
+}
+
+/// The tabs of a line that groups several pages: pills, the shown one filled.
+struct HubTabs: View {
+    let entry: HubEntry
+    @ObservedObject var router: HubRouter
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(entry.pages) { page in
+                let on = router.page == page
+                Button { router.page = page } label: {
+                    Text(HubNav.tabTitle(page))
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundColor(on ? Color.black : HubTheme.body)
+                        .padding(.horizontal, 12).frame(height: 28)
+                        .background(Capsule().fill(on ? HubTheme.text : Color.clear))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .background(Capsule().fill(.ultraThinMaterial))
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.1)))
     }
 }
 

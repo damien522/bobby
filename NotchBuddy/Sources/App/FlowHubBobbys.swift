@@ -283,6 +283,10 @@ struct HubHeroTheme {
             return .init(color: Color(hex: "#FF453A"), cast: [m("#FF453A", 54, 0.25, outfit: .sunglasses), m("#F5F6F8", 44, 0.8, state: .sleeping, roams: false)])
         case .mailVIP:
             return .init(color: Color(hex: "#F5A524"), cast: [m("#F5A524", 60, 0.3, outfit: .crown), m("#2F8CFF", 46, 0.85)])
+        case .home:
+            return .init(color: Color(hex: "#FF7A6B"), cast: [m("#F5F6F8", 62, 0.25), m("#FF7A6B", 50, 0.6), m("#A78BFA", 42, 0.9)])
+        case .workspace:
+            return .init(color: Color(hex: "#3B9EFF"), cast: [])
         }
     }
 }
