@@ -92,15 +92,16 @@ private struct MailStat: View {
     let color: String
 
     var body: some View {
-        HubCard {
-            Text("\(value)")
-                .font(.system(size: 28, weight: .bold))
-                .foregroundColor(Color(hex: color))
-                .monospacedDigit()
-            Text(label)
-                .font(.system(size: 12.5))
-                .foregroundColor(HubTheme.secondary)
+        // A tile like the Home's: the colour as a soft wash.
+        let c = Color(hex: color)
+        VStack(alignment: .leading, spacing: 6) {
+            Text("\(value)").font(.system(size: 28, weight: .bold)).foregroundColor(c).monospacedDigit()
+            Text(label).font(.system(size: 12.5, weight: .semibold)).foregroundColor(HubTheme.secondary)
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16).fill(LinearGradient(colors: [c.opacity(0.18), HubTheme.card], startPoint: .topLeading, endPoint: .bottomTrailing)))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(c.opacity(0.3)))
     }
 }
 

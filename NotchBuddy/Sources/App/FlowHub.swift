@@ -615,10 +615,11 @@ struct HubLabel: View {
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text.uppercased(with: .current))
-            .font(.system(size: 11.5, weight: .bold))
-            .tracking(1.3)
-            .foregroundColor(HubTheme.muted)
+        // Sentence case, like the cards' titles (the small capitals looked like another app).
+        Text(text)
+            .font(.system(size: 13.5, weight: .semibold))
+            .foregroundColor(HubTheme.text)
+            .padding(.leading, 4)
     }
 }
 
