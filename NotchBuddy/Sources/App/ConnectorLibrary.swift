@@ -334,8 +334,8 @@ enum LibColor {
     static let ink = Color.hub("#F4F3F7", "#16181D")
     static let mist = Color.hub("#9AA0AE", "#575E6C")
     static let fog = Color.hub("#8C92A2", "#6E7483")
-    static let coral = Color(hex: "#FF7A6B")
-    static let mint = Color(hex: "#43CFA0")
-    static let blue = Color(hex: "#5AB8FF")
+    static let coral = Color.hub("#FF7A6B", "#E2513F")
+    static let mint = Color.hub("#43CFA0", "#0E8F68")
+    static let blue = Color.hub("#5AB8FF", "#1F74C9")
 }
 #endif

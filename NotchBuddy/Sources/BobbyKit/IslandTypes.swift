@@ -252,7 +252,10 @@ enum AgentLayoutMode {
 enum IslandConst {
     static let notchWidth: CGFloat  = IslandScreenGeometry.fallbackNotchWidth
     static let notchHeight: CGFloat = 32
-    static let expandedWidth: CGFloat = 640
+    /// The open island's width, from Notch → Appearance: compact, normal, large (the panel is 720 wide).
+    static var expandedWidth: CGFloat {
+        [580, 640, 700][min(2, max(0, UserDefaults.standard.object(forKey: "notch.size") as? Int ?? 1))]
+    }
     static let earRadius: CGFloat   = 14
     static let roundedCorner: CGFloat = 14    // hidden/peek/compact
     static let expandedCorner: CGFloat = 22

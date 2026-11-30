@@ -45,7 +45,7 @@ struct ConnectorLibraryPage: View {
                     .transition(.move(edge: .trailing))
             }
         }
-        .background(Color.black)
+        .background(HubTheme.panel)
         .foregroundColor(LibColor.ink)
         .onAppear {
             if scan.scannedAt == nil || scan.claude.isEmpty { scan.scan() }
@@ -132,7 +132,7 @@ struct ConnectorLibraryPage: View {
             }
             .padding(.horizontal, 36)
         }
-        .background(Color.black)
+        .background(HubTheme.panel)
         .overlay(alignment: .bottom) { Rectangle().fill(LibColor.hair).frame(height: 1) }
     }
 

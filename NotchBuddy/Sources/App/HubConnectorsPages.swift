@@ -104,9 +104,9 @@ struct HubStatusTag: View {
     var offText = String(localized: "perm.not-granted", defaultValue: "Not granted")
     var body: some View {
         HStack(spacing: 5) {
-            Circle().fill(on ? HubTheme.green : Color(hex: "#FFC53D")).frame(width: 6, height: 6)
+            Circle().fill(on ? HubTheme.green : Color.hubInk("#FFC53D")).frame(width: 6, height: 6)
             Text(on ? onText : offText).font(.system(size: 11, weight: .semibold))
-                .foregroundColor(on ? HubTheme.green : Color(hex: "#FFC53D"))
+                .foregroundColor(on ? HubTheme.green : Color.hubInk("#FFC53D"))
         }
         .padding(.horizontal, 7).padding(.vertical, 2)
         .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(HubTheme.line))

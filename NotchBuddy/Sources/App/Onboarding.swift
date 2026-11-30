@@ -244,7 +244,7 @@ struct ModelRows: View {
             }
             Spacer()
             if ready {
-                Text("omni.ready", tableName: "Localizable").foregroundStyle(.green)
+                Text("omni.ready", tableName: "Localizable").foregroundStyle(HubTheme.green)
                 if let remove { Button(String(localized: "omni.remove")) { remove() }.controlSize(.small) }
             } else if let progress {
                 ProgressView(value: progress).frame(width: 110)

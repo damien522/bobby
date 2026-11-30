@@ -1,6 +1,15 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "hub.appearance.eyes": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "His eyes"}}, "fr": {"stringUnit": {"state": "translated", "value": "Ses yeux"}}}},
+    "hub.appearance.eyes.detail": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Curious: he glances aside now and then."}}, "fr": {"stringUnit": {"state": "translated", "value": "Curieux : il jette un coup d'œil de temps en temps."}}}},
+    "hub.appearance.eyes.calm": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Calm"}}, "fr": {"stringUnit": {"state": "translated", "value": "Calmes"}}}},
+    "hub.appearance.eyes.curious": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Curious"}}, "fr": {"stringUnit": {"state": "translated", "value": "Curieux"}}}},
+    "hub.appearance.eyes.follow": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Follow the pointer"}}, "fr": {"stringUnit": {"state": "translated", "value": "Suivent la souris"}}}},
+    "hub.appearance.size": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Open size"}}, "fr": {"stringUnit": {"state": "translated", "value": "Taille ouverte"}}}},
+    "hub.appearance.size.detail": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "How wide the notch opens. Takes effect the next time it opens."}}, "fr": {"stringUnit": {"state": "translated", "value": "La largeur de l'encoche ouverte. S'applique à sa prochaine ouverture."}}}},
+    "hub.appearance.compact": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Compact"}}, "fr": {"stringUnit": {"state": "translated", "value": "Compacte"}}}},
+    "hub.appearance.normal": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Normal"}}, "fr": {"stringUnit": {"state": "translated", "value": "Normale"}}}},
     "hub.look.light": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Light mode"}}, "fr": {"stringUnit": {"state": "translated", "value": "Mode clair"}}}},
     "hub.tab.appearance": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Appearance"}}, "fr": {"stringUnit": {"state": "translated", "value": "Apparence"}}}},
     "hub.appearance.line": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Make it yours: what Bobby looks like, and how the notch shines and moves."}}, "fr": {"stringUnit": {"state": "translated", "value": "Fais-la à ton goût : à quoi ressemble Bobby, comment l'encoche brille et bouge."}}}},

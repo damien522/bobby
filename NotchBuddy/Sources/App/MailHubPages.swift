@@ -123,7 +123,7 @@ private struct MailStat: View {
         // A tile like the Home's: the colour as a soft wash.
         let c = Color(hex: color)
         VStack(alignment: .leading, spacing: 6) {
-            Text("\(value)").font(.system(size: 28, weight: .bold)).foregroundColor(c).monospacedDigit()
+            Text("\(value)").font(.system(size: 28, weight: .bold)).foregroundColor(Color.hubInk(color)).monospacedDigit()
             Text(label).font(.system(size: 12.5, weight: .semibold)).foregroundColor(HubTheme.secondary)
         }
         .padding(16)
@@ -146,7 +146,7 @@ private struct MailJournalRow: View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: entry.action.symbol)
                 .font(.system(size: 13, weight: .medium))
-                .foregroundColor(Color(hex: entry.action == .important ? "#F5A524" : mailBlue))
+                .foregroundColor(Color.hubInk(entry.action == .important ? "#F5A524" : mailBlue))
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {

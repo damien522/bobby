@@ -130,6 +130,16 @@ enum HubTheme {
 }
 
 extension Color {
+    /// A bright colour used for text or icons: as is on the dark look, darkened on the light one
+    /// so it still reads on white.
+    static func hubInk(_ hex: String) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let c = NSColor(Color(hex: hex))
+            guard appearance.bestMatch(from: [.darkAqua, .aqua]) == .aqua else { return c }
+            return c.blended(withFraction: 0.38, of: .black) ?? c
+        })
+    }
+
     /// A colour of the Bobby window: one for its dark look, one for its light look.
     static func hub(_ dark: String, _ light: String) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in

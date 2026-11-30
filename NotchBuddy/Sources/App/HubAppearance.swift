@@ -30,6 +30,8 @@ struct HubAppearancePage: View {
     @AppStorage(NotchLook.haloKey) private var halo = "coral"
     @AppStorage(NotchLook.textKey) private var textSize = 0
     @AppStorage(NotchLook.calmKey) private var calm = false
+    @AppStorage("notch.eyes") private var eyes = 1
+    @AppStorage("notch.size") private var size = 1
 
     private var mainColor: String {
         state.pillColors[state.mainPillId] ?? PillCatalog.definition(for: state.mainPillId)?.color ?? "#FF7A6B"
@@ -54,9 +56,23 @@ struct HubAppearancePage: View {
                         }
                     }
                 }
+                HubDivider()
+                HubRow(title: String(localized: "hub.appearance.eyes", defaultValue: "His eyes"),
+                       detail: String(localized: "hub.appearance.eyes.detail", defaultValue: "Curious: he glances aside now and then.")) {
+                    segment([String(localized: "hub.appearance.eyes.calm", defaultValue: "Calm"),
+                             String(localized: "hub.appearance.eyes.curious", defaultValue: "Curious"),
+                             String(localized: "hub.appearance.eyes.follow", defaultValue: "Follow the pointer")], $eyes)
+                }
             }
             HubLabel(String(localized: "hub.appearance.notch", defaultValue: "The notch"))
             HubCard {
+                HubRow(title: String(localized: "hub.appearance.size", defaultValue: "Open size"),
+                       detail: String(localized: "hub.appearance.size.detail", defaultValue: "How wide the notch opens. Takes effect the next time it opens.")) {
+                    segment([String(localized: "hub.appearance.compact", defaultValue: "Compact"),
+                             String(localized: "hub.appearance.normal", defaultValue: "Normal"),
+                             String(localized: "hub.appearance.large", defaultValue: "Large")], $size)
+                }
+                HubDivider()
                 HubRow(title: String(localized: "hub.appearance.text", defaultValue: "Answer text")) {
                     segment([String(localized: "hub.appearance.small", defaultValue: "Small"),
                              String(localized: "hub.appearance.medium", defaultValue: "Medium"),

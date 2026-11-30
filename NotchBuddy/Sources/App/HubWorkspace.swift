@@ -161,7 +161,8 @@ private struct WorkspaceWebView: NSViewRepresentable {
         func push() {
             guard let web, let data = try? JSONSerialization.data(withJSONObject: WorkspaceFeed.agents()),
                   let json = String(data: data, encoding: .utf8) else { return }
-            web.evaluateJavaScript("window.bobbySet(\(json))")
+            let theme = UserDefaults.standard.bool(forKey: HubTheme.lightKey) ? "light" : "dark"
+            web.evaluateJavaScript("document.documentElement.dataset.theme='\(theme)';window.bobbySet(\(json))")
         }
 
         nonisolated func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -258,7 +259,7 @@ struct HubDashboardPage: View {
         let c = Color(hex: color)
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).foregroundColor(c)
+                Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).foregroundColor(Color.hubInk(color))
                     .frame(width: 26, height: 26).background(RoundedRectangle(cornerRadius: 8).fill(c.opacity(0.2)))
                 Text(label).font(.system(size: 12.5, weight: .semibold)).foregroundColor(HubTheme.secondary).lineLimit(1)
             }
@@ -291,7 +292,7 @@ struct HubDashboardPage: View {
         let c = Color(hex: color)
         return Button(action: go) {
             HStack(spacing: 11) {
-                Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundColor(c)
+                Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundColor(Color.hubInk(color))
                     .frame(width: 32, height: 32).background(RoundedRectangle(cornerRadius: 10).fill(c.opacity(0.16)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.system(size: 13.5, weight: .semibold)).foregroundColor(HubTheme.text).lineLimit(1)
@@ -361,7 +362,7 @@ struct HubDashboardPage: View {
     @ViewBuilder private var nextMeeting: some View {
         if let meeting {
             HStack(spacing: 11) {
-                Image(systemName: "calendar").font(.system(size: 14, weight: .semibold)).foregroundColor(Color(hex: "#34D399"))
+                Image(systemName: "calendar").font(.system(size: 14, weight: .semibold)).foregroundColor(Color.hubInk("#34D399"))
                     .frame(width: 32, height: 32).background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: "#34D399").opacity(0.16)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(meeting.title).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)

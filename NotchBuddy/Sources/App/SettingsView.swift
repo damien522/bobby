@@ -1137,7 +1137,7 @@ struct SettingsView: View {
             if let installed {
                 Text(String(format: String(localized: "chat.subscriptions.found"), installed.displayName))
                     .font(.system(size: 11))
-                    .foregroundColor(Color(hex: "#22C55E"))
+                    .foregroundColor(Color.hubInk("#22C55E"))
                 Text(String(format: String(localized: "chat.subscriptions.sign-in"), installed.signIn))
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
@@ -1316,7 +1316,7 @@ struct SettingsView: View {
                     if !state.ollamaServerURL.isEmpty {
                         Text(String(localized: "Connected"))
                             .font(.system(size: 10))
-                            .foregroundColor(Color(hex: "#22C55E"))
+                            .foregroundColor(Color.hubInk("#22C55E"))
                     }
                 }
                 if state.ollamaServerURL.isEmpty {
@@ -1351,7 +1351,7 @@ struct SettingsView: View {
                     if !state.lmstudioServerURL.isEmpty {
                         Text(String(localized: "Connected"))
                             .font(.system(size: 10))
-                            .foregroundColor(Color(hex: "#22C55E"))
+                            .foregroundColor(Color.hubInk("#22C55E"))
                     }
                 }
                 if state.lmstudioServerURL.isEmpty {
@@ -1446,7 +1446,7 @@ struct SettingsView: View {
                         .textFieldStyle(.roundedBorder)
                     Text(String(localized: "integrations.github.token-hint"))
                         .font(.system(size: 10))
-                        .foregroundColor(Color(hex: "#8E939C"))
+                        .foregroundColor(HubTheme.secondary)
                 }
 
                 // Stripe
@@ -1509,7 +1509,7 @@ struct SettingsView: View {
                     }
                     Text(String(localized: "crypto.hint"))
                         .font(.system(size: 10))
-                        .foregroundColor(Color(hex: "#8E939C"))
+                        .foregroundColor(HubTheme.secondary)
                 }
                 .onChange(of: cryptoExchange) { _, _ in CryptoController.shared.settingsChanged() }
                 .onChange(of: cryptoCurrency) { _, _ in CryptoController.shared.settingsChanged() }
@@ -1526,7 +1526,7 @@ struct SettingsView: View {
                                  value: $bobbydoroRest, bounds: BobbydoroSettings.restBounds)
                     Text(String(localized: "bobbydoro.hint", defaultValue: "Work, then rest, on repeat, until you stop. Turn the Bobbydoro pill on to use it."))
                         .font(.system(size: 10))
-                        .foregroundColor(Color(hex: "#8E939C"))
+                        .foregroundColor(HubTheme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .onAppear { applyBobbydoroSettings() }
