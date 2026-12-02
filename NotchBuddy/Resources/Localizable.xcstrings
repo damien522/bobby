@@ -1,6 +1,7 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Reply in Claude": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Reply in Claude"}}, "fr": {"stringUnit": {"state": "translated", "value": "Répondre dans Claude"}}}},
     "waiting.title": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Waiting for your OK"}}, "fr": {"stringUnit": {"state": "translated", "value": "En attente de ton accord"}}}},
     "waiting.open": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Open to answer"}}, "fr": {"stringUnit": {"state": "translated", "value": "Ouvrir pour répondre"}}}},
     "finished.produced %@": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Produced: %@"}}, "fr": {"stringUnit": {"state": "translated", "value": "Produit : %@"}}}},

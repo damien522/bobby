@@ -553,7 +553,7 @@ struct QuestionView: View {
                                 .font(.system(size: 10))
                                 .foregroundColor(Color(hex: "#6B7079"))
                         }
-                        Button("Reply in terminal") { HookServer.shared.sendQuestionAsk(for: shownId) }
+                        Button(LocalizedStringKey(isClaudeAppSession(asker) ? "Reply in Claude" : "Reply in terminal")) { HookServer.shared.sendQuestionAsk(for: shownId) }
                             .buttonStyle(.plain)
                             .font(.system(size: 10))
                             .foregroundColor(Color(hex: "#6B7079"))
@@ -790,7 +790,7 @@ struct ErrorView: View {
                                 NotificationCenter.default.post(name: .islandCollapse, object: nil)
                             }
                         }
-                    } else if task?.pill == "agent_claude-desktop" {
+                    } else if isClaudeAppSession(task) {
                         PrimaryButton("Open Claude") {
                             openClaudeDesktopApp()
                             NotificationCenter.default.post(name: .islandCollapse, object: nil)
@@ -821,6 +821,13 @@ private func openSessionApp(_ task: AgentTask?) {
        !TerminalTarget.activate(sessionBundleId: task?.sessionBundleId) {
         NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app"))
     }
+}
+
+/// A session that runs in the Claude app (Code tab): its cards open Claude, never a terminal.
+func isClaudeAppSession(_ task: AgentTask?) -> Bool {
+    guard let task else { return false }
+    return task.pill == "agent_claude-desktop"
+        || task.sessionBundleId == claudeDesktopBundleId || task.hostApp == claudeDesktopBundleId
 }
 
 /// Brings the Claude desktop app forward (or launches it) — target of the Claude Desktop pill.
@@ -859,7 +866,7 @@ struct FinishedView: View {
                         .truncationMode(.middle)
                 }
                 HStack(spacing: 8) {
-                    if state.focusTask?.pill == "agent_claude-desktop" {
+                    if isClaudeAppSession(state.focusTask) {
                         // Sessions from the Claude desktop app live there, not in a terminal.
                         PrimaryButton("Open Claude") {
                             openClaudeDesktopApp()

@@ -1152,13 +1152,18 @@ final class HookServer: @unchecked Sendable {
         let isHermesRequest  = rawAgent == "hermes"
             && UserDefaults.standard.bool(forKey: "hermesApprovalsEnabled")
             && (payload["bobby_has_transport"] as? Bool == true)
+        // A session of the Claude app (Code tab): Claude Code asks Bobby before the app shows its
+        // prompt, so Allow / Deny on the card answer it; Bobby's timeout hands it back to the app.
+        let isClaudeAppRequest = rawAgent == "claude-desktop"
         #else
         let isCodexRequest   = false
         let isCopilotRequest = false
         let isMuseRequest    = false
         let isHermesRequest  = false
+        let isClaudeAppRequest = false
         #endif
-        if !isCodexRequest && !isCopilotRequest && !isMuseRequest && !isHermesRequest && Self.validateAgent(rawAgent) != nil {
+        if !isCodexRequest && !isCopilotRequest && !isMuseRequest && !isHermesRequest && !isClaudeAppRequest && Self.validateAgent(rawAgent) != nil {
+            nbLog("PermissionRequest from \(rawAgent): answered ask (asked in its own app)")
             Task.detached { [weak self] in
                 self?.sendLine(fd: fd, text: #"{"permissionDecision":"ask"}"#)
                 close(fd)
@@ -1178,6 +1183,8 @@ final class HookServer: @unchecked Sendable {
             pillId = "agent_hermes"
         } else if isCursorEditor {
             pillId = "agent_cursor"
+        } else if isClaudeAppRequest {
+            pillId = "agent_claude-desktop"
         } else {
             pillId = "integration_claude"
         }
@@ -1187,7 +1194,7 @@ final class HookServer: @unchecked Sendable {
         // Bobby's own background sessions have no window: their cards always come to the notch.
         let isTerminal = terminalHost != nil
             && (ClaudeHost.terminalCardsEnabled || terminalHost?.bundleId == "fr.damien.bobby")
-        guard isCodexRequest || isCopilotRequest || isMuseRequest || isHermesRequest || isCursorEditor || isVSCodeEditor || isTerminal else {
+        guard isCodexRequest || isCopilotRequest || isMuseRequest || isHermesRequest || isClaudeAppRequest || isCursorEditor || isVSCodeEditor || isTerminal else {
             Task.detached { [weak self] in
                 self?.sendLine(fd: fd, text: #"{"permissionDecision":"ask"}"#)
                 close(fd)
