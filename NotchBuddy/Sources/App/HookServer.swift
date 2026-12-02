@@ -897,8 +897,21 @@ final class HookServer: @unchecked Sendable {
             let finished = board.poppedPill(pill: agentId, session: key) ?? agentId
             if !terminalInFront { SoundEngine.shared.play("finish") }
             AppReview.noteFinished()
-            if !terminalInFront && showsAlert(for: finished, focused: state.focusId == finished) {
+            // Every finish opens the notch on its card (what is done, what it produced), whichever pill.
+            if !terminalInFront && showsAlert(for: finished, focused: state.focusId == finished, always: true) {
                 expandIfNeeded(to: .finished)
+                #if !APPSTORE
+                // The local brain turns the last message into a short « what is done »; the card updates.
+                if LocalBrain.isActive, !rawFinal.isEmpty {
+                    Task { @MainActor in
+                        guard let what = await LocalBrainServer.shared.quick(
+                            system: "Résume en une ou deux phrases courtes (30 mots au plus) ce que cette session vient de terminer. Pas de liste, pas de préambule.",
+                            prompt: String(rawFinal.prefix(3000)), maxTokens: 90, timeout: 15), !what.isEmpty else { return }
+                        self.board.amend(pill: agentId, session: key) { if $0.endedAt == now { $0.finalLine = DiffEngine.toOneLine(what) } }
+                        self.syncPill(agentId)
+                    }
+                }
+                #endif
             } else {
                 setPillBadge(id: finished, badge: .finished)
                 let project = display.projectName
@@ -1043,10 +1056,10 @@ final class HookServer: @unchecked Sendable {
     /// the pill that was shown comes back when the island closes. Never over an approval, a
     /// question, or a card the user is busy in (chat, mail, settings…).
     @MainActor
-    private func showsAlert(for pill: String, focused: Bool) -> Bool {
+    private func showsAlert(for pill: String, focused: Bool, always: Bool = false) -> Bool {
         if focused { return true }
         let state = AppState.shared
-        guard state.alertsFromAllPills, state.pendingApproval == nil, state.pendingQuestion == nil else { return false }
+        guard always || state.alertsFromAllPills, state.pendingApproval == nil, state.pendingQuestion == nil else { return false }
         if state.mode == .expanded, ![IslandView.overview, .finished, .error, .empty].contains(state.view) { return false }
         if focusBeforeAlert == nil { focusBeforeAlert = state.focusId }
         alertPill = pill

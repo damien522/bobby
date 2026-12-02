@@ -1,6 +1,9 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "waiting.title": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Waiting for your OK"}}, "fr": {"stringUnit": {"state": "translated", "value": "En attente de ton accord"}}}},
+    "waiting.open": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Open to answer"}}, "fr": {"stringUnit": {"state": "translated", "value": "Ouvrir pour répondre"}}}},
+    "finished.produced %@": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Produced: %@"}}, "fr": {"stringUnit": {"state": "translated", "value": "Produit : %@"}}}},
     "skills.title": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Skills"}}, "fr": {"stringUnit": {"state": "translated", "value": "Skills"}}}},
     "skills.subtitle": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "What the local model knows how to do. It loads a skill when your question needs it."}}, "fr": {"stringUnit": {"state": "translated", "value": "Ce que le modèle local sait faire. Il charge un skill quand ta question en a besoin."}}}},
     "skills.open-folder": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Open the folder"}}, "fr": {"stringUnit": {"state": "translated", "value": "Ouvrir le dossier"}}}},

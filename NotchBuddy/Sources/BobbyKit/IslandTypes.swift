@@ -21,6 +21,7 @@ enum IslandView: String, CaseIterable {
     case dashboard    // Bobby: connected agents, what waits for you, latest files the agents made
     case stats        // Bobby: time and numbers of the agents' work
     case assistant    // Bobby: the assistant's short answer (hold fn, ask, let go)
+    case waiting      // the Claude app asks for a permission in its own window: open it there
 }
 
 // MARK: - Bot State
@@ -269,7 +270,8 @@ enum IslandConst {
         .approval:  ViewLayout(height: 160, botX: 62,  botY: nil, botDiameter: 56, agentMode: .column),
         .question:  ViewLayout(height: 160, botX: 62,  botY: nil, botDiameter: 56, agentMode: .column),
         .error:     ViewLayout(height: 160, botX: 62,  botY: nil, botDiameter: 58, agentMode: .column),
-        .finished:  ViewLayout(height: 160, botX: 62,  botY: nil, botDiameter: 58, agentMode: .column),
+        .waiting:   ViewLayout(height: 160, botX: 62,  botY: nil, botDiameter: 56, agentMode: .column),
+        .finished:  ViewLayout(height: 188, botX: 62,  botY: nil, botDiameter: 58, agentMode: .column),
         .confused:  ViewLayout(height: 160, botX: 76,  botY: nil, botDiameter: 66, agentMode: .column),
         .upload:    ViewLayout(height: 176, botX: 140, botY: 104, botDiameter: 62, agentMode: .column),
         .uploading: ViewLayout(height: 176, botX: 46,  botY: 118, botDiameter: 20, agentMode: .none),

@@ -22,6 +22,7 @@ struct IslandViewContent: View {
         case .question:  QuestionView(state: state)
         case .error:     ErrorView(state: state)
         case .finished:  FinishedView(state: state)
+        case .waiting:   WaitingView(state: state)
         case .confused:  ConfusedView()
         case .upload:    UploadView(state: state)
         case .uploading: UploadingView(state: state)
@@ -846,9 +847,17 @@ struct FinishedView: View {
                     if let s = state.focusTask?.steps.last(where: { !$0.isDiffStep }) { return s }
                     return String(localized: "Session finished")
                 }())
-                    .font(.system(size: 15, weight: .semibold))
-                    .lineLimit(1)
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .lineLimit(2)
                     .truncationMode(.tail)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let made = Self.produced(state.focusTask) {
+                    Text(made)
+                        .font(.system(size: 11.5))
+                        .foregroundColor(Color(hex: "#A1A7B0"))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
                 HStack(spacing: 8) {
                     if state.focusTask?.pill == "agent_claude-desktop" {
                         // Sessions from the Claude desktop app live there, not in a terminal.
@@ -861,6 +870,51 @@ struct FinishedView: View {
                             openSessionApp(state.focusTask)
                             NotificationCenter.default.post(name: .islandCollapse, object: nil)
                         }
+                    }
+                    SecondaryButton("OK") {
+                        NotificationCenter.default.post(name: .islandCollapse, object: nil)
+                    }
+                }
+            }
+            .padding(.leading, 116)
+            .padding(.trailing, 16)
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// « Produit : » the files the turn wrote, then the ones it edited; nil when it touched none.
+    static func produced(_ task: AgentTask?) -> String? {
+        guard let task else { return nil }
+        var names = task.createdFiles.map { ($0 as NSString).lastPathComponent }
+        for step in task.steps { if let d = step.parseDiffStep(), !names.contains(d.filename) { names.append(d.filename) } }
+        guard !names.isEmpty else { return nil }
+        let shown = names.prefix(3).joined(separator: ", ") + (names.count > 3 ? " +\(names.count - 3)" : "")
+        return String(format: String(localized: "finished.produced %@", defaultValue: "Produced: %@"), shown)
+    }
+}
+
+// MARK: - Waiting (a permission asked in another app)
+
+/// The Claude app (or another session's app) asks for a permission in its own window; Bobby can't
+/// answer there, so the card says what waits and opens the app on it.
+struct WaitingView: View {
+    @ObservedObject var state: AppState
+
+    var body: some View {
+        ZStack {
+            CardBackground(wash: .green)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(String(localized: "waiting.title", defaultValue: "Waiting for your OK"))
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundColor(Color(hex: "#F5A524"))
+                Text(state.stripText.isEmpty ? String(localized: "waiting.title", defaultValue: "Waiting for your OK") : state.stripText)
+                    .font(.system(size: 14, weight: .semibold))
+                    .lineLimit(2)
+                HStack(spacing: 8) {
+                    PrimaryButton(String(localized: "waiting.open", defaultValue: "Open to answer")) {
+                        NotificationCenter.default.post(name: .islandOpenWaiting, object: nil)
+                        NotificationCenter.default.post(name: .islandCollapse, object: nil)
                     }
                     SecondaryButton("OK") {
                         NotificationCenter.default.post(name: .islandCollapse, object: nil)

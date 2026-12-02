@@ -27,6 +27,16 @@ final class IslandWindowController: NSWindowController {
     private var waitingBundle: String?
     private var waitingURL: URL?
 
+    /// Opens the app where a waiting permission prompt is.
+    private func openWaitingApp() {
+        if let url = waitingURL {
+            NSWorkspace.shared.open(url)
+        } else if let id = waitingBundle,
+                  let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first {
+            app.activate()
+        }
+    }
+
     // Confused recovery timer (set by handleDizzy)
     private var confusedRecoveryTimer: DispatchWorkItem?
 
@@ -1044,14 +1054,27 @@ final class IslandWindowController: NSWindowController {
                     self.waitingURL = waiting.url
                     self.state.stripText = waiting.text
                     self.state.islandGlow = .notify
+                    // The notch opens on it, like any alert, unless a card of Bobby's own is in use.
+                    if self.state.callStart == nil, self.state.pendingApproval == nil, self.state.pendingQuestion == nil,
+                       self.state.mode != .expanded || [IslandView.overview, .finished, .empty].contains(self.state.view) {
+                        self.fsm.openedExternally()
+                        self.expand(to: .waiting)
+                    }
                 } else if self.state.waitingPill != nil {
                     appendAppLog("nb.log", "[Notch] permission given, the session moves again")
                     self.state.waitingPill = nil
                     self.waitingBundle = nil
+                    self.waitingURL = nil
                     if self.state.islandGlow == .notify { self.state.islandGlow = .none }
                     self.state.stripText = ""
+                    if self.state.mode == .expanded, self.state.view == .waiting {
+                        NotificationCenter.default.post(name: .islandCollapse, object: nil)
+                    }
                 }
             }
+        }
+        NotificationCenter.default.addObserver(forName: .islandOpenWaiting, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.openWaitingApp() }
         }
         // A notification: the resting notch lights up and says it for a few seconds.
         NotificationCenter.default.addObserver(forName: .islandNotify, object: nil, queue: .main) { [weak self] note in
@@ -1247,12 +1270,7 @@ final class IslandWindowController: NSWindowController {
                     self.attachDragStart = nil
                     if hadPendingClick && self.state.mode != .expanded && self.state.waitingPill != nil {
                         // A session waits for a permission: open its app, where the prompt is.
-                        if let url = self.waitingURL {
-                            NSWorkspace.shared.open(url)
-                        } else if let id = self.waitingBundle,
-                           let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first {
-                            app.activate()
-                        }
+                        self.openWaitingApp()
                     } else if hadPendingClick && self.state.mode != .expanded && self.state.islandGlow == .notify,
                        let report = MyAgentsStore.shared.unreadReport {
                         // An agent just finished: the click opens its report.
@@ -2428,6 +2446,7 @@ extension Notification.Name {
     static let hookReveal       = Notification.Name("notchBuddy.hookReveal")
     /// A session waits for a permission in its own app (object: IslandWaiting), or nil: it moved on.
     static let islandWaiting    = Notification.Name("notchBuddy.islandWaiting")
+    static let islandOpenWaiting = Notification.Name("notchBuddy.islandOpenWaiting")
     /// A notification for the resting notch (object: its one line): it lights up and says it.
     static let islandNotify     = Notification.Name("notchBuddy.islandNotify")
     static let musicReveal      = Notification.Name("notchBuddy.musicReveal")
