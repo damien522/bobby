@@ -275,7 +275,8 @@ final class LocalBrainSession {
             On est le \(now). Utilise tes outils dès que la question porte sur ses services, son agenda, ses mails, \
             ses comptes (Gmail, Drive, Shopify) ou l'actualité ; n'invente jamais un chiffre ou une date. \
             Pour un vrai travail (coder, écrire un document, analyser en profondeur), lance une tâche avec start_task \
-            puis dis-le en une phrase. Ses projets : \(projects.isEmpty ? "aucun connu" : projects).
+            puis dis-le en une phrase. Si un de tes savoir-faire (outil use_skill) correspond à la demande, \
+            charge-le d'abord et suis ses consignes. Ses projets : \(projects.isEmpty ? "aucun connu" : projects).
             """ + ProfileStore.promptBlock
         }
         return """
@@ -284,6 +285,7 @@ final class LocalBrainSession {
         It is \(now). Use your tools whenever the question is about his services, calendar, mail, accounts \
         (Gmail, Drive, Shopify) or the news; never make up a number or a date. \
         For real work (coding, writing a document, deep analysis), start a task with start_task and say so in one sentence. \
+        When one of your skills (use_skill tool) fits the request, load it first and follow it. \
         His projects: \(projects.isEmpty ? "none known" : projects).
         """ + ProfileStore.promptBlock
     }
@@ -298,11 +300,19 @@ enum BrainTools {
 
     /// The tools, plus "ask_agent" once the user has agents (Settings → Agents).
     static var schema: [[String: Any]] {
+        var out = base
+        let skills = BobbySkills.all()
+        if !skills.isEmpty {
+            // Only the names and descriptions here; the instructions come back when it is called.
+            let list = skills.map { "\($0.name) : \($0.description)" }.joined(separator: " ; ")
+            out.append(tool("use_skill", "Charge les consignes écrites d'un savoir-faire avant de faire le travail. Ses savoir-faire : \(list).",
+                            ["name": ["type": "string", "enum": skills.map(\.name)]], ["name"]))
+        }
         let names = MyAgentsStore.shared.agents.map(\.name)
-        guard !names.isEmpty else { return base }
-        return base + [tool("ask_agent", "Confie une tâche à l'un de ses agents (ils travaillent en fond et préviennent quand c'est fini).",
-                            ["agent": ["type": "string", "enum": names],
-                             "task": ["type": "string", "description": "La tâche, complète et autonome."]], ["agent", "task"])]
+        guard !names.isEmpty else { return out }
+        return out + [tool("ask_agent", "Confie une tâche à l'un de ses agents (ils travaillent en fond et préviennent quand c'est fini).",
+                           ["agent": ["type": "string", "enum": names],
+                            "task": ["type": "string", "description": "La tâche, complète et autonome."]], ["agent", "task"])]
     }
 
     private static let base: [[String: Any]] = [
@@ -402,6 +412,9 @@ enum BrainTools {
                 }
             }
             return "Recherche lancée en fond avec des sous-agents. Dis-le en une phrase ; Bobby lira le résumé quand c'est prêt."
+        case "use_skill":
+            guard let skill = BobbySkills.named(s("name")) else { return "Savoir-faire inconnu." }
+            return "Consignes du savoir-faire « \(skill.name) », à suivre pour ta réponse :\n\n\(skill.body)"
         case "ask_agent":
             guard let agent = MyAgentsStore.shared.agent(named: s("agent")) else { return "Agent inconnu." }
             MyAgentsStore.shared.run(agent, task: s("task").isEmpty ? nil : s("task"))

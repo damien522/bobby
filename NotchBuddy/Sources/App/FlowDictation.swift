@@ -600,6 +600,39 @@ enum FlowPaste {
         case noField
     }
 
+    /// The text highlighted in the app in front: read through Accessibility, or, when that gives
+    /// nothing and `copy` is true, copied with ⌘C (the clipboard then gets back what it held).
+    /// Nil when nothing is selected.
+    @MainActor static func selection(copy: Bool) async -> String? {
+        guard AXIsProcessTrusted() else { return nil }
+        let system = AXUIElementCreateSystemWide()
+        var focused: CFTypeRef?
+        if AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
+           let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() {
+            var value: CFTypeRef?
+            AXUIElementCopyAttributeValue(focused as! AXUIElement, kAXSelectedTextAttribute as CFString, &value)
+            if let text = (value as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty { return text }
+        }
+        guard copy else { return nil }
+        // Chromium and Electron pages often don't report their selection: ⌘C, read, put back.
+        // shortcut: the ANSI "c" key, wrong on Dvorak; use the layout lookup of vKeyCode if that matters.
+        let board = NSPasteboard.general
+        let saved = snapshot(board)
+        let before = board.changeCount
+        let source = CGEventSource(stateID: .combinedSessionState)
+        let down = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: true)
+        let up = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: false)
+        down?.flags = .maskCommand
+        up?.flags = .maskCommand
+        down?.post(tap: .cghidEventTap)
+        up?.post(tap: .cghidEventTap)
+        try? await Task.sleep(for: .milliseconds(250))
+        guard board.changeCount != before else { return nil }
+        let text = board.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        restore(saved, to: board)
+        return text?.isEmpty == false ? text : nil
+    }
+
     @MainActor static func insert(_ text: String) -> Result {
         let board = NSPasteboard.general
         let saved = snapshot(board)

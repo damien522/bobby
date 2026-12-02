@@ -199,13 +199,43 @@ final class Assistant: ObservableObject {
                        options: .regularExpression) != nil
     }
 
+    /// « Traduis », « translate ».
+    static func wantsTranslation(_ text: String) -> Bool {
+        let t = text.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+        return t.range(of: #"\b(tradui|traduction|translat)"#, options: .regularExpression) != nil
+    }
+
+    /// The question points at something highlighted or in front: « ce que j'ai surligné », « ce texte », « ça ».
+    static func refersToSelection(_ text: String) -> Bool {
+        let t = text.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+        return t.range(of: #"(surlign|selectionn|selection\b|ce texte|ce passage|ce paragraphe|cette phrase|ce mail|ce message|\b(traduis|resume|explique|corrige|reformule)[- ]?(moi )?(ca|ceci|cela)\b|highlighted|selected|this text)"#,
+                       options: .regularExpression) != nil
+    }
+
+    /// The highlighted text translated with the « traduction » skill: by the local brain when it is
+    /// there (a few seconds, nothing leaves the Mac), else by Claude. Nil when neither answered.
+    static func translate(_ selection: String, asked: String, skill: BobbySkill) async -> String? {
+        let prompt = "Demande : \(asked)\n\nTexte à traduire :\n\(selection)"
+        if LocalBrain.isActive,
+           let local = await LocalBrainServer.shared.quick(system: skill.body, prompt: prompt,
+                                                           maxTokens: min(4000, selection.count + 200), timeout: 60) {
+            appendAppLog("nb.log", "[Assistant] translated locally (\(local.count) characters)")
+            return local
+        }
+        var request = CLIRequest(model: "haiku", system: skill.body, prompt: prompt, web: false, readDir: nil,
+                                 noWebPolicy: nil, timeout: 60)
+        request.thinking = false
+        return (try? await CLIRelay.ask(.claude, request))?.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     /// The fn key's local brain: the notch's short format, its tools, today's date.
     static var localSystem: String {
         let now = Date().formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute()
                                     .locale(Locale(identifier: VoiceSettings.language == "fr" ? "fr_FR" : "en_US")))
         return system + readRules
             + "\n\nOn est le \(now). Utilise tes outils dès que la question porte sur l'actualité, la météo (outil weather), "
-            + "ses services, son agenda, ses mails ou ses comptes ; n'invente jamais un chiffre ou une date."
+            + "ses services, son agenda, ses mails ou ses comptes ; n'invente jamais un chiffre ou une date. "
+            + "Si un de tes savoir-faire (outil use_skill) correspond à la demande, charge-le d'abord et suis ses consignes."
     }
 
     /// The text between <coller> tags (to paste) and what is left to show.
@@ -297,9 +327,30 @@ final class Assistant: ObservableObject {
             return
         }
         task = Task { [weak self] in
+            // « Traduis ça », « résume ce texte »: what is highlighted in the app in front (⌘C only
+            // when the question points at it, so nothing is copied behind the user's back).
+            let selection = await FlowPaste.selection(copy: Self.refersToSelection(text)).map { String($0.prefix(6000)) }
+            if let selection { appendAppLog("nb.log", "[Assistant] selection \(selection.count) characters") }
+            if let selection, Self.wantsTranslation(text), let skill = BobbySkills.named("traduction") {
+                let reply = await Self.translate(selection, asked: text, skill: skill)
+                guard let self, !Task.isCancelled else { return }
+                if let reply {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(reply, forType: .string)
+                }
+                self.answer = reply.map { $0 + "\n\n" + String(localized: "assistant.copied", defaultValue: "On the clipboard ✓") }
+                    ?? String(localized: "assistant.translate-failed", defaultValue: "**I couldn't translate it.**")
+                self.remember(text, self.answer)
+                self.busy = false
+                SoundEngine.shared.play("finish")
+                NotificationCenter.default.post(name: .assistantAnswered, object: nil)
+                return
+            }
+            // The question with what is highlighted, for whoever answers it.
+            let asked = selection.map { "Texte sélectionné :\n\"\"\"\n\($0)\n\"\"\"\n\n\(text)" } ?? text
             // « Qu'est-ce qu'on avait décidé… »: the user's past Claude Code and Codex conversations.
-            // « Comment je fais… »: the window in front, seen by Claude.
-            if MemorySearch.wants(text) || ScreenHelp.wants(text) {
+            // « Comment je fais… », or « ce que j'ai surligné » with nothing readable: the window in front, seen by Claude.
+            if MemorySearch.wants(text) || ScreenHelp.wants(text) || (selection == nil && Self.refersToSelection(text)) {
                 let reply = MemorySearch.wants(text) ? await MemorySearch.answer(text) : await ScreenHelp.answer(text)
                 guard let self, !Task.isCancelled else { return }
                 self.answer = reply
@@ -321,14 +372,15 @@ final class Assistant: ObservableObject {
                 return
             }
             // A simple question: the local brain on this Mac (web, weather, services…), a second
-            // instead of five. Writing to paste, and anything it can't answer, stay with Claude.
-            if LocalBrain.isActive, !Self.wantsWriting(text), !SubAgents.looksLikeResearch(text) {
+            // instead of five, with its skills (a translation). Writing to paste, and anything it
+            // can't answer, stay with Claude.
+            if LocalBrain.isActive, !Self.wantsWriting(text) || Self.wantsTranslation(text), !SubAgents.looksLikeResearch(text) {
                 let t0 = Date()
                 // Data first: the weather from Open-Meteo, news and prices from a web search.
                 var reply = await LocalFacts.weather(text)
                 if reply == nil { reply = await LocalFacts.fromWeb(text, system: Self.system + Self.readRules) }
                 if reply == nil {
-                    reply = await LocalBrainSession(system: Self.localSystem).turn(self?.withMemory(text) ?? text, onSentence: { _ in })
+                    reply = await LocalBrainSession(system: Self.localSystem).turn(self?.withMemory(asked) ?? asked, onSentence: { _ in })
                 }
                 if let reply, !reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     appendAppLog("nb.log", String(format: "[Assistant] local answer in %.1f s", Date().timeIntervalSince(t0)))
@@ -346,7 +398,7 @@ final class Assistant: ObservableObject {
             // A research one agent can do alone: Sonnet, not the fast model.
             let model = SubAgents.looksLikeResearch(text) ? SubAgents.model : Self.model
             var request = CLIRequest(model: model, system: Self.system + Self.readRules + Self.pasteRules + (agent ? Self.agentRules : ""),
-                                     prompt: self?.withMemory(text) ?? text, web: true, readDir: nil, noWebPolicy: nil,
+                                     prompt: self?.withMemory(asked) ?? asked, web: true, readDir: nil, noWebPolicy: nil,
                                      timeout: agent ? 240 : 60)
             request.thinking = false
             if agent { request.agentDir = Self.agentFolder }

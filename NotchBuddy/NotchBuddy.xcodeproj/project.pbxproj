@@ -62,6 +62,7 @@
 		387C264EC24937E8DE1D1DA7 /* MailAgent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3354331F3796665541F42FF /* MailAgent.swift */; };
 		38DD91D8883DEE11F52AF7FB /* FlowHubBobbys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B18C5025EC03C6FC11F45E5 /* FlowHubBobbys.swift */; };
 		390486F7CDC01C1BCDBB27F9 /* VoiceActionRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2737EC4885ADB8FDDA1C610 /* VoiceActionRunner.swift */; };
+		3A95036AF0B1FBB9D5F2115E /* BobbySkills.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12EEE11A9609D0C326AF3D27 /* BobbySkills.swift */; };
 		3BAFCB273D4E578F6A3373BA /* IslandPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41B5FC38A89178D5CEF108B0 /* IslandPlacement.swift */; };
 		3D9DF8094D4B5FADBC64A071 /* CaptureCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74BA58E1F273995F1C51AAAC /* CaptureCardView.swift */; };
 		44C7DD4E6F3527820DE1E4EA /* PortfolioSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0793C2DA3333A385E075A04E /* PortfolioSettingsView.swift */; };
@@ -231,6 +232,7 @@
 		0D55389D2BF2AE0991A50B30 /* ColorHex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorHex.swift; sourceTree = "<group>"; };
 		1196E6DE4CA77C7D9B5851CD /* CLIRelayRun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CLIRelayRun.swift; sourceTree = "<group>"; };
 		1218B86E249691AF44F819AC /* HotKeyCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKeyCenter.swift; sourceTree = "<group>"; };
+		12EEE11A9609D0C326AF3D27 /* BobbySkills.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BobbySkills.swift; sourceTree = "<group>"; };
 		13D356C3BBCDD68999EE3B07 /* ClaudeAppPermissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeAppPermissions.swift; sourceTree = "<group>"; };
 		147A6DC6ECFEB67E77F1A45E /* ServiceSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceSnapshot.swift; sourceTree = "<group>"; };
 		148298F361EC2533578F995C /* MyAgents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyAgents.swift; sourceTree = "<group>"; };
@@ -455,6 +457,7 @@
 				E4DCBF1FE3C4F91A38169E3D /* BobbydoroEngine.swift */,
 				8C6D7D3AA44201F7417DCB0B /* BobbydoroViews.swift */,
 				C6FD0E3208970C96D3532DCA /* BobbyRoom.swift */,
+				12EEE11A9609D0C326AF3D27 /* BobbySkills.swift */,
 				A29F4C0B02BE91654D02AA0C /* BotCanvasView.swift */,
 				3104222B3F17BA5E8DEA5277 /* CalcomPoller.swift */,
 				74BA58E1F273995F1C51AAAC /* CaptureCardView.swift */,
@@ -816,6 +819,7 @@
 				BF22E0EFF51DBCD594EF3CD9 /* BobbyMood.swift in Sources */,
 				2BF67C70E45B0BEA79656A8E /* BobbyOutfitDrawing.swift in Sources */,
 				D09DCDAB57135163136D428F /* BobbyRoom.swift in Sources */,
+				3A95036AF0B1FBB9D5F2115E /* BobbySkills.swift in Sources */,
 				DC5951245778EE54CCD8E284 /* BobbyStill.swift in Sources */,
 				FAB44F1AFBF19A01C8434767 /* BobbyWardrobe.swift in Sources */,
 				9A71B7E4BAA5799EBF473D5C /* BobbydoroController.swift in Sources */,
