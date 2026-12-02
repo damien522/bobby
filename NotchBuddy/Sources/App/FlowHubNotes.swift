@@ -23,7 +23,7 @@ struct HubNotesPage: View {
         HStack(spacing: 0) {
             HubNotesList(selected: $selected)
                 .frame(width: 280)
-                .overlay(alignment: .trailing) { Rectangle().fill(Color.white.opacity(0.06)).frame(width: 1) }
+                .overlay(alignment: .trailing) { Rectangle().fill(HubTheme.ink.opacity(0.06)).frame(width: 1) }
             Group {
                 if !parakeet.isReady && taker.notes.isEmpty && taker.recording == nil {
                     HubNotesSetup()
@@ -159,7 +159,7 @@ private struct HubNoteRow: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(note.title)
                     .font(.system(size: 14, weight: selected ? .semibold : .regular))
-                    .foregroundColor(selected ? HubTheme.text : Color(hex: "#D5D7DB"))
+                    .foregroundColor(selected ? HubTheme.text : HubTheme.body)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 HStack(spacing: 6) {
@@ -177,7 +177,7 @@ private struct HubNoteRow: View {
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 10)
-                .fill(Color.white.opacity(selected ? 0.07 : (hover ? 0.035 : 0))))
+                .fill(HubTheme.ink.opacity(selected ? 0.07 : (hover ? 0.035 : 0))))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -211,7 +211,7 @@ private struct HubNotesSetup: View {
                     .font(.system(size: 15, weight: .bold))
                 Text("notes.setup")
                     .font(.system(size: 13))
-                    .foregroundColor(Color(hex: "#C7CAD0"))
+                    .foregroundColor(HubTheme.body)
                     .fixedSize(horizontal: false, vertical: true)
                 switch parakeet.state {
                 case .unsupported:
@@ -303,7 +303,7 @@ private struct HubLevel: View {
                 .frame(width: 80, alignment: .leading)
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.06))
+                    Capsule().fill(HubTheme.ink.opacity(0.06))
                     Capsule().fill(color)
                         .frame(width: max(4, geo.size.width * CGFloat(min(1, sqrt(Double(level)) * 3))))
                         .animation(.easeOut(duration: 0.3), value: level)
@@ -460,7 +460,7 @@ private struct HubNoteDetail: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .frame(width: 34, height: 34)
-            .background(RoundedRectangle(cornerRadius: 9).fill(Color(hex: "#1D1E22")))
+            .background(RoundedRectangle(cornerRadius: 9).fill(HubTheme.field))
         }
     }
 
@@ -560,7 +560,7 @@ private struct HubNoteDetail: View {
                                     Text(verbatim: "•").foregroundColor(HubTheme.muted)
                                     Text(point)
                                         .font(.system(size: 14))
-                                        .foregroundColor(Color(hex: "#D5D7DB"))
+                                        .foregroundColor(HubTheme.body)
                                         .textSelection(.enabled)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
@@ -665,7 +665,7 @@ private struct HubTodos: View {
                             RoundedRectangle(cornerRadius: 5)
                                 .fill(todo.done ? HubTheme.accent : Color.clear)
                             RoundedRectangle(cornerRadius: 5)
-                                .strokeBorder(todo.done ? Color.clear : Color(hex: "#5A5F68"), lineWidth: 1.5)
+                                .strokeBorder(todo.done ? Color.clear : HubTheme.muted, lineWidth: 1.5)
                             if todo.done {
                                 Image(systemName: "checkmark")
                                     .font(.system(size: 9, weight: .heavy))
@@ -678,7 +678,7 @@ private struct HubTodos: View {
                             Text(todo.text)
                                 .font(.system(size: 13))
                                 .strikethrough(todo.done)
-                                .foregroundColor(todo.done ? HubTheme.muted : Color(hex: "#E1E3E6"))
+                                .foregroundColor(todo.done ? HubTheme.muted : HubTheme.body)
                                 .fixedSize(horizontal: false, vertical: true)
                             let extra = [todo.owner, todo.due].compactMap { $0 }.joined(separator: " · ")
                             if !extra.isEmpty {

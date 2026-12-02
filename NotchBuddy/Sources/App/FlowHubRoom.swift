@@ -185,15 +185,19 @@ struct HubRoomPage: View {
             .settingsAnchor("room.settings", cornerRadius: 14)
             .frame(maxWidth: .infinity)
 
-            HubCard(padding: 20) {
-                HubLabel(String(localized: "room.tools"))
-                ForEach(Array(RoomTool.all.enumerated()), id: \.element.id) { index, tool in
-                    if index > 0 { HubDivider() }
-                    toolRow(tool)
+            // Only the tools already connected (Settings → Connectors plugs in the others).
+            let mine = RoomTool.all.filter { connected.contains($0.id) }
+            if !mine.isEmpty {
+                HubCard(padding: 20) {
+                    HubLabel(String(localized: "room.tools"))
+                    ForEach(Array(mine.enumerated()), id: \.element.id) { index, tool in
+                        if index > 0 { HubDivider() }
+                        toolRow(tool)
+                    }
                 }
+                .settingsAnchor("room.tools", cornerRadius: 14)
+                .frame(maxWidth: .infinity)
             }
-            .settingsAnchor("room.tools", cornerRadius: 14)
-            .frame(maxWidth: .infinity)
         }
     }
 
@@ -221,9 +225,6 @@ struct HubRoomPage: View {
                     .toggleStyle(.switch)
                     .controlSize(.small)
                     .labelsHidden()
-            } else {
-                Button(String(localized: "room.connect")) { router.page = .integrations }
-                    .buttonStyle(HubButtonStyle())
             }
         }
         .padding(.vertical, 2)
@@ -730,7 +731,7 @@ private struct RoomTag: View {
     var body: some View {
         Text(verbatim: text)
             .font(.system(size: 11.5 * scale, weight: .semibold))
-            .foregroundColor(Color(hex: "#E1E3E6"))
+            .foregroundColor(HubTheme.body)
             .monospacedDigit()
             .padding(.horizontal, 8 * scale)
             .padding(.vertical, 3 * scale)

@@ -143,11 +143,11 @@ private struct HubEntryRow: View {
                 if let app = entry.app, !app.isEmpty {
                     Text(app)
                         .font(.system(size: 11))
-                        .foregroundColor(Color(hex: "#A4A9B1"))
+                        .foregroundColor(HubTheme.soft)
                         .lineLimit(1)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
-                        .background(RoundedRectangle(cornerRadius: 5).fill(Color.white.opacity(0.06)))
+                        .background(RoundedRectangle(cornerRadius: 5).fill(HubTheme.ink.opacity(0.06)))
                 }
             }
             .frame(width: 70, alignment: .leading)
@@ -247,7 +247,7 @@ private struct HubNotesPromo: View {
             Text("hub.notes-promo")
                 .font(.system(size: 13))
                 .lineSpacing(2)
-                .foregroundColor(Color(hex: "#A4A9B1"))
+                .foregroundColor(HubTheme.soft)
                 .fixedSize(horizontal: false, vertical: true)
             Button { router.page = .notes } label: {
                 Text("hub.notes-promo-open")
@@ -287,7 +287,7 @@ struct HubSetupCard: View {
                 Text(flow.isEnabled ? String(localized: "flow.accessibility")
                      : String(format: String(localized: "hub.setup %@"), flow.key.label))
                     .font(.system(size: 13))
-                    .foregroundColor(Color(hex: "#C7CAD0"))
+                    .foregroundColor(HubTheme.body)
                     .fixedSize(horizontal: false, vertical: true)
                 if flow.isEnabled {
                     Button(String(localized: "flow.accessibility-open")) { flow.openAccessibilitySettings() }

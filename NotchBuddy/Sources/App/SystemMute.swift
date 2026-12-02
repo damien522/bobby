@@ -1,4 +1,5 @@
 #if !APPSTORE
+import AppKit
 import CoreAudio
 import Foundation
 
@@ -41,6 +42,7 @@ final class SystemMute {
     /// A release still waiting is called off, so a listen that follows another keeps the silence.
     func engage(after delay: Duration = .zero) {
         pending?.cancel(); pending = nil
+        MeetMute.mute()   // at once: the people in the meeting must not hear the first word
         guard changes == nil, Self.isEnabled else { return }
         pending = Task { @MainActor [weak self] in
             if delay > .zero { try? await Task.sleep(for: delay) }
@@ -104,6 +106,7 @@ final class SystemMute {
     }
 
     private func restoreNow() {
+        MeetMute.unmute()
         guard let list = changes else { return }
         changes = nil
         for change in list {
@@ -239,6 +242,65 @@ final class SystemMute {
         var where_ = address(kAudioDevicePropertyVolumeScalar, kAudioObjectPropertyScopeOutput, element)
         var value = value
         return AudioObjectSetPropertyData(device, &where_, 0, nil, UInt32(MemoryLayout<Float32>.size), &value) == noErr
+    }
+}
+
+/// While you talk to Bobby (fn held), your microphone in Google Meet (Chrome) is turned off, so
+/// the people in the meeting don't hear you; it comes back on after, only if Bobby turned it off.
+/// Bobby clicks Meet's own mic button in the tab (Chrome needs View → Developer → Allow
+/// JavaScript from Apple Events). The Mac's microphone itself stays on: Bobby needs it.
+enum MeetMute {
+    private static let queue = DispatchQueue(label: "fr.damien.bobby.meetmute")
+    /// Touched on `queue` only.
+    nonisolated(unsafe) private static var mutedByBobby = false
+
+    static func mute() { run(want: "mute") }
+    static func unmute() { run(want: "unmute") }
+
+    private static func run(want: String) {
+        guard NSRunningApplication.runningApplications(withBundleIdentifier: "com.google.Chrome").first != nil else { return }
+        queue.async {
+            if want == "unmute", !mutedByBobby { return }
+            let result = execute(script(want: want))
+            // A second listen finds it already off: keep remembering that Bobby turned it off.
+            if want == "mute" { if result == "done" { mutedByBobby = true } } else { mutedByBobby = false }
+            if result != "none" { appendAppLog("nb.log", "[Meet] \(want): \(result)") }
+        }
+    }
+
+    /// The JavaScript run in the Meet tab: Meet's mic button carries data-is-muted, and its label
+    /// ends with the ⌘+D shortcut (any language), or says "micro".
+    static func javascript(want: String) -> String {
+        """
+        (function(){var b=Array.from(document.querySelectorAll('[data-is-muted]')).find(function(e){return /\\+\\s*d\\)|micro/i.test(e.getAttribute('aria-label')||'')});if(!b)return 'none';var m=b.getAttribute('data-is-muted')==='true';if('\(want)'==='mute'?!m:m){b.click();return 'done'}return 'same'})()
+        """
+    }
+
+    private static func script(want: String) -> String {
+        let js = javascript(want: want).replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        return """
+        tell application "Google Chrome"
+            repeat with w in windows
+                repeat with t in tabs of w
+                    if URL of t contains "meet.google.com/" then
+                        set r to execute t javascript "\(js)"
+                        if r is not "none" then return r
+                    end if
+                end repeat
+            end repeat
+        end tell
+        return "none"
+        """
+    }
+
+    private static func execute(_ source: String) -> String {
+        var error: NSDictionary?
+        let out = NSAppleScript(source: source)?.executeAndReturnError(&error)
+        if let error {
+            let message = error[NSAppleScript.errorMessage] as? String ?? "\(error)"
+            return "error " + (message.contains("JavaScript") ? "(Chrome: View → Developer → Allow JavaScript from Apple Events)" : message)
+        }
+        return out?.stringValue ?? "none"
     }
 }
 #endif

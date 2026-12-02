@@ -21,6 +21,7 @@ enum IslandView: String, CaseIterable {
     case dashboard    // Bobby: connected agents, what waits for you, latest files the agents made
     case stats        // Bobby: time and numbers of the agents' work
     case assistant    // Bobby: the assistant's short answer (hold fn, ask, let go)
+    case waiting      // the Claude app asks for a permission in its own window: open it there
 }
 
 // MARK: - Bot State
@@ -67,6 +68,8 @@ struct ApprovalInfo: Sendable {
     var projectName: String = ""
     /// The whole plan when the request is a plan (ExitPlanMode).
     var plan: String? = nil
+    /// What the request does, in plain words (the local brain), shown above the raw command.
+    var explanation: String? = nil
 }
 
 // MARK: - Pill badge (shown on pill edge when non-focused task has an alert)
@@ -252,7 +255,10 @@ enum AgentLayoutMode {
 enum IslandConst {
     static let notchWidth: CGFloat  = IslandScreenGeometry.fallbackNotchWidth
     static let notchHeight: CGFloat = 32
-    static let expandedWidth: CGFloat = 640
+    /// The open island's width, from Notch → Appearance: compact, normal, large (the panel is 720 wide).
+    static var expandedWidth: CGFloat {
+        [580, 640, 700][min(2, max(0, UserDefaults.standard.object(forKey: "notch.size") as? Int ?? 1))]
+    }
     static let earRadius: CGFloat   = 14
     static let roundedCorner: CGFloat = 14    // hidden/peek/compact
     static let expandedCorner: CGFloat = 22
@@ -266,7 +272,8 @@ enum IslandConst {
         .approval:  ViewLayout(height: 160, botX: 62,  botY: nil, botDiameter: 56, agentMode: .column),
         .question:  ViewLayout(height: 160, botX: 62,  botY: nil, botDiameter: 56, agentMode: .column),
         .error:     ViewLayout(height: 160, botX: 62,  botY: nil, botDiameter: 58, agentMode: .column),
-        .finished:  ViewLayout(height: 160, botX: 62,  botY: nil, botDiameter: 58, agentMode: .column),
+        .waiting:   ViewLayout(height: 160, botX: 62,  botY: nil, botDiameter: 56, agentMode: .column),
+        .finished:  ViewLayout(height: 188, botX: 62,  botY: nil, botDiameter: 58, agentMode: .column),
         .confused:  ViewLayout(height: 160, botX: 76,  botY: nil, botDiameter: 66, agentMode: .column),
         .upload:    ViewLayout(height: 176, botX: 140, botY: 104, botDiameter: 62, agentMode: .column),
         .uploading: ViewLayout(height: 176, botX: 46,  botY: 118, botDiameter: 20, agentMode: .none),

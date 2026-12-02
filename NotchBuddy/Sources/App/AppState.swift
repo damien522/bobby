@@ -8,7 +8,9 @@ final class AppState: ObservableObject {
     static let shared = AppState()
 
     // Island state
-    @Published var mode: IslandMode = .hidden
+    @Published var mode: IslandMode = .hidden {
+        didSet { if mode != .expanded { finishedTask = nil } }   // the next finish brings its own report
+    }
     @Published var view: IslandView = .overview
 
     // Tasks
@@ -357,6 +359,11 @@ final class AppState: ObservableObject {
     @Published var autoCloseInterval: TimeInterval = 15 {
         didSet { UserDefaults.standard.set(autoCloseInterval, forKey: "autoCloseInterval") }
     }
+    /// How long the open island waits before folding: a finish report stays up long enough to read.
+    var foldDelay: TimeInterval { view == .finished ? max(45, autoCloseInterval) : autoCloseInterval }
+    /// The session whose report the finish card shows, frozen when it finished: the pill may
+    /// move on to a sibling session meanwhile, the report stays.
+    @Published var finishedTask: AgentTask? = nil
 
     // Absence interval — persisted
     @Published var absenceInterval: TimeInterval = 3 * 60 {
@@ -597,6 +604,15 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// Plan usage straight from the Claude account (works for Claude app sessions too, no
+    /// status line needed). Every 2 min from launch, and when the pill or card shows.
+    private static var lastClaudeAttempt: Date = .distantPast
+    func refreshClaudePlanUsage() {
+        guard Date().timeIntervalSince(Self.lastClaudeAttempt) > 60 else { return }
+        Self.lastClaudeAttempt = Date()
+        Task { if let u = await ClaudePlanGauge.fetchAccount() { claudePlanUsage = u } }
+    }
+
     func refreshPlanRelayState() {
         planRelayInstalled = HookServer.statusLineInstalled()
     }
@@ -652,7 +668,11 @@ final class AppState: ObservableObject {
         if let d = ud.data(forKey: "claudePlanUsage"),
            let u = try? JSONDecoder().decode(PlanUsage.self, from: d) { claudePlanUsage = u }
         #if !APPSTORE
-        if let v = ud.object(forKey: "showPlanInNotch") as? Bool { showPlanInNotch = v }
+        showPlanInNotch = ud.object(forKey: "showPlanInNotch") as? Bool ?? true
+        refreshClaudePlanUsage()
+        Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { _ in
+            Task { @MainActor in AppState.shared.refreshClaudePlanUsage() }
+        }
         if let v = ud.object(forKey: "showCodexPlanInNotch") as? Bool { showCodexPlanInNotch = v }
         planRelayInstalled = HookServer.statusLineInstalled()
         #endif

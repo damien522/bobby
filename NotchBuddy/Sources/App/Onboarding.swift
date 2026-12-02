@@ -42,7 +42,8 @@ final class ProfileStore: ObservableObject {
         if !about.isEmpty { lines.append("Ce qu'il fait : \(about)") }
         let style = p.style.trimmingCharacters(in: .whitespacesAndNewlines)
         if !style.isEmpty { lines.append("Comment lui répondre : \(style)") }
-        return lines.isEmpty ? "" : "\n\n" + lines.joined(separator: "\n")
+        let tools = ConnectorLibrary.promptBlock
+        return lines.isEmpty && tools.isEmpty ? "" : "\n\n" + lines.joined(separator: "\n") + tools
     }
 
     /// The first name, or a neutral word.
@@ -98,17 +99,110 @@ struct ProfileFields: View {
 }
 
 struct HubProfilePage: View {
+    @ObservedObject private var store = ProfileStore.shared
+
+    /// Ready-made ways to answer: ticking one adds its words to "how I answer you".
+    private let styles = ["En français", "Cash et direct", "Réponses courtes", "Tutoiement", "Avec des exemples", "In English"]
+
     var body: some View {
-        HubPageScaffold(title: String(localized: "profile.title", defaultValue: "Profile"),
-                        subtitle: String(localized: "profile.subtitle", defaultValue: "Read by all of Bobby's AIs: they call you by your first name and know what you do.")) {
-            HubCard { ProfileFields() }
-            HubCard {
-                HubRow(title: String(localized: "onboarding.replay", defaultValue: "First launch"),
-                       detail: String(localized: "onboarding.replay-detail", defaultValue: "Profile, permissions, keys, models and voice, step by step.")) {
-                    Button(String(localized: "onboarding.replay-button", defaultValue: "Show again")) { OnboardingController.shared.show() }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                HubHero(page: .profile, title: String(localized: "profile.title", defaultValue: "Profile"),
+                        subtitle: String(localized: "profile.subtitle", defaultValue: "Read by all of Bobby's AIs: they call you by your first name and know what you do."))
+
+                // Who you are
+                HStack(spacing: 16) {
+                    Text(verbatim: String(store.profile.name.prefix(1)).uppercased())
+                        .font(.system(size: 26, weight: .bold)).foregroundColor(.white)
+                        .frame(width: 62, height: 62)
+                        .background(Circle().fill(LinearGradient(colors: [Color(hex: "#FF7A6B"), Color(hex: "#A78BFA")], startPoint: .topLeading, endPoint: .bottomTrailing)))
+                    VStack(alignment: .leading, spacing: 4) {
+                        TextField(String(localized: "profile.name", defaultValue: "Your first name"), text: $store.profile.name)
+                            .textFieldStyle(.plain).font(.system(size: 24, weight: .bold))
+                        Text(String(localized: "profile.name-detail", defaultValue: "All of Bobby's AIs call you this."))
+                            .font(.system(size: 12.5)).foregroundColor(HubTheme.secondary)
+                    }
+                }
+                .padding(18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(card)
+
+                group(String(localized: "profile.about", defaultValue: "What you do"),
+                      String(localized: "profile.about-detail", defaultValue: "Bobby tells the AIs before every answer.")) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        TextEditor(text: $store.profile.about)
+                            .font(.system(size: 13.5)).scrollContentBackground(.hidden)
+                            .padding(10).frame(minHeight: 110)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(HubTheme.field))
+                        HStack {
+                            Text("profile.about-hint", tableName: "Localizable").font(.system(size: 12)).foregroundColor(HubTheme.secondary)
+                            Spacer()
+                            Button(String(localized: "profile.import", defaultValue: "Import from a file…")) { store.importAbout() }
+                                .buttonStyle(.plain).font(.system(size: 12.5, weight: .semibold)).foregroundColor(HubTheme.accent)
+                        }
+                    }
+                }
+
+                group(String(localized: "profile.style", defaultValue: "How I answer you"),
+                      String(localized: "profile.style-detail", defaultValue: "Tick what fits, or write your own rule.")) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 8) {
+                            ForEach(styles, id: \.self) { chip($0) }
+                        }
+                        TextField("", text: $store.profile.style, prompt: Text("profile.style-hint", tableName: "Localizable"))
+                            .textFieldStyle(.plain).font(.system(size: 13.5))
+                            .padding(10).background(RoundedRectangle(cornerRadius: 12).fill(HubTheme.field))
+                    }
+                }
+
+                HubCard {
+                    HubRow(title: String(localized: "onboarding.replay", defaultValue: "First launch"),
+                           detail: String(localized: "onboarding.replay-detail", defaultValue: "Profile, permissions, keys, models and voice, step by step.")) {
+                        Button(String(localized: "onboarding.replay-button", defaultValue: "Show again")) { OnboardingController.shared.show() }
+                    }
                 }
             }
+            .padding(.horizontal, 28).padding(.top, 24).padding(.bottom, 28)
         }
+        .scrollIndicators(.never)
+    }
+
+    private var card: some View {
+        RoundedRectangle(cornerRadius: 16, style: .continuous).fill(HubTheme.card)
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(HubTheme.line))
+    }
+
+    private func group<C: View>(_ title: String, _ detail: String, @ViewBuilder _ content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(title).font(.system(size: 13.5, weight: .semibold))
+                Text(detail).font(.system(size: 12)).foregroundColor(HubTheme.secondary)
+            }
+            .padding(.leading, 4)
+            content().padding(16).frame(maxWidth: .infinity, alignment: .leading).background(card)
+        }
+    }
+
+    /// A ready-made style: on when its words are in "how I answer you".
+    private func chip(_ label: String) -> some View {
+        let on = store.profile.style.range(of: label, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        return Button {
+            var parts = store.profile.style.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            if on { parts.removeAll { $0.range(of: label, options: [.caseInsensitive, .diacriticInsensitive]) != nil } }
+            else { parts.append(label) }
+            store.profile.style = parts.joined(separator: ", ")
+        } label: {
+            HStack(spacing: 5) {
+                if on { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)) }
+                Text(verbatim: label).font(.system(size: 12.5, weight: .semibold))
+            }
+            .foregroundColor(on ? HubTheme.text : HubTheme.secondary)
+            .padding(.horizontal, 11).frame(height: 28)
+            .background(Capsule().fill(on ? HubTheme.accent.opacity(0.22) : HubTheme.field))
+            .overlay(Capsule().strokeBorder(on ? HubTheme.accent.opacity(0.6) : HubTheme.ink.opacity(0.06)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -150,7 +244,7 @@ struct ModelRows: View {
             }
             Spacer()
             if ready {
-                Text("omni.ready", tableName: "Localizable").foregroundStyle(.green)
+                Text("omni.ready", tableName: "Localizable").foregroundStyle(HubTheme.green)
                 if let remove { Button(String(localized: "omni.remove")) { remove() }.controlSize(.small) }
             } else if let progress {
                 ProgressView(value: progress).frame(width: 110)

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bobby, connecteurs</title>
+<style>
+  :root {
+    --void: #000000; --sky: #0E1118; --sky2: #151A24; --hair: #232A37;
+    --ink: #F4F3F7; --mist: #9AA0AE; --fog: #8C92A2;
+    --coral: #FF7A6B; --mint: #43CFA0; --blue: #5AB8FF;
+    --r-xl: 22px; --r-lg: 16px; --r-md: 12px;
+  }
+  * { box-sizing: border-box; }
+  html { background: #C9CED8; }
+  body { margin: 0; font: 15px/1.5 ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; color: var(--ink); }
+  .frame { max-width: 1100px; margin: 28px auto; background: var(--void); border-radius: 18px; overflow: hidden; position: relative; box-shadow: 0 30px 80px rgba(10,14,25,.35); }
+
+  /* Hero: Bobby, and what he is plugged into */
+  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 24px; align-items: center; padding: 44px 48px 30px;
+          background: radial-gradient(120% 90% at 78% 40%, #16233A 0%, #0A0E16 46%, #000 75%); }
+  .hero h1 { font-size: 40px; line-height: 1.06; letter-spacing: -.02em; margin: 0 0 12px; font-weight: 700; max-width: 12ch; }
+  .hero p { color: var(--mist); margin: 0 0 22px; max-width: 42ch; font-size: 15.5px; }
+  .search { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08);
+            border-radius: 14px; padding: 11px 14px; max-width: 420px; }
+  .search input { flex: 1; background: transparent; border: 0; outline: 0; color: var(--ink); font: inherit; }
+  .search input::placeholder { color: var(--fog); }
+  .search kbd { font: 600 11px ui-rounded, system-ui; color: var(--fog); border: 1px solid var(--hair); border-radius: 6px; padding: 1px 6px; }
+  .search:focus-within { border-color: rgba(255,122,107,.6); box-shadow: 0 0 0 3px rgba(255,122,107,.15); }
+  .orbit { position: relative; height: 300px; }
+  .orbit svg.lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .bobby { position: absolute; left: 50%; top: 50%; width: 120px; transform: translate(-50%, -50%); filter: drop-shadow(0 14px 30px rgba(255,122,107,.35)); }
+  .node { position: absolute; width: 46px; height: 46px; border-radius: 14px; background: #fff; display: grid; place-items: center;
+          transform: translate(-50%, -50%); box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+  .node img { width: 26px; height: 26px; }
+  .node.mono { background: var(--sky2); color: var(--ink); font-weight: 700; }
+  .count { position: absolute; right: 8px; bottom: 6px; color: var(--mist); font-size: 13px; }
+  .count b { color: var(--mint); }
+
+  /* Filters */
+  .bar { display: flex; gap: 4px; padding: 0 48px; border-bottom: 1px solid var(--hair); position: sticky; top: 0; background: var(--void); z-index: 2; overflow-x: auto; }
+  .bar button { background: none; border: 0; color: var(--mist); font: 600 14px ui-rounded, system-ui; padding: 14px 12px; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+  .bar button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--coral); }
+  .bar button:focus-visible { outline: 2px solid var(--blue); outline-offset: -4px; border-radius: 8px; }
+
+  main { padding: 26px 48px 44px; }
+  h2 { font-size: 19px; letter-spacing: -.01em; margin: 0 0 4px; }
+  .hint { color: var(--fog); font-size: 13.5px; margin: 0 0 16px; }
+
+  /* Picked for you: big, tinted by the brand */
+  .picks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 36px; }
+  .pick { border-radius: var(--r-xl); padding: 16px; min-height: 150px; position: relative; overflow: hidden; cursor: pointer;
+          background: linear-gradient(160deg, color-mix(in srgb, var(--b) 30%, #0E1118) 0%, #0E1118 70%); border: 1px solid color-mix(in srgb, var(--b) 30%, transparent); }
+  .pick .lg { width: 44px; height: 44px; border-radius: 13px; background: #fff; display: grid; place-items: center; margin-bottom: 26px; }
+  .pick .lg img { width: 26px; height: 26px; }
+  .pick b { display: block; font-size: 16px; } .pick span { color: var(--mist); font-size: 13px; }
+  .pick .go { position: absolute; top: 14px; right: 14px; font-size: 12.5px; font-weight: 600; color: var(--ink); background: rgba(255,255,255,.1); border-radius: 999px; padding: 3px 10px; }
+
+  /* The library: quiet rows */
+  .lib { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 28px; }
+  .item { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 10px 8px; border-radius: var(--r-md); cursor: pointer; }
+  .item:hover, .item:focus-visible { background: var(--sky); outline: none; }
+  .item .lg { width: 40px; height: 40px; border-radius: 11px; background: #fff; display: grid; place-items: center; position: relative; }
+  .item .lg img { width: 24px; height: 24px; } .item .lg.mono { background: var(--sky2); color: var(--ink); font-weight: 700; }
+  .item .lg .tick { position: absolute; right: -4px; bottom: -4px; width: 16px; height: 16px; border-radius: 50%; background: var(--mint); border: 2px solid var(--void); }
+  .item b { font-size: 14.5px; font-weight: 600; display: block; } .item small { color: var(--fog); font-size: 12.5px; }
+  .state { font-size: 12.5px; color: var(--fog); white-space: nowrap; }
+  .state.via { color: var(--blue); } .state.on { color: var(--mint); }
+  .add { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--hair); color: var(--ink); display: grid; place-items: center; font-size: 16px; }
+  .group { grid-column: 1 / -1; color: var(--mist); font-size: 13px; font-weight: 600; margin: 18px 8px 4px; }
+  .empty { grid-column: 1 / -1; color: var(--mist); padding: 24px 8px; }
+
+  /* Detail: slides in from the right */
+  .sheet { position: fixed; top: 0; right: 0; bottom: 0; width: 380px; background: #0B0F16; border-left: 1px solid var(--hair);
+           transform: translateX(100%); transition: transform .32s cubic-bezier(.2,.8,.2,1); z-index: 5; display: flex; flex-direction: column; }
+  .sheet.open { transform: none; }
+  .sheet .head { padding: 26px 24px 18px; background: linear-gradient(180deg, color-mix(in srgb, var(--b, #FF7A6B) 28%, transparent), transparent); }
+  .sheet .lg { width: 56px; height: 56px; border-radius: 16px; background: #fff; display: grid; place-items: center; margin-bottom: 14px; }
+  .sheet .lg img { width: 34px; height: 34px; }
+  .sheet h3 { font-size: 22px; margin: 0 0 4px; } .sheet .head p { color: var(--mist); margin: 0; font-size: 14px; }
+  .sheet .body { padding: 6px 24px 24px; overflow: auto; flex: 1; }
+  .ask { background: var(--sky); border-radius: var(--r-md); padding: 10px 12px; margin: 6px 0; color: var(--ink); font-size: 13.5px; }
+  .ask::before { content: "« "; color: var(--fog); } .ask::after { content: " »"; color: var(--fog); }
+  .how { margin: 18px 0 6px; font-weight: 600; font-size: 14px; }
+  .way { display: grid; grid-template-columns: 18px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--hair); font-size: 13.5px; color: var(--mist); }
+  .way input { margin-top: 3px; accent-color: var(--coral); } .way b { color: var(--ink); display: block; font-weight: 600; }
+  .toggle { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; font-size: 13.5px; color: var(--mist); }
+  .sw { width: 38px; height: 22px; border-radius: 999px; background: #2A3140; position: relative; }
+  .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .sheet .cta { margin: 0 24px 24px; border: 0; border-radius: 12px; padding: 12px; font: 700 14.5px ui-rounded, system-ui; background: var(--coral); color: #1C0E0B; cursor: pointer; }
+  .sheet .x { position: absolute; top: 16px; right: 16px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: var(--ink); cursor: pointer; font-size: 15px; }
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .32s; z-index: 4; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; padding: 32px 20px 20px; } .orbit { height: 240px; }
+    .bar, main { padding-left: 20px; padding-right: 20px; }
+    .picks { grid-template-columns: repeat(2, 1fr); } .lib { grid-template-columns: 1fr; }
+    .sheet { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .sheet, .scrim { transition: none; } }
+</style></head>
+<body>
+<div class="frame" id="frame">
+  <section class="hero">
+    <div>
+      <h1>Branche Bobby à tes outils.</h1>
+      <p>Il lit tes boutiques, tes mails et tes campagnes quand tu lui poses une question. Rien ne s'envoie sans toi.</p>
+      <label class="search"><span aria-hidden="true">⌕</span><input id="q" placeholder="Shopify, Gmail, Klaviyo…" aria-label="Rechercher un connecteur"><kbd>⌘K</kbd></label>
+    </div>
+    <div class="orbit" id="orbit" aria-label="Services connectés à Bobby">
+      <svg class="lines" id="lines"></svg>
+      <svg class="bobby" viewBox="30 60 142 116" aria-hidden="true"><path d="M52 150 C 36 150, 34 118, 54 112 C 50 84, 80 70, 96 86 C 104 62, 140 64, 142 92 C 166 92, 170 128, 152 140 C 160 160, 140 168, 128 162 C 116 172, 84 172, 74 162 C 64 168, 50 164, 52 150 Z" fill="#FF7A6B" stroke="#23202B" stroke-width="5" stroke-linejoin="round"/><ellipse cx="70" cy="128" rx="8" ry="5" fill="#FF9FB0" opacity=".8"/><ellipse cx="132" cy="128" rx="8" ry="5" fill="#FF9FB0" opacity=".8"/><ellipse cx="84" cy="108" rx="9.4" ry="12" fill="#23202B"/><circle cx="81" cy="103" r="3.6" fill="#fff"/><ellipse cx="118" cy="108" rx="9.4" ry="12" fill="#23202B"/><circle cx="115" cy="103" r="3.6" fill="#fff"/><path d="M95 130 q 6 6 12 0" fill="none" stroke="#23202B" stroke-width="5" stroke-linecap="round"/></svg>
+      <div class="count" id="count"></div>
+    </div>
+  </section>
+
+  <nav class="bar" id="bar" aria-label="Familles"></nav>
+
+  <main>
+    <section id="picksWrap">
+      <h2>Pour Reclaim</h2>
+      <p class="hint">Les quatre qui comptent le plus pour une marque Shopify.</p>
+      <div class="picks" id="picks"></div>
+    </section>
+    <section>
+      <h2 id="libTitle">Tous les connecteurs</h2>
+      <p class="hint" id="libHint">Ceux qui ont une pastille verte sont déjà branchés.</p>
+      <div class="lib" id="lib"></div>
+    </section>
+  </main>
+
+  <div class="scrim" id="scrim"></div>
+  <aside class="sheet" id="sheet" aria-hidden="true"></aside>
+</div>
+
+<script>
+// Google's products share one favicon: their own marks come from Simple Icons.
+const SI = { 'mail.google.com': 'gmail', 'drive.google.com': 'googledrive', 'docs.google.com': 'googledocs', 'sheets.google.com': 'googlesheets', 'calendar.google.com': 'googlecalendar', 'gemini.google.com': 'googlegemini' };
+const fav = d => SI[d] ? `https://cdn.simpleicons.org/${SI[d]}` : `https://www.google.com/s2/favicons?domain=${d}&sz=128`;
+// name, domain, family, one line, state (on | via | add), questions
+const C = [
+  ['Claude', 'anthropic.com', 'ia', 'Ton abonnement', 'on'],
+  ['Codex', 'openai.com', 'ia', 'Ton abonnement ChatGPT', 'on'],
+  ['Qwen local', '', 'ia', 'Le cerveau de l’appel, sur ce Mac', 'on'],
+  ['Gemini', 'gemini.google.com', 'ia', 'Ton abonnement Google AI', 'add'],
+  ['Gmail', 'mail.google.com', 'google', 'Chercher, lire, préparer des brouillons', 'via', ['Résume mes mails de ce matin', 'Quand Émilien m’a écrit pour la dernière fois ?']],
+  ['Google Drive', 'drive.google.com', 'google', 'Chercher et lire tes fichiers', 'via'],
+  ['Google Docs', 'docs.google.com', 'google', 'Lire et créer des documents', 'via'],
+  ['Google Sheets', 'sheets.google.com', 'google', 'Lire et remplir des tableaux', 'via'],
+  ['Google Agenda', 'calendar.google.com', 'google', 'Tes rendez-vous', 'add'],
+  ['Shopify', 'shopify.com', 'commerce', 'Commandes, produits, clients', 'via', ['Combien de commandes hier ?', 'Quel produit se vend le mieux ce mois-ci ?']],
+  ['Klaviyo', 'klaviyo.com', 'commerce', 'Campagnes, flows, profils', 'add', ['Combien a rapporté la campagne de vendredi ?', 'Quels flows tournent en ce moment ?']],
+  ['Meta Ads', 'facebook.com', 'commerce', 'Campagnes et dépenses', 'add', ['Quelle pub a le meilleur ROAS cette semaine ?', 'Combien j’ai dépensé hier ?']],
+  ['Stripe', 'stripe.com', 'commerce', 'Ventes du jour', 'add'],
+  ['Trendtrack', 'trendtrack.io', 'commerce', 'Veille produits et pubs', 'via'],
+  ['GitHub', 'github.com', 'dev', 'Pull requests et CI', 'on'],
+  ['Vercel', 'vercel.com', 'dev', 'Déploiements', 'on'],
+  ['Supabase', 'supabase.com', 'dev', 'Tes bases de données', 'on'],
+  ['n8n', 'n8n.io', 'dev', 'Tes automatisations', 'add'],
+  ['Resend', 'resend.com', 'dev', 'Emails transactionnels', 'add'],
+  ['Firecrawl', 'firecrawl.dev', 'web', 'Recherche et lecture de pages', 'on'],
+  ['Apify', 'apify.com', 'web', 'Robots de collecte', 'on'],
+  ['Context7', 'context7.com', 'web', 'Doc des librairies', 'on'],
+  ['Microsoft Clarity', 'clarity.microsoft.com', 'web', 'Sessions et heatmaps', 'via'],
+  ['Atlas', '', 'orga', 'Ton second cerveau', 'on'],
+  ['Notion', 'notion.so', 'orga', 'Pages et bases', 'add'],
+  ['Cal.com', 'cal.com', 'orga', 'Réservations', 'add'],
+  ['Bobbydoro', '', 'orga', 'Le minuteur de Bobby', 'on'],
+  ['Mail', 'apple.com', 'mac', 'Tes boîtes mail du Mac', 'on'],
+  ['Calendrier', 'apple.com', 'mac', 'Tes agendas du Mac', 'add'],
+  ['Contacts', 'apple.com', 'mac', 'Retrouver une adresse', 'add'],
+  ['Spotify', 'spotify.com', 'mac', 'Ta musique', 'on'],
+  ['WhatsApp', 'whatsapp.com', 'msg', 'Lire et répondre', 'add'],
+  ['Slack', 'slack.com', 'msg', 'Tes canaux', 'add'],
+  ['Crypto', 'coinbase.com', 'fin', 'Les cours', 'add'],
+];
+const FAM = [['all', 'Tout'], ['on', 'Branchés'], ['commerce', 'Commerce'], ['google', 'Google'], ['dev', 'Développement'], ['web', 'Web'], ['orga', 'Organisation'], ['mac', 'Sur le Mac'], ['msg', 'Messages'], ['ia', 'Tes IA'], ['fin', 'Finance']];
+const BRAND = { Shopify: '#5E8E3E', Klaviyo: '#9B87F5', 'Meta Ads': '#2D88FF', Gmail: '#EA4335' };
+const STATE = { on: ['on', 'Branché'], via: ['via', 'Via Claude'] };
+const logo = (n, d, cls = 'lg', tick = false) => `<div class="${cls}${d ? '' : ' mono'}">${d ? `<img src="${fav(d)}" alt="">` : n[0]}${tick ? '<span class="tick"></span>' : ''}</div>`;
+let fam = 'all';
+
+// The hero: what Bobby is plugged into, on fine threads around him.
+(function orbit() {
+  const on = C.filter(c => c[4] !== 'add' && c[1]).slice(0, 9);
+  const box = document.getElementById('orbit'), svg = document.getElementById('lines');
+  const W = box.clientWidth, H = box.clientHeight, cx = W / 2, cy = H / 2;
+  let lines = '', nodes = '';
+  on.forEach((c, i) => {
+    const a = (i / on.length) * Math.PI * 2 - Math.PI / 2, rx = Math.min(W * .42, 210), ry = H * .4;
+    const x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
+    lines += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="url(#g)" stroke-width="1.2"/>`;
+    nodes += `<div class="node" style="left:${x}px;top:${y}px" title="${c[0]}"><img src="${fav(c[1])}" alt="${c[0]}"></div>`;
+  });
+  svg.innerHTML = `<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="${cx}" y1="${cy}" x2="${cx + 200}" y2="${cy}"><stop offset="0" stop-color="#FF7A6B" stop-opacity=".9"/><stop offset="1" stop-color="#5AB8FF" stop-opacity=".25"/></linearGradient></defs>${lines}`;
+  box.insertAdjacentHTML('beforeend', nodes);
+  document.getElementById('count').innerHTML = `<b>${C.filter(c => c[4] !== 'add').length}</b> branchés sur ${C.length}`;
+})();
+
+document.getElementById('bar').innerHTML = FAM.map(([k, l]) => `<button aria-pressed="${k === fam}" data-k="${k}">${l}</button>`).join('');
+document.getElementById('picks').innerHTML = ['Shopify', 'Klaviyo', 'Meta Ads', 'Gmail'].map(n => {
+  const c = C.find(x => x[0] === n);
+  return `<div class="pick" tabindex="0" data-n="${n}" style="--b:${BRAND[n]}">${c[4] === 'add' ? '<span class="go">Brancher</span>' : `<span class="go">${STATE[c[4]][1]}</span>`}<div class="lg"><img src="${fav(c[1])}" alt=""></div><b>${n}</b><span>${c[3]}</span></div>`;
+}).join('');
+
+function render() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const list = C.filter(c => (fam === 'all' || (fam === 'on' ? c[4] !== 'add' : c[2] === fam)) && (!q || (c[0] + ' ' + c[3]).toLowerCase().includes(q)));
+  document.getElementById('picksWrap').style.display = q || fam !== 'all' ? 'none' : '';
+  document.getElementById('libTitle').textContent = q ? `Résultats pour « ${q} »` : FAM.find(f => f[0] === fam)[1] === 'Tout' ? 'Tous les connecteurs' : FAM.find(f => f[0] === fam)[1];
+  const row = c => `<div class="item" tabindex="0" data-n="${c[0]}">${logo(c[0], c[1], 'lg', c[4] === 'on')}<div><b>${c[0]}</b><small>${c[3]}</small></div>${c[4] === 'add' ? '<span class="add" aria-label="Brancher">+</span>' : `<span class="state ${STATE[c[4]][0]}">${STATE[c[4]][1]}</span>`}</div>`;
+  document.getElementById('lib').innerHTML = list.length ? list.map(row).join('')
+    : `<div class="empty">Aucun connecteur ne s'appelle « ${q} ». Les connecteurs de ton compte Claude apparaissent ici dès que tu les ajoutes.</div>`;
+}
+render();
+document.getElementById('q').addEventListener('input', render);
+document.getElementById('bar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  fam = b.dataset.k; document.querySelectorAll('.bar button').forEach(x => x.setAttribute('aria-pressed', x === b)); render();
+});
+
+// The detail sheet.
+const sheet = document.getElementById('sheet'), scrim = document.getElementById('scrim');
+function open(n) {
+  const c = C.find(x => x[0] === n);
+  const asks = c[5] || [`Qu’est-ce qui a changé sur ${n} cette semaine ?`];
+  const on = c[4] !== 'add';
+  sheet.style.setProperty('--b', BRAND[n] || '#FF7A6B');
+  sheet.innerHTML = `<button class="x" aria-label="Fermer">✕</button>
+    <div class="head">${logo(n, c[1])}<h3>${n}</h3><p>${c[3]}</p></div>
+    <div class="body">
+      <div class="how">Ce que tu pourras lui demander</div>${asks.map(a => `<div class="ask">${a}</div>`).join('')}
+      <div class="how">${on ? 'Comment il est branché' : 'Comment le brancher'}</div>
+      ${on ? `<div class="way"><span>✓</span><div><b>${STATE[c[4]][1]}</b>${c[4] === 'via' ? 'Il vient de ton compte Claude. Tu le gères sur claude.ai.' : 'Bobby s’en sert déjà.'}</div></div>`
+           : `<label class="way"><input type="radio" name="w" checked><div><b>Outil officiel, recommandé</b>Bobby l’installe, puis tu te connectes dans ton navigateur. Bobby ne voit jamais ton mot de passe.</div></label>
+              <label class="way"><input type="radio" name="w"><div><b>Par ton compte Claude</b>Tu l’ajoutes sur claude.ai et il apparaît ici tout seul.</div></label>`}
+      <div class="toggle"><span>Lecture seule</span><span class="sw" style="background:var(--mint)" aria-label="Activé"></span></div>
+      <div class="toggle"><span>Autoriser les brouillons</span><span class="sw" aria-label="Désactivé"></span></div>
+    </div>
+    <button class="cta">${on ? 'Déconnecter' : `Brancher ${n}`}</button>`;
+  sheet.classList.add('open'); scrim.classList.add('open'); sheet.setAttribute('aria-hidden', 'false');
+  sheet.querySelector('.x').onclick = close;
+}
+function close() { sheet.classList.remove('open'); scrim.classList.remove('open'); sheet.setAttribute('aria-hidden', 'true'); }
+scrim.onclick = close;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); document.getElementById('q').focus(); } });
+document.getElementById('frame').addEventListener('click', e => { const t = e.target.closest('[data-n]'); if (t) open(t.dataset.n); });
+document.getElementById('frame').addEventListener('keydown', e => { const t = e.target.closest('[data-n]'); if (t && e.key === 'Enter') open(t.dataset.n); });
+</script>
+</body></html>

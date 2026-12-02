@@ -8,11 +8,14 @@ import SwiftUI
 enum IslandGlow: Equatable {
     case none, notify, dictation, sent
 
+    /// In the colour chosen in Notch → Appearance (Bobby's coral by default).
     var colors: [Color] {
+        let h = NotchLook.halo
+        let coral = h.id == "coral"
         switch self {
         case .none:      return []
-        case .notify:    return [Color(hex: "#FF7A6B"), Color(hex: "#FFB3A8"), Color(hex: "#FF7A6B")]
-        case .dictation: return [Color(hex: "#FF7A6B"), Color(hex: "#FFC53D"), Color(hex: "#43CFA0"), Color(hex: "#FF7A6B")]
+        case .notify:    return [h.base, h.soft, h.base].map { Color(hex: $0) }
+        case .dictation: return (coral ? ["#FF7A6B", "#FFC53D", "#43CFA0", "#FF7A6B"] : [h.base, h.soft, h.base]).map { Color(hex: $0) }
         case .sent:      return [Color(hex: "#43CFA0"), Color(hex: "#9FF0D0"), Color(hex: "#43CFA0")]
         }
     }
@@ -28,9 +31,11 @@ struct IslandGlowView: View {
         if glow != .none {
             TimelineView(.animation) { ctx in
                 let t = ctx.date.timeIntervalSinceReferenceDate
-                let angle = Angle.degrees(t.truncatingRemainder(dividingBy: 2.4) / 2.4 * 360)
+                // Discreet (Notch → Appearance): still, neither turning nor pulsing.
+                let calm = NotchLook.calm
+                let angle = Angle.degrees(calm ? 0 : t.truncatingRemainder(dividingBy: 2.4) / 2.4 * 360)
                 // A notification pulses; the others hold steady.
-                let pulse = glow == .notify ? 0.55 + 0.45 * abs(sin(t * 2.6)) : 1
+                let pulse = glow == .notify && !calm ? 0.55 + 0.45 * abs(sin(t * 2.6)) : 1
                 let shape = IslandShape(width: width, height: height, cornerRadius: cornerRadius, topRadius: topRadius)
                 let gradient = AngularGradient(colors: glow.colors, center: .center, angle: angle)
                 ZStack {

@@ -125,7 +125,7 @@ struct HubSettingsPage: View {
                             .foregroundColor(HubTheme.accent)
                         Text("hub.cleanup-key")
                             .font(.system(size: 12.5))
-                            .foregroundColor(Color(hex: "#C7CAD0"))
+                            .foregroundColor(HubTheme.body)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         Button(String(localized: "hub.open-settings")) {
@@ -151,7 +151,7 @@ struct HubSettingsPage: View {
                 } else {
                     Text("flow.accessibility")
                         .font(.system(size: 13))
-                        .foregroundColor(Color(hex: "#C7CAD0"))
+                        .foregroundColor(HubTheme.body)
                         .fixedSize(horizontal: false, vertical: true)
                     Button(String(localized: "flow.accessibility-open")) { flow.openAccessibilitySettings() }
                         .buttonStyle(HubButtonStyle(primary: true))
@@ -417,7 +417,7 @@ struct HubKeyCap: View {
             .font(.system(size: 12.5, weight: .semibold))
             .padding(.horizontal, 10)
             .frame(height: 26)
-            .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(0.08)))
+            .background(RoundedRectangle(cornerRadius: 7).fill(HubTheme.ink.opacity(0.08)))
     }
 }
 
@@ -511,7 +511,7 @@ private struct HubEngineRow<Trailing: View>: View {
             Button(action: choose) {
                 HStack(spacing: 12) {
                     ZStack {
-                        Circle().strokeBorder(selected ? HubTheme.accent : Color(hex: "#5A5F68"),
+                        Circle().strokeBorder(selected ? HubTheme.accent : HubTheme.muted,
                                               lineWidth: selected ? 5 : 1.5)
                     }
                     .frame(width: 17, height: 17)

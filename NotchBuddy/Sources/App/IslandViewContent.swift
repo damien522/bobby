@@ -22,6 +22,7 @@ struct IslandViewContent: View {
         case .question:  QuestionView(state: state)
         case .error:     ErrorView(state: state)
         case .finished:  FinishedView(state: state)
+        case .waiting:   WaitingView(state: state)
         case .confused:  ConfusedView()
         case .upload:    UploadView(state: state)
         case .uploading: UploadingView(state: state)
@@ -160,7 +161,7 @@ struct OverviewView: View {
                     } else {
                         // Claude and Codex both on: the header shows only the Claude pill,
                         // Codex is a third row here that opens its own card.
-                        let bothPlans = state.showPlanInNotch && state.planRelayInstalled
+                        let bothPlans = state.showPlanInNotch
                             && state.showCodexPlanInNotch
                         ClaudePlanCardView(usage: state.claudePlanUsage,
                                            codexRow: bothPlans,
@@ -444,7 +445,16 @@ struct ApprovalView: View {
                             .monospacedDigit()
                     }
                 }
-                CodeBlock(text: approval?.command ?? approval?.tool ?? "…")
+                if let why = approval?.explanation, !isPlan {
+                    Text(why)
+                        .font(.system(size: 15, weight: .semibold))
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                // The plain-words line replaces the raw command once the local brain has written it.
+                if approval?.explanation == nil || isPlan {
+                    CodeBlock(text: approval?.command ?? approval?.tool ?? "…")
+                }
                 if isPlan {
                     // The terminal's plan dialog choices, not a tool permission.
                     HStack(spacing: 8) {
@@ -552,7 +562,7 @@ struct QuestionView: View {
                                 .font(.system(size: 10))
                                 .foregroundColor(Color(hex: "#6B7079"))
                         }
-                        Button("Reply in terminal") { HookServer.shared.sendQuestionAsk(for: shownId) }
+                        Button(LocalizedStringKey(isClaudeAppSession(asker) ? "Reply in Claude" : "Reply in terminal")) { HookServer.shared.sendQuestionAsk(for: shownId) }
                             .buttonStyle(.plain)
                             .font(.system(size: 10))
                             .foregroundColor(Color(hex: "#6B7079"))
@@ -789,7 +799,7 @@ struct ErrorView: View {
                                 NotificationCenter.default.post(name: .islandCollapse, object: nil)
                             }
                         }
-                    } else if task?.pill == "agent_claude-desktop" {
+                    } else if isClaudeAppSession(task) {
                         PrimaryButton("Open Claude") {
                             openClaudeDesktopApp()
                             NotificationCenter.default.post(name: .islandCollapse, object: nil)
@@ -822,6 +832,13 @@ private func openSessionApp(_ task: AgentTask?) {
     }
 }
 
+/// A session that runs in the Claude app (Code tab): its cards open Claude, never a terminal.
+func isClaudeAppSession(_ task: AgentTask?) -> Bool {
+    guard let task else { return false }
+    return task.pill == "agent_claude-desktop"
+        || task.sessionBundleId == claudeDesktopBundleId || task.hostApp == claudeDesktopBundleId
+}
+
 /// Brings the Claude desktop app forward (or launches it) — target of the Claude Desktop pill.
 private let claudeDesktopBundleId = "com.anthropic.claudefordesktop"
 
@@ -835,22 +852,32 @@ private func openClaudeDesktopApp() {
 
 struct FinishedView: View {
     @ObservedObject var state: AppState
+    /// The report of the session that finished (frozen), not whatever the pill shows now.
+    private var report: AgentTask? { state.finishedTask ?? state.focusTask }
 
     var body: some View {
         ZStack {
             CardBackground(wash: .green)
             VStack(alignment: .leading, spacing: 5) {
-                AgentWho(task: state.focusTask, label: state.focusTask?.source == .agent ? "finished" : "Claude Code finished")
+                AgentWho(task: report, label: "")
                 Text({
-                    if let fl = state.focusTask?.finalLine { return fl }
-                    if let s = state.focusTask?.steps.last(where: { !$0.isDiffStep }) { return s }
+                    if let fl = report?.finalLine { return fl }
+                    if let s = report?.steps.last(where: { !$0.isDiffStep }) { return s }
                     return String(localized: "Session finished")
                 }())
-                    .font(.system(size: 15, weight: .semibold))
-                    .lineLimit(1)
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .lineLimit(2)
                     .truncationMode(.tail)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let made = Self.produced(report) {
+                    Text(made)
+                        .font(.system(size: 11.5))
+                        .foregroundColor(Color(hex: "#A1A7B0"))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
                 HStack(spacing: 8) {
-                    if state.focusTask?.pill == "agent_claude-desktop" {
+                    if isClaudeAppSession(report) {
                         // Sessions from the Claude desktop app live there, not in a terminal.
                         PrimaryButton("Open Claude") {
                             openClaudeDesktopApp()
@@ -858,9 +885,54 @@ struct FinishedView: View {
                         }
                     } else {
                         PrimaryButton("Open terminal") {
-                            openSessionApp(state.focusTask)
+                            openSessionApp(report)
                             NotificationCenter.default.post(name: .islandCollapse, object: nil)
                         }
+                    }
+                    SecondaryButton("OK") {
+                        NotificationCenter.default.post(name: .islandCollapse, object: nil)
+                    }
+                }
+            }
+            .padding(.leading, 116)
+            .padding(.trailing, 16)
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// « Produit : » the files the turn wrote, then the ones it edited; nil when it touched none.
+    static func produced(_ task: AgentTask?) -> String? {
+        guard let task else { return nil }
+        var names = task.createdFiles.map { ($0 as NSString).lastPathComponent }
+        for step in task.steps { if let d = step.parseDiffStep(), !names.contains(d.filename) { names.append(d.filename) } }
+        guard !names.isEmpty else { return nil }
+        let shown = names.prefix(3).joined(separator: ", ") + (names.count > 3 ? " +\(names.count - 3)" : "")
+        return String(format: String(localized: "finished.produced %@", defaultValue: "Produced: %@"), shown)
+    }
+}
+
+// MARK: - Waiting (a permission asked in another app)
+
+/// The Claude app (or another session's app) asks for a permission in its own window; Bobby can't
+/// answer there, so the card says what waits and opens the app on it.
+struct WaitingView: View {
+    @ObservedObject var state: AppState
+
+    var body: some View {
+        ZStack {
+            CardBackground(wash: .green)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(String(localized: "waiting.title", defaultValue: "Waiting for your OK"))
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundColor(Color(hex: "#F5A524"))
+                Text(state.stripText.isEmpty ? String(localized: "waiting.title", defaultValue: "Waiting for your OK") : state.stripText)
+                    .font(.system(size: 14, weight: .semibold))
+                    .lineLimit(2)
+                HStack(spacing: 8) {
+                    PrimaryButton(String(localized: "waiting.open", defaultValue: "Open to answer")) {
+                        NotificationCenter.default.post(name: .islandOpenWaiting, object: nil)
+                        NotificationCenter.default.post(name: .islandCollapse, object: nil)
                     }
                     SecondaryButton("OK") {
                         NotificationCenter.default.post(name: .islandCollapse, object: nil)

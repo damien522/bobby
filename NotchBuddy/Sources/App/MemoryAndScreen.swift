@@ -173,7 +173,7 @@ enum MemorySearch {
 enum ScreenHelp {
     static func wants(_ text: String) -> Bool {
         let t = text.lowercased().folding(options: .diacriticInsensitive, locale: nil)
-        return t.range(of: #"(comment (je|on|tu) (fais|fait|peux|peut|dois|change|trouve|mets|active|desactive|ajoute|supprime|regle|modifie)|ou (est-ce que )?(je )?(trouve|clique)|ou est (le|la|l)|explique.moi (cet|cette|ce|l.ecran)|c.est quoi (ce|cet|cette) (bouton|ecran|menu|truc|fenetre|option|reglage)|qu.est.ce que je (dois|peux) faire ici|sur (cet|mon) ecran|a l.ecran|aide.moi (a|avec) (cet|cette|ce)|how do i|where is the|what is this (button|screen|menu))"#,
+        return t.range(of: #"(comment (je|on|tu) (fais|fait|peux|peut|dois|change|trouve|mets|active|desactive|ajoute|supprime|regle|modifie)|ou (est-ce que )?(je )?(trouve|clique)|ou est (le|la|l)|explique.moi (cet|cette|ce|l.ecran)|c.est quoi (ce|cet|cette) (bouton|ecran|menu|truc|fenetre|option|reglage)|qu.est.ce que je (dois|peux) faire ici|sur (cet|mon|l.) ?ecran|a l.ecran|cette page|ce que je vois|ce qui est affiche|regarde (mon|l.) ?ecran|on (my|the) screen|this page|aide.moi (a|avec) (cet|cette|ce)|how do i|where is the|what is this (button|screen|menu))"#,
                        options: .regularExpression) != nil
     }
 

@@ -28,9 +28,20 @@ struct BotCanvasView: View {
             let frame = timeline.date
             Canvas { context, size in
                 _ = frame
-                // Bobby doesn't follow the mouse: he looks ahead and glances aside now and then (BotEngine).
-                engine.lookX = engine.glanceX
-                engine.lookY = 0
+                // His eyes (Notch → Appearance): calm (straight ahead), curious (glances aside now
+                // and then, BotEngine), or following the pointer.
+                switch UserDefaults.standard.object(forKey: "notch.eyes") as? Int ?? 1 {
+                case 0:
+                    engine.lookX = 0
+                    engine.lookY = 0
+                case 2:
+                    let p = NSEvent.mouseLocation, f = IslandWindowController.panelFrame
+                    engine.lookX = f == .zero ? 0 : max(-1, min(1, (p.x - f.midX) / 500))
+                    engine.lookY = f == .zero ? 0 : max(-1, min(0.4, (p.y - (f.maxY - 20)) / 400))
+                default:
+                    engine.lookX = engine.glanceX
+                    engine.lookY = 0
+                }
                 engine.particleOverhang = particleOverhang
                 // How the Mac feels (BobbyMood.swift).
                 engine.moodTarget = MachineVitals.shared.mood

@@ -90,6 +90,57 @@ enum ClaudePlanGauge {
         return "#F4505E"
     }
 
+    // MARK: Account usage (the numbers behind /usage, for every session: terminal and Claude app)
+
+    /// Parses Anthropic's /api/oauth/usage answer: { "five_hour": { "utilization": 54.0,
+    /// "resets_at": "2026-01-14T07:00:00.248722+00:00" }, "seven_day": {…} }.
+    static func parseAccount(_ json: [String: Any], now: Date = Date()) -> PlanUsage? {
+        func window(_ raw: Any?) -> PlanWindow? {
+            guard let d = raw as? [String: Any],
+                  let pct = (d["utilization"] as? Double) ?? (d["utilization"] as? Int).map(Double.init),
+                  pct >= 0, let iso = d["resets_at"] as? String, let at = isoDate(iso) else { return nil }
+            return PlanWindow(usedPct: min(100, pct), resetsAt: at)
+        }
+        let fh = window(json["five_hour"]), sd = window(json["seven_day"])
+        guard fh != nil || sd != nil else { return nil }
+        return PlanUsage(fiveHour: fh, sevenDay: sd, updatedAt: now)
+    }
+
+    /// ISO 8601 with or without fractional seconds (Anthropic sends microseconds).
+    static func isoDate(_ s: String) -> Date? {
+        let plain = s.replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression)
+        return ISO8601DateFormatter().date(from: plain)
+    }
+
+    /// Reads the sign-in Claude Code keeps in the Keychain and asks Anthropic for the plan usage.
+    /// nil when Claude Code is not signed in, the token has expired (Claude Code renews it on its
+    /// next run; Bobby never refreshes it, that would sign Claude Code out) or the call fails.
+    static func fetchAccount() async -> PlanUsage? {
+        await Task.detached { () -> PlanUsage? in
+            let p = Process(), out = Pipe()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/security")
+            p.arguments = ["find-generic-password", "-s", "Claude Code-credentials", "-w"]
+            p.standardOutput = out
+            p.standardError = FileHandle.nullDevice
+            do { try p.run() } catch { return nil }
+            let data = out.fileHandleForReading.readDataToEndOfFile()
+            p.waitUntilExit()
+            guard p.terminationStatus == 0,
+                  let creds = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let oauth = creds["claudeAiOauth"] as? [String: Any],
+                  let token = oauth["accessToken"] as? String else { return nil }
+            if let ms = oauth["expiresAt"] as? Double, ms / 1000 < Date().timeIntervalSince1970 { return nil }
+            var req = URLRequest(url: URL(string: "https://api.anthropic.com/api/oauth/usage")!, timeoutInterval: 10)
+            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            req.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")
+            req.setValue("Bobby (macOS)", forHTTPHeaderField: "User-Agent")
+            guard let (body, resp) = try? await URLSession.shared.data(for: req),
+                  (resp as? HTTPURLResponse)?.statusCode == 200,
+                  let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any] else { return nil }
+            return parseAccount(json)
+        }.value
+    }
+
     /// Label shown in the island pill chip.
     static func pillLabel(_ usage: PlanUsage?) -> String {
         guard let usage, let pct = dominantPct(usage) else { return "Claude plan" }

@@ -41,6 +41,8 @@ final class HookServer: @unchecked Sendable {
     /// Permission requests waiting for a click, oldest first; the head is on the card.
     /// Each one holds its nb-hook connection open until it is answered or dropped.
     private var approvals = ApprovalQueue()
+    /// Plain-words explanations of the waiting requests, by request id (filled by the local brain).
+    private var explanations: [UUID: String] = [:]
     /// One read source per queued request: it notices the client hanging up, and its
     /// cancel handler is the only place the request's fd is closed.
     private var approvalSources: [UUID: any DispatchSourceRead] = [:]
@@ -111,7 +113,8 @@ final class HookServer: @unchecked Sendable {
                                               command: head.command, inputKey: head.inputKey,
                                               pillId: head.displayPill, id: head.id,
                                               queueCount: approvals.count,
-                                              projectName: head.projectName, plan: head.plan)
+                                              projectName: head.projectName, plan: head.plan,
+                                              explanation: explanations[head.id])
         state.isPinned = true
         // Approval always forces the island open — the user must be able to respond.
         // Save the focus once, so it comes back when the last request is gone.
@@ -375,7 +378,8 @@ final class HookServer: @unchecked Sendable {
                                                   command: head.command, inputKey: head.inputKey,
                                                   pillId: head.displayPill, id: head.id,
                                                   queueCount: approvals.count,
-                                                  projectName: head.projectName, plan: head.plan)
+                                                  projectName: head.projectName, plan: head.plan,
+                                              explanation: explanations[head.id])
             state.isPinned = true
             withAnimation(.spring(response: 0.5, dampingFraction: 0.72)) { state.focusId = head.displayPill }
             expandIfNeeded(to: .approval)
@@ -443,6 +447,38 @@ final class HookServer: @unchecked Sendable {
             syncPill(pill)
             clearPillBadge(id: pill)
         }
+    }
+
+    /// The usual requests, said by hand (the local brain guesses wrong on them): « Permet de … ».
+    static func plainWords(tool: String, command: String?) -> String? {
+        switch tool {
+        case "Write":    return "Permet de créer ou remplacer un fichier."
+        case "Edit", "MultiEdit": return "Permet de modifier un fichier."
+        case "WebFetch": return "Permet de lire une page sur internet."
+        case "WebSearch": return "Permet de faire une recherche sur internet."
+        default: break
+        }
+        guard tool == "Bash", let cmd = command?.trimmingCharacters(in: .whitespaces) else { return nil }
+        let rules: [(String, String)] = [
+            ("git push", "Permet d'envoyer ton code sur GitHub."),
+            ("git commit", "Permet d'enregistrer une version de ton code, sur ton Mac."),
+            ("git pull", "Permet de récupérer les dernières versions du code depuis GitHub."),
+            ("git reset --hard", "Permet d'effacer les changements pas enregistrés du code."),
+            ("git checkout", "Permet de changer de version du code."),
+            ("git add", "Permet de préparer des fichiers pour la prochaine version du code."),
+            ("gh pr create", "Permet d'ouvrir une demande de mise à jour sur GitHub."),
+            ("gh pr merge", "Permet d'intégrer une mise à jour au code principal sur GitHub."),
+            ("rm ", "Permet de supprimer des fichiers."),
+            ("npm install", "Permet d'installer les outils dont le projet a besoin."),
+            ("pnpm install", "Permet d'installer les outils dont le projet a besoin."),
+            ("brew install", "Permet d'installer un logiciel sur ton Mac."),
+            ("pip install", "Permet d'installer des outils Python."),
+            ("shopify theme push", "Permet d'envoyer le thème sur ta boutique Shopify."),
+            ("shopify theme publish", "Permet de mettre ce thème en ligne sur ta boutique."),
+            ("vercel deploy", "Permet de mettre le site en ligne."),
+            ("curl ", "Permet de contacter un site internet."),
+        ]
+        return rules.first { cmd.hasPrefix($0.0) }?.1
     }
 
     /// Called by QuestionView "Reply in terminal" button: question `id` (the card's when nil)
@@ -871,6 +907,10 @@ final class HookServer: @unchecked Sendable {
             }
 
         case "Stop":
+            #if !APPSTORE
+            // A session Bobby ran with no window: done, it goes into the Claude app's history.
+            if BackgroundClaude.shared.isBackground(sessionId) { BackgroundClaude.shared.handOverToApp(sessionId) }
+            #endif
             // Each session finishes on its own: its sound, its "finished", its last message,
             // even while a sibling behind the same pill is still working. For a moment the pill
             // shows the session that finished (SessionBoard.finishMoment), then the busy one again.
@@ -893,8 +933,23 @@ final class HookServer: @unchecked Sendable {
             let finished = board.poppedPill(pill: agentId, session: key) ?? agentId
             if !terminalInFront { SoundEngine.shared.play("finish") }
             AppReview.noteFinished()
-            if !terminalInFront && showsAlert(for: finished, focused: state.focusId == finished) {
+            // Every finish opens the notch on its card (what is done, what it produced), whichever pill.
+            if !terminalInFront && showsAlert(for: finished, focused: state.focusId == finished, always: true) {
+                state.finishedTask = state.tasks.first { $0.id == finished } ?? state.focusTask
                 expandIfNeeded(to: .finished)
+                #if !APPSTORE
+                // The local brain turns the last message into a short « what is done »; the card updates.
+                if LocalBrain.isActive, !rawFinal.isEmpty {
+                    Task { @MainActor in
+                        guard let what = await LocalBrainServer.shared.quick(
+                            system: "Résume en une ou deux phrases courtes (30 mots au plus) ce que cette session vient de terminer. Pas de liste, pas de préambule.",
+                            prompt: String(rawFinal.prefix(3000)), maxTokens: 90, timeout: 15), !what.isEmpty else { return }
+                        self.board.amend(pill: agentId, session: key) { if $0.endedAt == now { $0.finalLine = DiffEngine.toOneLine(what) } }
+                        if AppState.shared.finishedTask?.id == finished { AppState.shared.finishedTask?.finalLine = DiffEngine.toOneLine(what) }
+                        self.syncPill(agentId)
+                    }
+                }
+                #endif
             } else {
                 setPillBadge(id: finished, badge: .finished)
                 let project = display.projectName
@@ -1039,10 +1094,10 @@ final class HookServer: @unchecked Sendable {
     /// the pill that was shown comes back when the island closes. Never over an approval, a
     /// question, or a card the user is busy in (chat, mail, settings…).
     @MainActor
-    private func showsAlert(for pill: String, focused: Bool) -> Bool {
+    private func showsAlert(for pill: String, focused: Bool, always: Bool = false) -> Bool {
         if focused { return true }
         let state = AppState.shared
-        guard state.alertsFromAllPills, state.pendingApproval == nil, state.pendingQuestion == nil else { return false }
+        guard always || state.alertsFromAllPills, state.pendingApproval == nil, state.pendingQuestion == nil else { return false }
         if state.mode == .expanded, ![IslandView.overview, .finished, .error, .empty].contains(state.view) { return false }
         if focusBeforeAlert == nil { focusBeforeAlert = state.focusId }
         alertPill = pill
@@ -1135,13 +1190,18 @@ final class HookServer: @unchecked Sendable {
         let isHermesRequest  = rawAgent == "hermes"
             && UserDefaults.standard.bool(forKey: "hermesApprovalsEnabled")
             && (payload["bobby_has_transport"] as? Bool == true)
+        // A session of the Claude app (Code tab): Claude Code asks Bobby before the app shows its
+        // prompt, so Allow / Deny on the card answer it; Bobby's timeout hands it back to the app.
+        let isClaudeAppRequest = rawAgent == "claude-desktop"
         #else
         let isCodexRequest   = false
         let isCopilotRequest = false
         let isMuseRequest    = false
         let isHermesRequest  = false
+        let isClaudeAppRequest = false
         #endif
-        if !isCodexRequest && !isCopilotRequest && !isMuseRequest && !isHermesRequest && Self.validateAgent(rawAgent) != nil {
+        if !isCodexRequest && !isCopilotRequest && !isMuseRequest && !isHermesRequest && !isClaudeAppRequest && Self.validateAgent(rawAgent) != nil {
+            nbLog("PermissionRequest from \(rawAgent): answered ask (asked in its own app)")
             Task.detached { [weak self] in
                 self?.sendLine(fd: fd, text: #"{"permissionDecision":"ask"}"#)
                 close(fd)
@@ -1161,6 +1221,8 @@ final class HookServer: @unchecked Sendable {
             pillId = "agent_hermes"
         } else if isCursorEditor {
             pillId = "agent_cursor"
+        } else if isClaudeAppRequest {
+            pillId = "agent_claude-desktop"
         } else {
             pillId = "integration_claude"
         }
@@ -1170,7 +1232,7 @@ final class HookServer: @unchecked Sendable {
         // Bobby's own background sessions have no window: their cards always come to the notch.
         let isTerminal = terminalHost != nil
             && (ClaudeHost.terminalCardsEnabled || terminalHost?.bundleId == "fr.damien.bobby")
-        guard isCodexRequest || isCopilotRequest || isMuseRequest || isHermesRequest || isCursorEditor || isVSCodeEditor || isTerminal else {
+        guard isCodexRequest || isCopilotRequest || isMuseRequest || isHermesRequest || isClaudeAppRequest || isCursorEditor || isVSCodeEditor || isTerminal else {
             Task.detached { [weak self] in
                 self?.sendLine(fd: fd, text: #"{"permissionDecision":"ask"}"#)
                 close(fd)
@@ -1207,6 +1269,7 @@ final class HookServer: @unchecked Sendable {
         // A plan is too long for the card: show its title.
         let command = tool == "ExitPlanMode"
             ? Self.planTitle(toolInput["plan"] as? String)
+            : tool.hasPrefix(ConnectorRules.prefix) ? ConnectorRules.describe(tool, toolInput)
             : toolInput["command"] as? String ?? tool
 
         // Several requests can wait at once (several sessions or agents): they queue, the
@@ -1238,6 +1301,26 @@ final class HookServer: @unchecked Sendable {
                                                         bundleId: bundleId),
                    working: true, externalAgent: nil)
         syncPill(pillId)
+        #if !APPSTORE
+        // The card shows the raw command at once; the local brain then says what it does, in plain words.
+        if tool != "ExitPlanMode", let known = Self.plainWords(tool: tool, command: toolInput["command"] as? String) {
+            explanations[entry.id] = known
+            state.pendingApproval?.explanation = state.pendingApproval?.id == entry.id ? known : state.pendingApproval?.explanation
+        } else if tool != "ExitPlanMode", LocalBrain.isActive {
+            let id = entry.id
+            let raw = String(((try? JSONSerialization.data(withJSONObject: toolInput, options: .sortedKeys))
+                .flatMap { String(data: $0, encoding: .utf8) } ?? command).prefix(1500))
+            Task { @MainActor in
+                guard let text = await LocalBrainServer.shared.quick(
+                    system: "Une IA de code demande la permission de faire une action sur le Mac. Dis ce que ça fait, pour quelqu'un qui ne code pas, en une phrase de 15 mots au plus qui commence par « Permet de ». Mots de tous les jours, aucun terme technique, aucune commande, aucun nom d'outil. Exemples : git push → Permet d'envoyer ton code sur GitHub. rm -rf build → Permet de supprimer le dossier build. npm install → Permet d'installer les outils dont le projet a besoin.",
+                    prompt: "Outil : \(tool)\nDossier : \(cwd)\nDétails : \(raw)", maxTokens: 70, timeout: 12),
+                      !text.isEmpty else { return }
+                if self.explanations.count > 50 { self.explanations.removeAll() }
+                self.explanations[id] = DiffEngine.toOneLine(text)
+                if AppState.shared.pendingApproval?.id == id { AppState.shared.pendingApproval?.explanation = self.explanations[id] }
+            }
+        }
+        #endif
         SoundEngine.shared.play("approval")
 
         // Monitor fd: if the agent closes the connection (answered in its own UI), drop the
@@ -1433,6 +1516,10 @@ final class HookServer: @unchecked Sendable {
             return
         }
 
+        // « Toujours » on a Bobby agent's connector tool: the tool's rule becomes "Toujours autoriser".
+        if decision == "always", head.sessionId.hasPrefix("agent-"), head.tool.hasPrefix(ConnectorRules.prefix) {
+            ConnectorRules.set(head.tool, .allow)
+        }
         let json: String
         switch decision {
         case "allow":  json = #"{"permissionDecision":"allow"}"#

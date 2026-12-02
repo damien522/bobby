@@ -245,7 +245,7 @@ struct HubSearchField: View {
         .padding(.horizontal, 10)
         .frame(height: 32)
         .background(RoundedRectangle(cornerRadius: 9).fill(HubTheme.card))
-        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(focused ? HubTheme.accent.opacity(0.6) : Color.white.opacity(0.07)))
+        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(focused ? HubTheme.accent.opacity(0.6) : HubTheme.ink.opacity(0.07)))
     }
 }
 
@@ -305,7 +305,7 @@ private struct HubSearchRow: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(RoundedRectangle(cornerRadius: 9)
-                .fill(Color.white.opacity(selected ? 0.08 : (hover ? 0.04 : 0))))
+                .fill(HubTheme.ink.opacity(selected ? 0.08 : (hover ? 0.04 : 0))))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

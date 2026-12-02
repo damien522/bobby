@@ -45,6 +45,9 @@ struct MailTriageSettings: Codable, Equatable, Sendable {
     /// Addresses or domains ("@client.fr"): always important, never moved by a rule.
     var vip: [String] = []
     var rules: [MailRule] = []
+    /// The sorted mailbox is Gmail (through the Gmail connector) instead of Apple Mail; nil reads as
+    /// Apple Mail (optional so the settings saved before it still load).
+    var gmail: Bool? = nil
 }
 
 /// What the triage knows about a message when it decides.

@@ -63,6 +63,13 @@ targets:
       - path: Resources/sounds
         buildPhase: resources
         type: folder
+      - path: Resources/ConnectorLogos
+        buildPhase: resources
+        type: folder
+      # Agents → Workspace: the office page (HubWorkspace.swift)
+      - path: Resources/Workspace
+        buildPhase: resources
+        type: folder
       - path: Resources/Localizable.xcstrings
         buildPhase: resources
       # What's new after an update, once in the notch (WhatsNewViews.swift; GitHub build)

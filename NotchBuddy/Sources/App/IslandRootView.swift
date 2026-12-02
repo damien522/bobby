@@ -135,8 +135,8 @@ struct IslandContainer: View {
                 if greetingActive {
                     // Greeting canvas: fixed 640-wide, centered by offset so x=320 aligns with island center
                     GreetingCanvasView(state: state)
-                        .frame(width: IslandConst.expandedWidth, height: 150)
-                        .offset(x: (islandWidth - IslandConst.expandedWidth) / 2)
+                        .frame(width: 640, height: 150)
+                        .offset(x: (islandWidth - 640) / 2)
                         .clipShape(IslandShape(width: islandWidth, height: islandHeight,
                                               cornerRadius: cornerRadius, topRadius: islandTopRadius))
                         .transition(.opacity)
@@ -649,7 +649,7 @@ struct CountdownBar: View {
             if barWidth != 0 { barWidth = 0 }
             return
         }
-        let autoClose = state.autoCloseInterval
+        let autoClose = state.foldDelay
         let window = min(10.0, autoClose * 0.6)
         let elapsed = Date.now.timeIntervalSince(state.lastActivity)
         let remaining = autoClose - elapsed
@@ -767,7 +767,7 @@ struct IslandHeader: View {
                 #if !APPSTORE
                 // Claude and Codex both on: only Claude here (two pills and the icons do not
                 // clear the notch); Codex is a row in the Claude plan card.
-                if state.view == .overview && state.showPlanInNotch && state.planRelayInstalled {
+                if state.view == .overview && state.showPlanInNotch {
                     ClaudePlanHeaderPill(state: state)
                 } else if state.view == .overview && state.showCodexPlanInNotch {
                     ClaudePlanHeaderPill(state: state, codex: true)
@@ -879,7 +879,7 @@ struct ClaudePlanHeaderPill: View {
                 state.planDetailIsCodex = codex
                 state.showingPlanDetail = !open
             }
-            if codex { state.refreshCodexPlanUsage() }
+            if codex { state.refreshCodexPlanUsage() } else { state.refreshClaudePlanUsage() }
         }) {
             HStack(spacing: 4) {
                 Circle()

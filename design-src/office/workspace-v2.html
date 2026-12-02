@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bobby workspace v2</title>
+<style>
+  :root { --win: #12141B; --panel: #181B24; --hair: #262B37; --ink: #F3F2F6; --mist: #A7ADBA; --fog: #8D93A2;
+          --coral: #FF7A6B; --mint: #43CFA0; --blue: #5AB8FF; --violet: #A78BFA; --amber: #F7B32B; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #C9CED8; font: 14px/1.45 ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; color: var(--ink); }
+  .win { max-width: 1200px; margin: 24px auto; background: var(--win); border-radius: 22px; overflow: hidden; box-shadow: 0 30px 80px rgba(10,14,25,.35);
+         display: grid; grid-template-columns: 1fr 330px; }
+  .left { padding: 20px 22px 18px; }
+  .bar { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .bar h1 { font-size: 22px; margin: 0; }
+  .bar span { color: var(--mist); }
+  svg#office { width: 100%; display: block; border-radius: 18px; box-shadow: 0 0 0 1px #262B37; }
+  .agent { cursor: pointer; outline: none; }
+  .agent:focus-visible .ring, .agent.sel .ring { opacity: 1; }
+  .ring { opacity: 0; transition: opacity .2s; }
+  .walker { transition: transform 2.4s cubic-bezier(.45,.05,.4,1); }
+  @keyframes type { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+  @keyframes hopk { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-9px); } }
+  @keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, .98); } }
+  @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+  @keyframes dots { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+  @keyframes steam { 0% { transform: translateY(0); opacity: .0; } 30% { opacity: .7; } 100% { transform: translateY(-14px); opacity: 0; } }
+  @keyframes glow { 0%, 100% { opacity: .55; } 50% { opacity: .9; } }
+  @keyframes walkbob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-4px) rotate(3deg); } }
+  .hands { animation: type .28s ease-in-out infinite; }
+  .hands.b { animation-delay: -.14s; }
+  .hop { animation: hopk 1s ease-in-out infinite; }
+  .breathe { animation: breathe 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center bottom; }
+  .eyes { animation: blink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
+  .dot { animation: dots 1.2s infinite; } .dot:nth-child(2) { animation-delay: .2s; } .dot:nth-child(3) { animation-delay: .4s; }
+  .steam { animation: steam 2.4s infinite; } .steam.b { animation-delay: -1.2s; }
+  .screen { animation: glow 2s ease-in-out infinite; }
+  .walking { animation: walkbob .4s ease-in-out infinite; }
+
+  .legend { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--mist); padding: 4px 10px; border: 1px solid var(--hair); border-radius: 99px; }
+  .legend i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+
+  aside { background: var(--panel); border-left: 1px solid var(--hair); padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .who { display: flex; align-items: center; gap: 12px; }
+  .who b { display: block; font-size: 17px; } .who small { color: var(--fog); }
+  .state { align-self: flex-start; padding: 3px 11px; border-radius: 99px; font-size: 12px; font-weight: 650; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+  .box { background: #1E222D; border: 1px solid var(--hair); border-radius: 14px; padding: 12px 14px; }
+  .box h3, aside h3 { margin: 0 0 4px; font-size: 12.5px; color: var(--fog); font-weight: 600; }
+  .box p { margin: 0; }
+  .steps { display: grid; gap: 9px; font-size: 13.5px; }
+  .steps div { display: flex; gap: 9px; }
+  .steps .ok { color: var(--mist); } .steps .ok::before { content: "✓"; color: var(--mint); font-weight: 700; }
+  .steps .now::before { content: ""; width: 9px; height: 9px; margin: 5px 1px 0; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 28%, transparent); flex: none; }
+  .steps .todo { color: var(--fog); } .steps .todo::before { content: "○"; }
+  .subs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .subs span { font-size: 12.5px; padding: 4px 10px; border-radius: 99px; background: #1E222D; border: 1px solid var(--hair); }
+  .acts { display: flex; gap: 8px; margin-top: auto; }
+  .btn { flex: 1; white-space: nowrap; text-align: center; padding: 9px; border-radius: 99px; border: 1px solid var(--hair); font-weight: 650; font-size: 13px; cursor: pointer; }
+  .btn.main { background: var(--coral); color: #1C0E0B; border-color: var(--coral); }
+  .note { max-width: 1200px; margin: 0 auto 30px; color: #3A4152; font-size: 13px; padding: 0 16px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="left">
+    <div class="bar"><h1>Workspace</h1><span id="count"></span></div>
+    <svg id="office" viewBox="0 0 960 600" role="img" aria-label="Le bureau des agents"></svg>
+    <div class="legend">
+      <span><i style="background:var(--blue)"></i>Travaille · au bureau</span>
+      <span><i style="background:var(--violet)"></i>Réfléchit · au tableau</span>
+      <span><i style="background:var(--coral)"></i>Attend ton accord · à la porte</span>
+      <span><i style="background:var(--mint)"></i>Fini · au salon</span>
+      <span><i style="background:#6B7080"></i>Hors ligne · éteint</span>
+    </div>
+  </div>
+  <aside id="panel"></aside>
+</div>
+<p class="note">Maquette v2 : vue du dessus inclinée, tout dessiné dans le code. Clique un Bobby. Toutes les 7 s, un sous-agent entre par la porte et rejoint un bureau libre. « Autoriser » sur le Bobby à la porte l'envoie travailler.</p>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('office');
+const shade = (hex, k) => { // k < 0 darker, > 0 lighter
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255;
+  const f = v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k);
+  return '#' + [f(r), f(g), f(b)].map(v => v.toString(16).padStart(2, '0')).join('');
+};
+
+// ---------- The room (drawn once): warm and bright, the back wall up top ----------
+let defs = `<defs>
+  <linearGradient id="plank" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9D2B0"/><stop offset="1" stop-color="#DFC39C"/></linearGradient>
+  <pattern id="planks" width="160" height="34" patternUnits="userSpaceOnUse"><rect width="160" height="34" fill="url(#plank)"/>
+    <path d="M0 33.5H160M70 0V34" stroke="#CFAF85" stroke-width="1.2" opacity=".7"/><path d="M20 12q30 -3 60 0" stroke="#D8B98F" stroke-width="1" fill="none" opacity=".5"/></pattern>
+  <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6EFE6"/><stop offset="1" stop-color="#EFE5D9"/></linearGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E7C49A"/><stop offset="1" stop-color="#D7AE7E"/></linearGradient>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9CC9FF"/><stop offset="1" stop-color="#CFE5FF"/></linearGradient>
+  <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6DA" stop-opacity=".55"/><stop offset="1" stop-color="#FFF6DA" stop-opacity="0"/></linearGradient>
+  <radialGradient id="lamp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFE3A8" stop-opacity=".55"/><stop offset="1" stop-color="#FFE3A8" stop-opacity="0"/></radialGradient>
+  <filter id="soft" x="-20%" y="-20%" width="140%" height="170%"><feDropShadow dx="0" dy="7" stdDeviation="6" flood-color="#8A6440" flood-opacity=".28"/></filter>
+</defs>`;
+const room = `
+  <rect width="960" height="600" rx="18" fill="url(#planks)"/>
+  <!-- back wall: wainscot, skirting -->
+  <rect x="0" y="0" width="960" height="128" fill="url(#wall)"/>
+  <rect x="0" y="92" width="960" height="36" fill="#E9DCCB"/><rect x="0" y="124" width="960" height="8" fill="#D9C4AA"/>
+  <!-- door with its sign, and the welcome mat -->
+  <g filter="url(#soft)"><path d="M38 128V58a34 34 0 0 1 68 0v70z" fill="#D7AE7E"/><path d="M46 128V60a26 26 0 0 1 52 0v68z" fill="#E7C49A"/>
+    <circle cx="90" cy="96" r="3.5" fill="#A07A50"/></g>
+  <rect x="34" y="8" width="76" height="18" rx="9" fill="#FF7A6B"/><text x="72" y="21" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">ACCUEIL</text>
+  <rect x="34" y="140" width="76" height="34" rx="12" fill="#FF7A6B" opacity=".35"/>
+  <!-- whiteboard -->
+  <g filter="url(#soft)"><rect x="140" y="20" width="160" height="82" rx="8" fill="#FFFFFF" stroke="#D9C4AA" stroke-width="3"/>
+    <g stroke="#6E9DF2" stroke-width="2.4" fill="none"><rect x="156" y="34" width="28" height="18" rx="4"/><rect x="206" y="34" width="28" height="18" rx="4"/><rect x="256" y="34" width="28" height="18" rx="4"/><path d="M184 43h22M234 43h22"/></g>
+    <path d="M160 72h96M160 86h60" stroke="#FF8E80" stroke-width="3" stroke-linecap="round"/></g>
+  <!-- two windows and their light on the floor -->
+  ${[360, 520].map(x => `<path d="M${x} 128 L${x + 110} 128 L${x + 150} 330 L${x - 30} 330Z" fill="url(#beam)"/>
+     <g filter="url(#soft)"><rect x="${x}" y="22" width="110" height="74" rx="10" fill="#fff"/><rect x="${x + 7}" y="29" width="96" height="60" rx="6" fill="url(#sky)"/>
+     <ellipse cx="${x + 34}" cy="70" rx="18" ry="7" fill="#fff" opacity=".9"/><ellipse cx="${x + 74}" cy="50" rx="14" ry="5" fill="#fff" opacity=".8"/>
+     <path d="M${x + 55} 29V89M${x + 7} 59H${x + 103}" stroke="#fff" stroke-width="4"/></g>`).join('')}
+  <!-- kanban -->
+  <g filter="url(#soft)"><rect x="700" y="16" width="200" height="90" rx="8" fill="#FFFFFF" stroke="#D9C4AA" stroke-width="3"/>
+    ${[0, 1, 2].map(c => `<rect x="${712 + c * 62}" y="26" width="54" height="9" rx="4" fill="${['#A78BFA', '#FF7A6B', '#43CFA0'][c]}"/>` +
+      [0, 1, 2].slice(0, 3 - c).map(r => `<rect x="${716 + c * 62}" y="${42 + r * 20}" width="46" height="15" rx="3" fill="${['#FFE58F', '#FFC9C2', '#C9E4FF', '#D9CCFF'][(c + r) % 4]}"/>`).join('')).join('')}</g>
+  <!-- rug under the desks -->
+  <rect x="236" y="210" width="488" height="300" rx="44" fill="#D9E4F7"/>
+  <rect x="252" y="226" width="456" height="268" rx="32" fill="none" stroke="#C3D3EF" stroke-width="4" stroke-dasharray="1 12" stroke-linecap="round"/>
+  <!-- lounge -->
+  <circle cx="900" cy="470" r="120" fill="url(#lamp)"/>
+  <g filter="url(#soft)">
+    <rect x="752" y="452" width="176" height="74" rx="24" fill="#F07D70"/><rect x="752" y="430" width="176" height="38" rx="18" fill="#FF9184"/>
+    <rect x="742" y="440" width="26" height="84" rx="13" fill="#E26E61"/><rect x="912" y="440" width="26" height="84" rx="13" fill="#E26E61"/>
+    <ellipse cx="840" cy="566" rx="50" ry="20" fill="url(#wood)"/><circle cx="858" cy="560" r="8" fill="#fff"/><circle cx="858" cy="560" r="5" fill="#A0704A"/>
+    <rect x="930" y="500" width="10" height="66" rx="5" fill="#B48A5E"/><path d="M916 488h38l-6 22h-26z" fill="#FFE2A8"/>
+  </g>
+  <!-- coffee corner -->
+  <g filter="url(#soft)"><rect x="96" y="468" width="92" height="62" rx="12" fill="url(#wood)"/><rect x="96" y="522" width="92" height="12" rx="6" fill="#C79B6B"/>
+    <rect x="112" y="430" width="40" height="48" rx="8" fill="#4A5166"/><rect x="118" y="440" width="28" height="12" rx="3" fill="#43CFA0" opacity=".8"/>
+    <circle cx="164" cy="470" r="9" fill="#fff"/><circle cx="164" cy="470" r="6" fill="#A0704A"/></g>
+  <text x="142" y="560" text-anchor="middle" font-size="11" font-weight="700" fill="#A07A50">Pause café</text>
+  <!-- plants -->
+  ${[[50, 470], [930, 170], [320, 150], [660, 150], [230, 560]].map(([x, y]) => `<g filter="url(#soft)"><path d="M${x - 15} ${y}h30l-4 22h-22z" fill="#E8A27E"/>
+     <circle cx="${x - 10}" cy="${y - 8}" r="13" fill="#4DB487"/><circle cx="${x + 10}" cy="${y - 6}" r="12" fill="#5CC596"/><circle cx="${x}" cy="${y - 20}" r="13" fill="#6BD3A4"/></g>`).join('')}
+`;
+
+// Desks: 2 rows x 3, facing you; Bobby sits behind, the desk hides his lower half.
+const DESKS = [[340, 300], [480, 300], [620, 300], [340, 440], [480, 440], [620, 440]];
+const deskBack = ([x, y]) => `<g filter="url(#soft)"><rect x="${x - 24}" y="${y - 96}" width="48" height="40" rx="16" fill="#8E97AE"/><rect x="${x - 18}" y="${y - 90}" width="36" height="28" rx="12" fill="#A3ACC1"/></g>`;
+const deskFront = ([x, y], color) => `<g filter="url(#soft)">
+  <rect x="${x - 64}" y="${y - 28}" width="128" height="40" rx="12" fill="url(#wood)"/>
+  <rect x="${x - 64}" y="${y + 6}" width="128" height="18" rx="8" fill="#C79B6B"/>
+  <rect x="${x - 30}" y="${y - 36}" width="60" height="16" rx="5" fill="#E8EBF2"/>
+  <rect x="${x - 26}" y="${y - 33}" width="52" height="10" rx="3" fill="${color || '#B9C0CF'}" class="${color ? 'screen' : ''}" opacity="${color ? .6 : .35}"/>
+  <path d="M${x - 2} ${y - 28}q2 -3 4 0q2 3 4 0" stroke="#fff" stroke-width="1.6" fill="none" opacity=".9"/>
+  <rect x="${x - 34}" y="${y - 24}" width="68" height="10" rx="3" fill="#D3D8E3"/>
+  <rect x="${x + 40}" y="${y - 22}" width="14" height="16" rx="4" fill="#fff"/>
+  ${color ? `<ellipse cx="${x}" cy="${y - 20}" rx="44" ry="12" fill="${color}" opacity=".12"/>` : ''}
+</g>`;
+
+// ---------- Bobby, drawn in the room's style ----------
+function bobby(color, { scale = 1, mood = 'happy' } = {}) {
+  const d = shade(color, -.28), l = shade(color, .35);
+  const id = 'g' + Math.random().toString(36).slice(2, 7);
+  return `<g transform="scale(${scale})">
+    <defs><radialGradient id="${id}" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="${l}"/><stop offset=".45" stop-color="${color}"/><stop offset="1" stop-color="${d}"/></radialGradient></defs>
+    <g class="breathe">
+      <path d="M-30 18 C-44 18 -46 -6 -30 -10 C-34 -32 -10 -42 2 -30 C8 -48 36 -46 38 -24 C56 -24 58 4 44 12 C50 26 34 32 26 28 C16 36 -8 36 -16 28 C-24 32 -34 28 -30 18Z" fill="url(#${id})"/>
+      <ellipse cx="-6" cy="-30" rx="12" ry="5" fill="#fff" opacity=".35" transform="rotate(-18 -6 -30)"/>
+      <ellipse cx="-20" cy="10" rx="6" ry="3.6" fill="#FF9FB0" opacity=".7"/><ellipse cx="30" cy="10" rx="6" ry="3.6" fill="#FF9FB0" opacity=".7"/>
+      <g class="eyes">${mood === 'sleep'
+        ? '<path d="M-12 -4q5 4 10 0M14 -4q5 4 10 0" stroke="#1E1B26" stroke-width="3" fill="none" stroke-linecap="round"/>'
+        : '<ellipse cx="-6" cy="-4" rx="6.5" ry="8.5" fill="#1E1B26"/><ellipse cx="18" cy="-4" rx="6.5" ry="8.5" fill="#1E1B26"/><circle cx="-8" cy="-8" r="2.6" fill="#fff"/><circle cx="16" cy="-8" r="2.6" fill="#fff"/>'}</g>
+      ${mood === 'worried' ? '<path d="M0 14q6 -4 12 0" stroke="#1E1B26" stroke-width="3" fill="none" stroke-linecap="round"/>'
+        : '<path d="M0 12q6 5 12 0" stroke="#1E1B26" stroke-width="3" fill="none" stroke-linecap="round"/>'}
+    </g></g>`;
+}
+
+// ---------- Agents ----------
+const C = { coral: '#FF7A6B', blue: '#5AB8FF', mint: '#43CFA0', violet: '#A78BFA', amber: '#F7B32B', grey: '#6B7080' };
+const agents = [
+  { id: 'a1', name: 'Bobby for Mac', tool: 'Claude Code · Opus', color: 'blue', state: 'work', desk: 0,
+    task: 'Coder la nouvelle navigation de Bobby', steps: [['ok', 'Lit FlowHub.swift'], ['ok', 'Écrit la maquette'], ['now', 'Compile Bobby'], ['todo', 'Vérifie à l\'écran']] },
+  { id: 'a5', name: 'Codex · refacto', tool: 'Codex', color: 'amber', state: 'work', desk: 2,
+    task: 'Ranger les tickets du sprint', steps: [['ok', 'Lit les tickets'], ['now', 'Écrit les correctifs']] },
+  { id: 'a3', name: 'Veille concurrents', tool: 'Mes agents · Sonnet', color: 'violet', state: 'think',
+    task: 'Prix et nouveautés de 5 marques', steps: [['ok', 'Liste les 5 marques'], ['now', 'Prépare le plan de recherche'], ['todo', 'Lance des sous-agents']] },
+  { id: 'a2', name: 'Analyse page produit', tool: 'Claude Code · Sonnet', color: 'coral', state: 'wait',
+    task: 'Analyser la page produit Reclaim et proposer un titre', steps: [['ok', 'Lit la page produit'], ['ok', 'Compare 3 concurrents'], ['now', 'Veut envoyer un mail à Émilien']],
+    ask: 'Gmail · Envoyer un mail · emilien@… · « Nouveau titre page produit »' },
+  { id: 'a4', name: 'Agent SAV', tool: 'Mes agents · 9:00', color: 'mint', state: 'done',
+    task: 'Trier la boîte SAV et préparer les réponses', steps: [['ok', '42 mails triés'], ['ok', '6 brouillons prêts']] },
+];
+const STATE = { walk: 'Arrive', work: 'Travaille', think: 'Réfléchit', wait: 'Attend ton accord', done: 'Fini', off: 'Hors ligne' };
+let sel = 'a1';
+
+function spot(a) {
+  if (a.state === 'work') { const [x, y] = DESKS[a.desk]; return [x, y - 56]; }
+  if (a.state === 'think') return [a.small ? 270 : 232, 176];
+  if (a.state === 'walk') return [128, 150];
+  if (a.state === 'wait') return [70, 172];
+  if (a.state === 'done') return [840, 458];
+  return [80, 520];
+}
+
+function drawAgent(a, part = 'all') {
+  const [x, y] = spot(a), col = C[a.color], s = a.small ? .72 : 1;
+  const ring = `<ellipse class="ring" cx="0" cy="34" rx="${46 * s}" ry="${12 * s}" fill="none" stroke="${col}" stroke-width="3"/>`;
+  const shadow = `<ellipse cx="0" cy="34" rx="${36 * s}" ry="${8 * s}" fill="#8A6440" opacity=".25"/>`;
+  let body = '', extra = '';
+  if (a.state === 'work') {
+    body = bobby(col, { scale: s });
+    extra = `<g class="hands"><ellipse cx="${-20 * s}" cy="${36 * s}" rx="${8 * s}" ry="${6 * s}" fill="${shade(col, -.1)}"/></g>
+             <g class="hands b"><ellipse cx="${22 * s}" cy="${36 * s}" rx="${8 * s}" ry="${6 * s}" fill="${shade(col, -.1)}"/></g>`;
+  } else if (a.state === 'think') {
+    body = bobby(col, { scale: s }) + `<g transform="translate(${40 * s},${-46 * s})"><rect x="-4" y="-14" width="44" height="22" rx="11" fill="#F4F3F7"/>
+      <circle class="dot" cx="8" cy="-3" r="3" fill="#6B7080"/><circle class="dot" cx="18" cy="-3" r="3" fill="#6B7080"/><circle class="dot" cx="28" cy="-3" r="3" fill="#6B7080"/></g>`;
+  } else if (a.state === 'wait') {
+    body = `<g class="hop">${bobby(col, { scale: s, mood: 'worried' })}<g transform="translate(${-46 * s},${-20 * s})"><circle r="11" fill="#FF453A"/><text y="5" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">!</text></g></g>`;
+  } else if (a.state === 'walk') {
+    body = `<g class="walking">${bobby(col, { scale: s })}</g>`;
+  } else if (a.state === 'done') {
+    body = `<g transform="rotate(-12)">${bobby(col, { scale: s, mood: 'sleep' })}</g>
+      <g transform="translate(50,0)"><path class="steam" d="M0 0q-4 -6 0 -12" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/><path class="steam b" d="M6 0q-4 -6 0 -12" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/></g>`;
+  }
+  if (part === 'hands') return `<g class="agent" data-id="${a.id}" style="pointer-events:none"><g style="transform: translate(${x}px, ${y}px)">${extra}</g></g>`;
+  return `<g class="agent ${sel === a.id ? 'sel' : ''}" data-id="${a.id}" tabindex="0" role="button" aria-label="${a.name}, ${STATE[a.state]}">
+    <g class="walker" style="transform: translate(${x}px, ${y}px)">${a.state === 'work' ? '' : shadow}${ring}${body}${part === 'all' ? extra : ''}
+      <g transform="translate(0,${a.state === 'work' ? -62 : -64})"><rect x="${-a.name.length * 3.4 - 10}" y="-13" width="${a.name.length * 6.8 + 20}" height="20" rx="10" fill="#fff" opacity=".92" filter="url(#soft)"/>
+        <circle cx="${-a.name.length * 3.4}" cy="-3" r="3.5" fill="${col}"/><text x="${-a.name.length * 3.4 + 8}" y="1" font-size="11.5" font-weight="700" fill="#2A2A33">${a.name}</text></g>
+    </g></g>`;
+}
+
+function render() {
+  const taken = new Set(agents.filter(a => a.state === 'work').map(a => a.desk));
+  // Back layer (chair backs), Bobbys at desks, then desk fronts so they hide Bobby's lower half.
+  const byDesk = Object.fromEntries(agents.filter(a => a.state === 'work').map(a => [a.desk, a]));
+  let html = defs + room + DESKS.map(deskBack).join('');
+  DESKS.forEach((d, i) => {
+    const a = byDesk[i];
+    if (a) html += drawAgent(a, 'body');
+    html += deskFront(d, a && C[a.color]);
+    if (a) html += drawAgent(a, 'hands');
+  });
+  html += agents.filter(a => a.state !== 'work').map(drawAgent).join('');
+  svg.innerHTML = html;
+  svg.querySelectorAll('.agent').forEach(g => {
+    g.onclick = () => { sel = g.dataset.id; render(); };
+    g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { sel = g.dataset.id; render(); } };
+  });
+  document.getElementById('count').textContent = `${agents.filter(a => a.state === 'work' || a.state === 'think').length} au travail · ${agents.filter(a => a.state === 'wait').length} attend ton accord · ${6 - taken.size} bureaux libres`;
+  panel();
+}
+
+function panel() {
+  const a = agents.find(x => x.id === sel), col = C[a.color];
+  const subs = agents.filter(x => x.parent === a.id);
+  document.getElementById('panel').innerHTML = `
+    <div class="who"><svg width="64" height="60" viewBox="-50 -52 104 100">${bobby(col, { mood: a.state === 'wait' ? 'worried' : a.state === 'done' ? 'sleep' : 'happy' })}</svg>
+      <div><b>${a.name}</b><small>${a.tool}</small></div></div>
+    <span class="state" style="--c:${col}">● ${STATE[a.state]}</span>
+    <div class="box"><h3>Sa tâche</h3><p>${a.task}</p></div>
+    <h3>En direct</h3>
+    <div class="steps" style="--c:${col}">${a.steps.map(([k, t]) => `<div class="${k}">${t}</div>`).join('')}</div>
+    ${a.ask ? `<div class="box" style="border-color:${col}"><h3>Il attend ton accord</h3><p>${a.ask}</p></div>` : ''}
+    <h3>Ses sous-agents</h3>
+    <div class="subs">${subs.length ? subs.map(x => `<span>● ${x.name}</span>`).join('') : '<span style="color:var(--fog)">Aucun</span>'}</div>
+    <div class="acts">${a.state === 'wait'
+      ? '<span class="btn">Refuser</span><span class="btn">Toujours</span><span class="btn main" id="allow">Autoriser</span>'
+      : '<span class="btn">Conversation</span><span class="btn main">Lui écrire</span>'}</div>`;
+  const allow = document.getElementById('allow');
+  if (allow) allow.onclick = () => {
+    const free = [0, 1, 2, 3, 4, 5].find(i => !agents.some(x => x.state === 'work' && x.desk === i));
+    a.state = 'work'; a.desk = free; a.ask = null; a.steps.push(['ok', 'Mail envoyé à Émilien']); render();
+  };
+}
+render();
+
+// A sub-agent comes in through the door and walks to a free desk.
+let n = 0;
+setInterval(() => {
+  if (n >= 2) return;
+  const parent = agents.find(a => a.id === 'a3');
+  const free = [0, 1, 2, 3, 4, 5].find(i => !agents.some(x => x.state === 'work' && x.desk === i));
+  if (free === undefined) return;
+  const sub = { id: 's' + n, name: ['Sous-agent prix', 'Sous-agent avis'][n], tool: 'Sous-agent de Veille concurrents', color: 'violet', small: true, parent: 'a3',
+                state: 'walk', task: ['Relever les prix de 5 marques', 'Lire les avis clients'][n], steps: [['now', 'Arrive au bureau']] };
+  agents.push(sub); render();
+  // Walk from the door to the desk (the walker's transition), then sit down.
+  const [dx, dy] = DESKS[free];
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const w = svg.querySelector(`[data-id="${sub.id}"] .walker`);
+    if (w) w.style.transform = `translate(${dx}px, ${dy - 56}px)`;
+  }));
+  setTimeout(() => {
+    sub.state = 'work'; sub.desk = free; sub.steps = [['ok', 'S\'installe'], ['now', 'Cherche sur le web']];
+    parent.steps = [['ok', 'Liste les 5 marques'], ['ok', 'Prépare le plan'], ['now', `${n} sous-agent${n > 1 ? 's' : ''} au travail`]];
+    render();
+  }, 2500);
+  n++;
+}, 7000);
+</script>
+</body>
+</html>

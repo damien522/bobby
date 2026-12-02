@@ -69,6 +69,10 @@ final class ClaudeAppPermissions {
         } else if let r = line.range(of: "Received permission response for ") {
             let id = line[r.upperBound...].split(separator: ":").first.map(String.init) ?? ""
             pending[id] = nil
+        } else if let r = line.range(of: "Permission request "), line.hasSuffix(" aborted") {
+            // Answered elsewhere (Bobby's card, through the hook): the app drops its own prompt.
+            let id = line[r.upperBound...].split(separator: " ").first.map(String.init) ?? ""
+            pending[id] = nil
         } else if let r = line.range(of: "respondToToolPermission: requestId=") {
             let id = line[r.upperBound...].split(separator: ",").first.map(String.init) ?? ""
             pending[id] = nil

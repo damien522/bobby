@@ -225,6 +225,7 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 18) {
                             sectionContent
                         }
+                        .modifier(HubSettingsLook(active: embeddedSection != nil))
                         .padding(.horizontal, embeddedSection == nil ? 20 : 28)
                         .padding(.top, embeddedSection == nil ? 0 : 20)
                         .padding(.bottom, 16)
@@ -1049,12 +1050,8 @@ struct SettingsView: View {
                     get: { state.showPlanInNotch || planTogglePending },
                     set: { on in
                         if on {
-                            if state.planRelayInstalled {
-                                state.showPlanInNotch = true
-                            } else {
-                                planTogglePending = true
-                                installStatusLine()
-                            }
+                            state.showPlanInNotch = true   // read from the Claude account, no relay needed
+                            state.refreshClaudePlanUsage()
                         } else {
                             state.showPlanInNotch = false
                             planTogglePending = false
@@ -1136,7 +1133,7 @@ struct SettingsView: View {
             if let installed {
                 Text(String(format: String(localized: "chat.subscriptions.found"), installed.displayName))
                     .font(.system(size: 11))
-                    .foregroundColor(Color(hex: "#22C55E"))
+                    .foregroundColor(Color.hubInk("#22C55E"))
                 Text(String(format: String(localized: "chat.subscriptions.sign-in"), installed.signIn))
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
@@ -1315,7 +1312,7 @@ struct SettingsView: View {
                     if !state.ollamaServerURL.isEmpty {
                         Text(String(localized: "Connected"))
                             .font(.system(size: 10))
-                            .foregroundColor(Color(hex: "#22C55E"))
+                            .foregroundColor(Color.hubInk("#22C55E"))
                     }
                 }
                 if state.ollamaServerURL.isEmpty {
@@ -1350,7 +1347,7 @@ struct SettingsView: View {
                     if !state.lmstudioServerURL.isEmpty {
                         Text(String(localized: "Connected"))
                             .font(.system(size: 10))
-                            .foregroundColor(Color(hex: "#22C55E"))
+                            .foregroundColor(Color.hubInk("#22C55E"))
                     }
                 }
                 if state.lmstudioServerURL.isEmpty {
@@ -1445,7 +1442,7 @@ struct SettingsView: View {
                         .textFieldStyle(.roundedBorder)
                     Text(String(localized: "integrations.github.token-hint"))
                         .font(.system(size: 10))
-                        .foregroundColor(Color(hex: "#8E939C"))
+                        .foregroundColor(HubTheme.secondary)
                 }
 
                 // Stripe
@@ -1508,7 +1505,7 @@ struct SettingsView: View {
                     }
                     Text(String(localized: "crypto.hint"))
                         .font(.system(size: 10))
-                        .foregroundColor(Color(hex: "#8E939C"))
+                        .foregroundColor(HubTheme.secondary)
                 }
                 .onChange(of: cryptoExchange) { _, _ in CryptoController.shared.settingsChanged() }
                 .onChange(of: cryptoCurrency) { _, _ in CryptoController.shared.settingsChanged() }
@@ -1525,7 +1522,7 @@ struct SettingsView: View {
                                  value: $bobbydoroRest, bounds: BobbydoroSettings.restBounds)
                     Text(String(localized: "bobbydoro.hint", defaultValue: "Work, then rest, on repeat, until you stop. Turn the Bobbydoro pill on to use it."))
                         .font(.system(size: 10))
-                        .foregroundColor(Color(hex: "#8E939C"))
+                        .foregroundColor(HubTheme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .onAppear { applyBobbydoroSettings() }
@@ -2708,5 +2705,54 @@ extension SettingsView {
     init(embeddedSection: String) {
         self.init()
         self.embeddedSection = embeddedSection
+    }
+}
+
+// MARK: - The Bobby window's look for these sections
+
+/// In the Bobby window, the sections look like the Connectors page: each box a card with its
+/// title above, each switch with its label on the left and the switch on the right.
+struct HubSettingsLook: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content
+                .groupBoxStyle(HubGroupBoxStyle())
+                .toggleStyle(HubToggleStyle())
+        } else {
+            content
+        }
+    }
+}
+
+struct HubGroupBoxStyle: GroupBoxStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            configuration.label
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundColor(HubTheme.text)
+                .padding(.leading, 4)
+            VStack(alignment: .leading, spacing: 12) { configuration.content }
+                .font(.system(size: 13.5))
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(HubTheme.card))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(HubTheme.ink.opacity(0.07)))
+        }
+    }
+}
+
+struct HubToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            configuration.label
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Toggle("", isOn: configuration.$isOn)
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .tint(Color(hex: "#34D399"))
+        }
+        .frame(maxWidth: .infinity)
     }
 }

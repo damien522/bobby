@@ -11,18 +11,46 @@ private let mailBlue = "#2F8CFF"
 struct HubMailOverviewPage: View {
     @ObservedObject private var store = MailTriageStore.shared
     @ObservedObject private var mail = MailController.shared
+    @ObservedObject private var gmail = GmailTriage.shared
+
+    private var usesGmail: Bool { store.settings.gmail == true }
 
     var body: some View {
         HubPageScaffold(title: String(localized: "hub.mail.overview"),
-                        subtitle: String(localized: "hub.mail.overview-sub")) {
+                        subtitle: usesGmail ? String(localized: "gmail.overview-sub", defaultValue: "Bobby sorts your Gmail inbox: VIPs first, then banned words, then your rules. He never deletes a message.")
+                                            : String(localized: "hub.mail.overview-sub")) {
             HubCard {
+                HubRow(title: String(localized: "gmail.box", defaultValue: "Mailbox"),
+                       detail: usesGmail ? String(localized: "gmail.box.gmail", defaultValue: "Through your Gmail connector in Claude, every 5 minutes.")
+                                         : String(localized: "gmail.box.mail", defaultValue: "The accounts added to Apple Mail; Mail must be open.")) {
+                    Picker("", selection: Binding(get: { usesGmail }, set: { store.settings.gmail = $0 ? true : nil })) {
+                        Text(verbatim: "Apple Mail").tag(false)
+                        Text(verbatim: "Gmail").tag(true)
+                    }
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 190)
+                }
+                HubDivider()
                 HubRow(title: String(localized: "hub.mail.autosort"),
-                       detail: String(localized: "hub.mail.autosort-detail")) {
+                       detail: usesGmail ? String(localized: "gmail.autosort-detail", defaultValue: "Only the messages that arrive from now on, in your Gmail inbox.")
+                                         : String(localized: "hub.mail.autosort-detail")) {
                     Toggle("", isOn: Binding(get: { store.settings.autoSort }, set: { store.setAutoSort($0) }))
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
-                if store.settings.autoSort && !mail.isMailRunning {
+                if usesGmail && store.settings.autoSort {
+                    HubDivider()
+                    HStack(spacing: 10) {
+                        Text(gmail.lastError ?? (gmail.busy ? String(localized: "gmail.checking", defaultValue: "Checking Gmail…")
+                             : gmail.lastCheck.map { String(format: String(localized: "gmail.checked %@", defaultValue: "Checked at %@."), $0.formatted(date: .omitted, time: .shortened)) }
+                             ?? String(localized: "gmail.soon", defaultValue: "First check in a moment.")))
+                            .font(.system(size: 12.5))
+                            .foregroundColor(gmail.lastError == nil ? HubTheme.secondary : HubTheme.red)
+                        Spacer(minLength: 8)
+                        Button(String(localized: "gmail.check-now", defaultValue: "Check now")) { Task { await gmail.check() } }
+                            .buttonStyle(HubButtonStyle()).disabled(gmail.busy)
+                    }
+                }
+                if !usesGmail && store.settings.autoSort && !mail.isMailRunning {
                     HubDivider()
                     HStack(spacing: 10) {
                         Text("hub.mail.mail-closed")
@@ -34,7 +62,7 @@ struct HubMailOverviewPage: View {
                             .buttonStyle(HubButtonStyle())
                     }
                 }
-                if mail.automationDenied {
+                if !usesGmail && mail.automationDenied {
                     HubDivider()
                     HStack(spacing: 10) {
                         Text("hub.mail.denied")
@@ -92,15 +120,16 @@ private struct MailStat: View {
     let color: String
 
     var body: some View {
-        HubCard {
-            Text("\(value)")
-                .font(.system(size: 28, weight: .bold))
-                .foregroundColor(Color(hex: color))
-                .monospacedDigit()
-            Text(label)
-                .font(.system(size: 12.5))
-                .foregroundColor(HubTheme.secondary)
+        // A tile like the Home's: the colour as a soft wash.
+        let c = Color(hex: color)
+        VStack(alignment: .leading, spacing: 6) {
+            Text("\(value)").font(.system(size: 28, weight: .bold)).foregroundColor(Color.hubInk(color)).monospacedDigit()
+            Text(label).font(.system(size: 12.5, weight: .semibold)).foregroundColor(HubTheme.secondary)
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16).fill(LinearGradient(colors: [c.opacity(0.18), HubTheme.card], startPoint: .topLeading, endPoint: .bottomTrailing)))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(c.opacity(0.3)))
     }
 }
 
@@ -117,7 +146,7 @@ private struct MailJournalRow: View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: entry.action.symbol)
                 .font(.system(size: 13, weight: .medium))
-                .foregroundColor(Color(hex: entry.action == .important ? "#F5A524" : mailBlue))
+                .foregroundColor(Color.hubInk(entry.action == .important ? "#F5A524" : mailBlue))
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {

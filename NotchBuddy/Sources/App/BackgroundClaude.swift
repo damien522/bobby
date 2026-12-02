@@ -40,8 +40,11 @@ final class BackgroundClaude {
         return ((projects[path] as? [String: Any])?["hasTrustDialogAccepted"] as? Bool) == true
     }
 
-    /// Starts Claude Code on `prompt` in `folder`, with no window. The session's id, or nil.
-    func start(prompt: String, folder: String) -> String? {
+    /// Starts Claude Code on `prompt` in `folder`, with no window, or resumes the conversation
+    /// `resume` with it (« envoie dans la conversation… »). The session's id, or nil.
+    func start(prompt: String, folder: String, resume: String? = nil) -> String? {
+        // Already running here: the message is typed into it.
+        if let resume, sessions[resume] != nil { return send(prompt, to: resume) ? resume : nil }
         let master = posix_openpt(O_RDWR | O_NOCTTY)
         guard master >= 0, grantpt(master) == 0, unlockpt(master) == 0, let name = ptsname(master) else {
             appendAppLog("nb.log", "[BackgroundClaude] no pseudo-terminal")
@@ -53,11 +56,12 @@ final class BackgroundClaude {
         var size = winsize(ws_row: 40, ws_col: 120, ws_xpixel: 0, ws_ypixel: 0)
         _ = ioctl(master, TIOCSWINSZ, &size)
 
-        let id = UUID().uuidString.lowercased()
+        let id = resume ?? UUID().uuidString.lowercased()
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/zsh")
         // The user's login shell finds `claude` as in any terminal; the prompt travels in the env.
-        process.arguments = ["-lic", #"exec claude --session-id "$BOBBY_SESSION" "$BOBBY_PROMPT""#]
+        process.arguments = ["-lic", resume == nil ? #"exec claude --session-id "$BOBBY_SESSION" "$BOBBY_PROMPT""#
+                                                   : #"exec claude --resume "$BOBBY_SESSION" "$BOBBY_PROMPT""#]
         process.currentDirectoryURL = URL(fileURLWithPath: folder)
         // A clean start: nothing inherited from a Claude Code that may have started Bobby (its
         // entrypoint, permission mode…), so the session is Bobby's and asks like a terminal one.
@@ -115,18 +119,36 @@ final class BackgroundClaude {
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { if s.process.isRunning { s.process.terminate() } }
     }
 
-    /// Hands the session to the Claude app (it imports a Claude Code session by its id): the
-    /// background one closes first, so only one of them writes to it.
+    /// Sessions closing to go into the Claude app, and the app to give the front back to (nil: stay in Claude).
+    private var handOver: [String: NSRunningApplication?] = [:]
+
+    /// The button: hands the session to the Claude app and shows it there.
     func openInClaudeApp(_ id: String) {
+        guard sessions[id] != nil else { return }
+        handOver[id] = .some(nil)
         close(id)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            if let url = URL(string: "claude://resume?session=\(id)") { NSWorkspace.shared.open(url) }
-        }
+    }
+
+    /// Its task is done (Stop): the conversation goes into the Claude app's history, where the user
+    /// keeps all of them, and the user is put back where they were.
+    func handOverToApp(_ id: String) {
+        guard sessions[id] != nil, handOver[id] == nil else { return }
+        let front = NSWorkspace.shared.frontmostApplication
+        handOver[id] = front?.bundleIdentifier == ClaudeDesktopChatWatcher.bundleId ? .some(nil) : .some(front)
+        appendAppLog("nb.log", "[BackgroundClaude] \(id.prefix(8)) done: into the Claude app")
+        close(id)
     }
 
     private func ended(_ id: String) {
         guard sessions.removeValue(forKey: id) != nil else { return }
         appendAppLog("nb.log", "[BackgroundClaude] \(id.prefix(8)) ended")
+        // Only one process writes to a session: the Claude app imports it once ours has quit.
+        if let back = handOver.removeValue(forKey: id) {
+            if let url = URL(string: "claude://resume?session=\(id)") { NSWorkspace.shared.open(url) }
+            if let app = back ?? nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { app.activate() }
+            }
+        }
         if sessions.isEmpty { idleTimer?.invalidate(); idleTimer = nil }
     }
 

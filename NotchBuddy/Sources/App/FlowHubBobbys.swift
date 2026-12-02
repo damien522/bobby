@@ -246,12 +246,12 @@ struct HubHeroTheme {
         case .styles:
             return .init(color: Color(hex: "#F472B6"), cast: [m("#F472B6", 60, 0.25, outfit: .sunglasses), m("#F5F6F8", 48, 0.7, outfit: .bow), m("#22D3EE", 42, 1, outfit: .partyHat)])
         case .settings:
-            return .init(color: Color(hex: "#8E939C"), cast: [m("#F5F6F8", 56, 0.3), m("#8E939C", 46, 0.95, state: .sleeping, roams: false)])
+            return .init(color: HubTheme.secondary, cast: [m("#F5F6F8", 56, 0.3), m("#8E939C", 46, 0.95, state: .sleeping, roams: false)])
         case .room:
             return .init(color: Color(hex: "#A78BFA"), cast: [m("#F5F6F8", 58, 0.2, state: .sleeping, roams: false),
                                                                m("#A78BFA", 46, 0.6), m("#34D399", 40, 0.95)])
         case .general:
-            return .init(color: Color(hex: "#8E939C"), cast: [m("#F5F6F8", 60, 0.4, outfit: .scarf), m("#FB923C", 46, 0.85)])
+            return .init(color: HubTheme.secondary, cast: [m("#F5F6F8", 60, 0.4, outfit: .scarf), m("#FB923C", 46, 0.85)])
         case .profile:
             return .init(color: Color(hex: "#FF7A6B"), cast: [m("#FF7A6B", 60, 0.4), m("#5AB8FF", 44, 0.85)])
         case .models:
@@ -275,6 +275,8 @@ struct HubHeroTheme {
             return .init(color: Color(hex: "#34D399"), cast: [m("#34D399", 54, 0.25), m("#F5F6F8", 44, 0.8)])
         case .connectors:
             return .init(color: Color(hex: "#5AB8FF"), cast: [m("#5AB8FF", 54, 0.15), m("#FF7A6B", 46, 0.55), m("#43CFA0", 42, 0.95)])
+        case .skills:
+            return .init(color: Color(hex: "#A78BFA"), cast: [m("#A78BFA", 54, 0.2, outfit: .roundGlasses), m("#43CFA0", 44, 0.8)])
         case .mailOverview:
             return .init(color: Color(hex: "#2F8CFF"), cast: [m("#2F8CFF", 58, 0.2, state: .working), m("#F5F6F8", 46, 0.7), m("#F5A524", 40, 1)])
         case .mailRules:
@@ -283,6 +285,14 @@ struct HubHeroTheme {
             return .init(color: Color(hex: "#FF453A"), cast: [m("#FF453A", 54, 0.25, outfit: .sunglasses), m("#F5F6F8", 44, 0.8, state: .sleeping, roams: false)])
         case .mailVIP:
             return .init(color: Color(hex: "#F5A524"), cast: [m("#F5A524", 60, 0.3, outfit: .crown), m("#2F8CFF", 46, 0.85)])
+        case .home:
+            // The 3D Bobby stands there (HubDashboardPage), with two small friends.
+            return .init(color: Color(hex: "#FF7A6B"), cast: [m("#A78BFA", 38, 0.05), m("#43CFA0", 34, 0.3)])
+        case .workspace:
+            return .init(color: Color(hex: "#3B9EFF"), cast: [])
+        case .appearance:
+            return .init(color: Color(hex: "#F5A524"), cast: [m("#FF7A6B", 54, 0.2, outfit: .sunglasses), m("#5AB8FF", 46, 0.55, outfit: .beanie),
+                                                               m("#A78BFA", 42, 0.9, outfit: .crown)])
         }
     }
 }
@@ -315,7 +325,7 @@ struct HubHero<Trailing: View>: View {
                     if let subtitle {
                         Text(subtitle)
                             .font(.system(size: 14))
-                            .foregroundColor(Color(hex: "#B7BBC2"))
+                            .foregroundColor(HubTheme.soft)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: 420, alignment: .leading)
                     }
@@ -438,8 +448,10 @@ struct HubHeroBackdrop: View {
     let light: HubHeroLight
     var cornerRadius: CGFloat = 18
     @Environment(\.hubVisible) private var visible
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let lightLook = scheme == .light
         TimelineView(.animation(paused: !visible)) { timeline in
             let frame = timeline.date
             Canvas { context, size in
@@ -449,14 +461,16 @@ struct HubHeroBackdrop: View {
                 let t = CGFloat(CACurrentMediaTime() - light.start)
 
                 // The black, deeper than the card around it.
-                context.fill(Path(rect), with: .color(Color(hex: "#020203")))
+                // In the light look: white, the colour a little stronger to show on it.
+                context.fill(Path(rect), with: .color(lightLook ? .white : Color(hex: "#020203")))
+                let boost: Double = lightLook ? 1.6 : 1
                 // The page's colour, low in the opposite corner and breathing in the top one.
                 context.fill(Path(rect), with: .linearGradient(
-                    Gradient(colors: [color.opacity(0.10), .clear]),
+                    Gradient(colors: [color.opacity(0.10 * boost), .clear]),
                     startPoint: CGPoint(x: size.width, y: 0), endPoint: CGPoint(x: size.width * 0.35, y: size.height)))
                 let breath = 0.85 + 0.15 * sin(t * 0.9)
                 context.fill(Path(rect), with: .radialGradient(
-                    Gradient(colors: [color.opacity(0.30 * breath), color.opacity(0.08), .clear]),
+                    Gradient(colors: [color.opacity(0.30 * breath * boost), color.opacity(0.08 * boost), .clear]),
                     center: CGPoint(x: size.width * 0.92, y: -size.height * 0.15),
                     startRadius: 0, endRadius: max(size.width, size.height) * 0.55 * breath))
 
@@ -472,7 +486,7 @@ struct HubHeroBackdrop: View {
                             radius *= 1 + near * 0.8
                         }
                     }
-                    let tint = p.white ? Color.white : color
+                    let tint = p.white && !lightLook ? Color.white : color
                     let dot = CGRect(x: p.x - radius, y: p.y - radius, width: radius * 2, height: radius * 2)
                     if radius > 1.1 {
                         // A soft halo around the bigger ones.
