@@ -17,6 +17,8 @@ git clone https://github.com/damien522/bobby.git ~/Developer/bobby && cd ~/Devel
 ```
 Au premier lancement, Bobby guide pour le profil, les permissions, les touches, les modèles (environ 4,8 Go) et la voix ; puis Réglages → Agents installe les hooks de Claude Code (et de Codex). Claude Code et/ou Codex doivent être installés et connectés au compte de la personne.
 
+Tout le réglage après l'installation (premier lancement, agents, raccourcis, Meet, données) : **[docs/CONFIGURATION.md](docs/CONFIGURATION.md)**.
+
 Mises à jour : chaque nuit à 4 h, toutes seules (`./scripts/auto-update.sh` pour le faire tout de suite).
 
 Rien de personnel n'est dans le dépôt : le profil, les agents, la voix clonée, les modèles et l'historique restent dans `~/Library/Application Support/NotchBuddy` sur chaque Mac.
