@@ -6,7 +6,7 @@ import SwiftUI
 /// The pages of the Bobby window: Flow (the dictation, the Notetaker) and the notch's settings.
 enum HubPage: String, CaseIterable, Identifiable {
     case dictation, notes, insights, dictionary, snippets, styles, settings
-    case room, general, profile, models, pills, agents, chat, integrations, voice, shortcuts, permissions, connectors
+    case room, general, profile, models, pills, agents, chat, integrations, voice, shortcuts, permissions, connectors, skills
     case mailOverview, mailRules, mailBanned, mailVIP
     case home, workspace, appearance
 
@@ -47,6 +47,7 @@ enum HubPage: String, CaseIterable, Identifiable {
         case .shortcuts:    return String(localized: "Shortcuts")
         case .permissions:  return String(localized: "perm.title", defaultValue: "Permissions")
         case .connectors:   return String(localized: "conn.title", defaultValue: "Connectors")
+        case .skills:       return String(localized: "skills.title", defaultValue: "Skills")
         case .profile:      return String(localized: "profile.title", defaultValue: "Profile")
         case .models:       return String(localized: "models.title", defaultValue: "Models")
         case .dictation:  return String(localized: "hub.page.dictation")
@@ -88,6 +89,7 @@ enum HubPage: String, CaseIterable, Identifiable {
         case .shortcuts:    return "keyboard"
         case .permissions:  return "lock.shield"
         case .connectors:   return "link"
+        case .skills:       return "book"
         case .profile:      return "person.crop.circle"
         case .models:       return "cpu"
         case .mailOverview: return "tray"
@@ -191,7 +193,7 @@ enum HubNav {
         HubEntry(id: "dictation", title: HubPage.dictation.title, symbol: "mic", pages: [.dictation, .insights]),
         HubEntry(id: "meetings", title: HubPage.notes.title, symbol: "record.circle", pages: [.notes]),
         HubEntry(id: "agents", title: String(localized: "Agents"), symbol: "person.3", pages: [.workspace, .agents]),
-        HubEntry(id: "connectors", title: HubPage.connectors.title, symbol: "link", pages: [.connectors, .chat]),
+        HubEntry(id: "connectors", title: HubPage.connectors.title, symbol: "link", pages: [.connectors, .skills, .chat]),
         HubEntry(id: "mail", title: String(localized: "hub.nav.mail", defaultValue: "Mailbox"), symbol: "tray",
                  pages: [.mailOverview, .mailRules, .mailVIP, .mailBanned]),
     ]
@@ -356,6 +358,7 @@ struct FlowHubView: View {
         case .settings:   HubSettingsPage()
         case .permissions: HubPermissionsPage()
         case .connectors:  ConnectorLibraryPage()
+        case .skills:      HubSkillsPage()
         case .profile:     HubProfilePage()
         case .models:      HubModelsPage()
         case .room:       HubRoomPage(router: router)

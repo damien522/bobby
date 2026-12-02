@@ -47,6 +47,16 @@ enum BobbySkills {
         }
     }
 
+    /// The SKILL.md of a skill (its folder is usually its name).
+    static func file(for skill: BobbySkill) -> URL {
+        let dirs = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        let dir = dirs.first { d in
+            (try? String(contentsOf: d.appendingPathComponent("SKILL.md"), encoding: .utf8))
+                .flatMap { BobbySkill.parse($0, fallbackName: d.lastPathComponent) }?.name == skill.name
+        } ?? folder.appendingPathComponent(skill.name)
+        return dir.appendingPathComponent("SKILL.md")
+    }
+
     static func named(_ name: String) -> BobbySkill? {
         let wanted = name.lowercased().trimmingCharacters(in: .whitespaces)
         return all().first { $0.name.lowercased() == wanted }

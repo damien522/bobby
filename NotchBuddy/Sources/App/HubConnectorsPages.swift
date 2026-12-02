@@ -253,4 +253,35 @@ final class ConnectorScan: ObservableObject {
     static let googleNames: Set<String> = ["Gmail", "Google Drive", "Google Docs", "Google Sheets", "Google Calendar", "Google Agenda"]
 }
 
+// MARK: - The Skills page
+
+struct HubSkillsPage: View {
+    @State private var skills: [BobbySkill] = []
+
+    var body: some View {
+        HubPageScaffold(title: String(localized: "skills.title", defaultValue: "Skills"),
+                        subtitle: String(localized: "skills.subtitle", defaultValue: "What the local model knows how to do. It loads a skill when your question needs it.")) {
+            Button(String(localized: "skills.open-folder", defaultValue: "Open the folder")) {
+                _ = BobbySkills.all()   // the folder exists once the built-in skills are written
+                NSWorkspace.shared.open(BobbySkills.folder)
+            }
+            .buttonStyle(HubButtonStyle())
+        } content: {
+            HubCard {
+                ForEach(Array(skills.enumerated()), id: \.element.name) { i, skill in
+                    if i > 0 { HubDivider() }
+                    HubRow(title: skill.name, detail: skill.description.isEmpty ? nil : skill.description) {
+                        Button(String(localized: "skills.edit", defaultValue: "Edit")) {
+                            NSWorkspace.shared.open(BobbySkills.file(for: skill))
+                        }
+                        .buttonStyle(HubButtonStyle())
+                    }
+                }
+            }
+            Text(String(localized: "skills.help", defaultValue: "To add one: a folder in Skills with a SKILL.md file, a name and a description at the top, then the instructions."))
+                .font(.system(size: 12)).foregroundColor(HubTheme.secondary)
+        }
+        .onAppear { skills = BobbySkills.all() }
+    }
+}
 #endif

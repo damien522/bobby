@@ -275,6 +275,8 @@ struct HubHeroTheme {
             return .init(color: Color(hex: "#34D399"), cast: [m("#34D399", 54, 0.25), m("#F5F6F8", 44, 0.8)])
         case .connectors:
             return .init(color: Color(hex: "#5AB8FF"), cast: [m("#5AB8FF", 54, 0.15), m("#FF7A6B", 46, 0.55), m("#43CFA0", 42, 0.95)])
+        case .skills:
+            return .init(color: Color(hex: "#A78BFA"), cast: [m("#A78BFA", 54, 0.2, outfit: .roundGlasses), m("#43CFA0", 44, 0.8)])
         case .mailOverview:
             return .init(color: Color(hex: "#2F8CFF"), cast: [m("#2F8CFF", 58, 0.2, state: .working), m("#F5F6F8", 46, 0.7), m("#F5A524", 40, 1)])
         case .mailRules:

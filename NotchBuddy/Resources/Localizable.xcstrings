@@ -1,6 +1,11 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "skills.title": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Skills"}}, "fr": {"stringUnit": {"state": "translated", "value": "Skills"}}}},
+    "skills.subtitle": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "What the local model knows how to do. It loads a skill when your question needs it."}}, "fr": {"stringUnit": {"state": "translated", "value": "Ce que le modèle local sait faire. Il charge un skill quand ta question en a besoin."}}}},
+    "skills.open-folder": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Open the folder"}}, "fr": {"stringUnit": {"state": "translated", "value": "Ouvrir le dossier"}}}},
+    "skills.edit": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Edit"}}, "fr": {"stringUnit": {"state": "translated", "value": "Modifier"}}}},
+    "skills.help": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "To add one: a folder in Skills with a SKILL.md file, a name and a description at the top, then the instructions."}}, "fr": {"stringUnit": {"state": "translated", "value": "Pour en ajouter un : un dossier dans Skills avec un fichier SKILL.md, un name et une description en haut, puis les consignes."}}}},
     "assistant.translate-failed": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "**I couldn't translate it.**"}}, "fr": {"stringUnit": {"state": "translated", "value": "**Je n'ai pas pu le traduire.**"}}}},
     "hub.appearance.eyes": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "His eyes"}}, "fr": {"stringUnit": {"state": "translated", "value": "Ses yeux"}}}},
     "hub.appearance.eyes.detail": {"extractionState": "manual", "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Curious: he glances aside now and then."}}, "fr": {"stringUnit": {"state": "translated", "value": "Curieux : il jette un coup d'œil de temps en temps."}}}},
