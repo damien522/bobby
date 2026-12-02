@@ -445,7 +445,16 @@ struct ApprovalView: View {
                             .monospacedDigit()
                     }
                 }
-                CodeBlock(text: approval?.command ?? approval?.tool ?? "…")
+                if let why = approval?.explanation, !isPlan {
+                    Text(why)
+                        .font(.system(size: 15, weight: .semibold))
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                // The plain-words line replaces the raw command once the local brain has written it.
+                if approval?.explanation == nil || isPlan {
+                    CodeBlock(text: approval?.command ?? approval?.tool ?? "…")
+                }
                 if isPlan {
                     // The terminal's plan dialog choices, not a tool permission.
                     HStack(spacing: 8) {

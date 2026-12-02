@@ -41,6 +41,8 @@ final class HookServer: @unchecked Sendable {
     /// Permission requests waiting for a click, oldest first; the head is on the card.
     /// Each one holds its nb-hook connection open until it is answered or dropped.
     private var approvals = ApprovalQueue()
+    /// Plain-words explanations of the waiting requests, by request id (filled by the local brain).
+    private var explanations: [UUID: String] = [:]
     /// One read source per queued request: it notices the client hanging up, and its
     /// cancel handler is the only place the request's fd is closed.
     private var approvalSources: [UUID: any DispatchSourceRead] = [:]
@@ -111,7 +113,8 @@ final class HookServer: @unchecked Sendable {
                                               command: head.command, inputKey: head.inputKey,
                                               pillId: head.displayPill, id: head.id,
                                               queueCount: approvals.count,
-                                              projectName: head.projectName, plan: head.plan)
+                                              projectName: head.projectName, plan: head.plan,
+                                              explanation: explanations[head.id])
         state.isPinned = true
         // Approval always forces the island open — the user must be able to respond.
         // Save the focus once, so it comes back when the last request is gone.
@@ -375,7 +378,8 @@ final class HookServer: @unchecked Sendable {
                                                   command: head.command, inputKey: head.inputKey,
                                                   pillId: head.displayPill, id: head.id,
                                                   queueCount: approvals.count,
-                                                  projectName: head.projectName, plan: head.plan)
+                                                  projectName: head.projectName, plan: head.plan,
+                                              explanation: explanations[head.id])
             state.isPinned = true
             withAnimation(.spring(response: 0.5, dampingFraction: 0.72)) { state.focusId = head.displayPill }
             expandIfNeeded(to: .approval)
@@ -443,6 +447,38 @@ final class HookServer: @unchecked Sendable {
             syncPill(pill)
             clearPillBadge(id: pill)
         }
+    }
+
+    /// The usual requests, said by hand (the local brain guesses wrong on them): « Permet de … ».
+    static func plainWords(tool: String, command: String?) -> String? {
+        switch tool {
+        case "Write":    return "Permet de créer ou remplacer un fichier."
+        case "Edit", "MultiEdit": return "Permet de modifier un fichier."
+        case "WebFetch": return "Permet de lire une page sur internet."
+        case "WebSearch": return "Permet de faire une recherche sur internet."
+        default: break
+        }
+        guard tool == "Bash", let cmd = command?.trimmingCharacters(in: .whitespaces) else { return nil }
+        let rules: [(String, String)] = [
+            ("git push", "Permet d'envoyer ton code sur GitHub."),
+            ("git commit", "Permet d'enregistrer une version de ton code, sur ton Mac."),
+            ("git pull", "Permet de récupérer les dernières versions du code depuis GitHub."),
+            ("git reset --hard", "Permet d'effacer les changements pas enregistrés du code."),
+            ("git checkout", "Permet de changer de version du code."),
+            ("git add", "Permet de préparer des fichiers pour la prochaine version du code."),
+            ("gh pr create", "Permet d'ouvrir une demande de mise à jour sur GitHub."),
+            ("gh pr merge", "Permet d'intégrer une mise à jour au code principal sur GitHub."),
+            ("rm ", "Permet de supprimer des fichiers."),
+            ("npm install", "Permet d'installer les outils dont le projet a besoin."),
+            ("pnpm install", "Permet d'installer les outils dont le projet a besoin."),
+            ("brew install", "Permet d'installer un logiciel sur ton Mac."),
+            ("pip install", "Permet d'installer des outils Python."),
+            ("shopify theme push", "Permet d'envoyer le thème sur ta boutique Shopify."),
+            ("shopify theme publish", "Permet de mettre ce thème en ligne sur ta boutique."),
+            ("vercel deploy", "Permet de mettre le site en ligne."),
+            ("curl ", "Permet de contacter un site internet."),
+        ]
+        return rules.first { cmd.hasPrefix($0.0) }?.1
     }
 
     /// Called by QuestionView "Reply in terminal" button: question `id` (the card's when nil)
@@ -1263,6 +1299,26 @@ final class HookServer: @unchecked Sendable {
                                                         bundleId: bundleId),
                    working: true, externalAgent: nil)
         syncPill(pillId)
+        #if !APPSTORE
+        // The card shows the raw command at once; the local brain then says what it does, in plain words.
+        if tool != "ExitPlanMode", let known = Self.plainWords(tool: tool, command: toolInput["command"] as? String) {
+            explanations[entry.id] = known
+            state.pendingApproval?.explanation = state.pendingApproval?.id == entry.id ? known : state.pendingApproval?.explanation
+        } else if tool != "ExitPlanMode", LocalBrain.isActive {
+            let id = entry.id
+            let raw = String(((try? JSONSerialization.data(withJSONObject: toolInput, options: .sortedKeys))
+                .flatMap { String(data: $0, encoding: .utf8) } ?? command).prefix(1500))
+            Task { @MainActor in
+                guard let text = await LocalBrainServer.shared.quick(
+                    system: "Une IA de code demande la permission de faire une action sur le Mac. Dis ce que ça fait, pour quelqu'un qui ne code pas, en une phrase de 15 mots au plus qui commence par « Permet de ». Mots de tous les jours, aucun terme technique, aucune commande, aucun nom d'outil. Exemples : git push → Permet d'envoyer ton code sur GitHub. rm -rf build → Permet de supprimer le dossier build. npm install → Permet d'installer les outils dont le projet a besoin.",
+                    prompt: "Outil : \(tool)\nDossier : \(cwd)\nDétails : \(raw)", maxTokens: 70, timeout: 12),
+                      !text.isEmpty else { return }
+                if self.explanations.count > 50 { self.explanations.removeAll() }
+                self.explanations[id] = DiffEngine.toOneLine(text)
+                if AppState.shared.pendingApproval?.id == id { AppState.shared.pendingApproval?.explanation = self.explanations[id] }
+            }
+        }
+        #endif
         SoundEngine.shared.play("approval")
 
         // Monitor fd: if the agent closes the connection (answered in its own UI), drop the

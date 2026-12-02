@@ -68,6 +68,8 @@ struct ApprovalInfo: Sendable {
     var projectName: String = ""
     /// The whole plan when the request is a plan (ExitPlanMode).
     var plan: String? = nil
+    /// What the request does, in plain words (the local brain), shown above the raw command.
+    var explanation: String? = nil
 }
 
 // MARK: - Pill badge (shown on pill edge when non-focused task has an alert)
