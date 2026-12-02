@@ -157,6 +157,17 @@ enum ClaudePlanGaugeTests {
         checkTrue("no current → takes incoming",
                   ClaudePlanGauge.merge(nil, with: stale).sevenDay?.usedPct == 38)
 
+        // ── parseAccount ───────────────────────────────────────────────────────
+        print("ClaudePlanGauge.parseAccount")
+        let acct = ClaudePlanGauge.parseAccount([
+            "five_hour": ["utilization": 54.0, "resets_at": "2026-01-14T07:00:00.248722+00:00"],
+            "seven_day": ["utilization": 31, "resets_at": "2026-01-19T03:00:00+00:00"],
+            "seven_day_opus": NSNull()])
+        checkTrue("5h utilization 54", acct?.fiveHour?.usedPct == 54)
+        checkTrue("5h reset with microseconds", acct?.fiveHour?.resetsAt == ClaudePlanGauge.isoDate("2026-01-14T07:00:00Z"))
+        checkTrue("7d Int utilization 31", acct?.sevenDay?.usedPct == 31)
+        checkTrue("no windows → nil", ClaudePlanGauge.parseAccount(["five_hour": NSNull()]) == nil)
+
         // ── finish ─────────────────────────────────────────────────────────────
         if failures == 0 {
             print("\nAll tests passed.")

@@ -1050,12 +1050,8 @@ struct SettingsView: View {
                     get: { state.showPlanInNotch || planTogglePending },
                     set: { on in
                         if on {
-                            if state.planRelayInstalled {
-                                state.showPlanInNotch = true
-                            } else {
-                                planTogglePending = true
-                                installStatusLine()
-                            }
+                            state.showPlanInNotch = true   // read from the Claude account, no relay needed
+                            state.refreshClaudePlanUsage()
                         } else {
                             state.showPlanInNotch = false
                             planTogglePending = false

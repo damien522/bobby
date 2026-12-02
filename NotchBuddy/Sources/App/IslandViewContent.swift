@@ -161,7 +161,7 @@ struct OverviewView: View {
                     } else {
                         // Claude and Codex both on: the header shows only the Claude pill,
                         // Codex is a third row here that opens its own card.
-                        let bothPlans = state.showPlanInNotch && state.planRelayInstalled
+                        let bothPlans = state.showPlanInNotch
                             && state.showCodexPlanInNotch
                         ClaudePlanCardView(usage: state.claudePlanUsage,
                                            codexRow: bothPlans,

@@ -767,7 +767,7 @@ struct IslandHeader: View {
                 #if !APPSTORE
                 // Claude and Codex both on: only Claude here (two pills and the icons do not
                 // clear the notch); Codex is a row in the Claude plan card.
-                if state.view == .overview && state.showPlanInNotch && state.planRelayInstalled {
+                if state.view == .overview && state.showPlanInNotch {
                     ClaudePlanHeaderPill(state: state)
                 } else if state.view == .overview && state.showCodexPlanInNotch {
                     ClaudePlanHeaderPill(state: state, codex: true)
@@ -879,7 +879,7 @@ struct ClaudePlanHeaderPill: View {
                 state.planDetailIsCodex = codex
                 state.showingPlanDetail = !open
             }
-            if codex { state.refreshCodexPlanUsage() }
+            if codex { state.refreshCodexPlanUsage() } else { state.refreshClaudePlanUsage() }
         }) {
             HStack(spacing: 4) {
                 Circle()

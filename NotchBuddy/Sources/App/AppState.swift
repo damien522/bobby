@@ -604,6 +604,15 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// Plan usage straight from the Claude account (works for Claude app sessions too, no
+    /// status line needed). Every 2 min from launch, and when the pill or card shows.
+    private static var lastClaudeAttempt: Date = .distantPast
+    func refreshClaudePlanUsage() {
+        guard Date().timeIntervalSince(Self.lastClaudeAttempt) > 60 else { return }
+        Self.lastClaudeAttempt = Date()
+        Task { if let u = await ClaudePlanGauge.fetchAccount() { claudePlanUsage = u } }
+    }
+
     func refreshPlanRelayState() {
         planRelayInstalled = HookServer.statusLineInstalled()
     }
@@ -659,7 +668,11 @@ final class AppState: ObservableObject {
         if let d = ud.data(forKey: "claudePlanUsage"),
            let u = try? JSONDecoder().decode(PlanUsage.self, from: d) { claudePlanUsage = u }
         #if !APPSTORE
-        if let v = ud.object(forKey: "showPlanInNotch") as? Bool { showPlanInNotch = v }
+        showPlanInNotch = ud.object(forKey: "showPlanInNotch") as? Bool ?? true
+        refreshClaudePlanUsage()
+        Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { _ in
+            Task { @MainActor in AppState.shared.refreshClaudePlanUsage() }
+        }
         if let v = ud.object(forKey: "showCodexPlanInNotch") as? Bool { showCodexPlanInNotch = v }
         planRelayInstalled = HookServer.statusLineInstalled()
         #endif
