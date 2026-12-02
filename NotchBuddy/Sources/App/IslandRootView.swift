@@ -649,7 +649,7 @@ struct CountdownBar: View {
             if barWidth != 0 { barWidth = 0 }
             return
         }
-        let autoClose = state.autoCloseInterval
+        let autoClose = state.foldDelay
         let window = min(10.0, autoClose * 0.6)
         let elapsed = Date.now.timeIntervalSince(state.lastActivity)
         let remaining = autoClose - elapsed

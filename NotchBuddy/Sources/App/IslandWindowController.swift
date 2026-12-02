@@ -591,7 +591,7 @@ final class IslandWindowController: NSWindowController {
         if state.mode == .expanded {
             if inIsland {
                 state.lastActivity = .now
-            } else if canFoldByItself, Date.now.timeIntervalSince(state.lastActivity) > state.autoCloseInterval {
+            } else if canFoldByItself, Date.now.timeIntervalSince(state.lastActivity) > state.foldDelay {
                 appendAppLog("nb.log", "[Notch] folded after the countdown (\(state.view))")
                 state.lastActivity = .now
                 fsm.collapse()

@@ -8,7 +8,9 @@ final class AppState: ObservableObject {
     static let shared = AppState()
 
     // Island state
-    @Published var mode: IslandMode = .hidden
+    @Published var mode: IslandMode = .hidden {
+        didSet { if mode != .expanded { finishedTask = nil } }   // the next finish brings its own report
+    }
     @Published var view: IslandView = .overview
 
     // Tasks
@@ -357,6 +359,11 @@ final class AppState: ObservableObject {
     @Published var autoCloseInterval: TimeInterval = 15 {
         didSet { UserDefaults.standard.set(autoCloseInterval, forKey: "autoCloseInterval") }
     }
+    /// How long the open island waits before folding: a finish report stays up long enough to read.
+    var foldDelay: TimeInterval { view == .finished ? max(45, autoCloseInterval) : autoCloseInterval }
+    /// The session whose report the finish card shows, frozen when it finished: the pill may
+    /// move on to a sibling session meanwhile, the report stays.
+    @Published var finishedTask: AgentTask? = nil
 
     // Absence interval — persisted
     @Published var absenceInterval: TimeInterval = 3 * 60 {

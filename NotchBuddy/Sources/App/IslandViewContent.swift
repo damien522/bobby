@@ -852,22 +852,24 @@ private func openClaudeDesktopApp() {
 
 struct FinishedView: View {
     @ObservedObject var state: AppState
+    /// The report of the session that finished (frozen), not whatever the pill shows now.
+    private var report: AgentTask? { state.finishedTask ?? state.focusTask }
 
     var body: some View {
         ZStack {
             CardBackground(wash: .green)
             VStack(alignment: .leading, spacing: 5) {
-                AgentWho(task: state.focusTask, label: state.focusTask?.source == .agent ? "finished" : "Claude Code finished")
+                AgentWho(task: report, label: "")
                 Text({
-                    if let fl = state.focusTask?.finalLine { return fl }
-                    if let s = state.focusTask?.steps.last(where: { !$0.isDiffStep }) { return s }
+                    if let fl = report?.finalLine { return fl }
+                    if let s = report?.steps.last(where: { !$0.isDiffStep }) { return s }
                     return String(localized: "Session finished")
                 }())
                     .font(.system(size: 13.5, weight: .semibold))
                     .lineLimit(2)
                     .truncationMode(.tail)
                     .fixedSize(horizontal: false, vertical: true)
-                if let made = Self.produced(state.focusTask) {
+                if let made = Self.produced(report) {
                     Text(made)
                         .font(.system(size: 11.5))
                         .foregroundColor(Color(hex: "#A1A7B0"))
@@ -875,7 +877,7 @@ struct FinishedView: View {
                         .truncationMode(.middle)
                 }
                 HStack(spacing: 8) {
-                    if isClaudeAppSession(state.focusTask) {
+                    if isClaudeAppSession(report) {
                         // Sessions from the Claude desktop app live there, not in a terminal.
                         PrimaryButton("Open Claude") {
                             openClaudeDesktopApp()
@@ -883,7 +885,7 @@ struct FinishedView: View {
                         }
                     } else {
                         PrimaryButton("Open terminal") {
-                            openSessionApp(state.focusTask)
+                            openSessionApp(report)
                             NotificationCenter.default.post(name: .islandCollapse, object: nil)
                         }
                     }

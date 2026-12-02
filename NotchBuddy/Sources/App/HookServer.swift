@@ -935,6 +935,7 @@ final class HookServer: @unchecked Sendable {
             AppReview.noteFinished()
             // Every finish opens the notch on its card (what is done, what it produced), whichever pill.
             if !terminalInFront && showsAlert(for: finished, focused: state.focusId == finished, always: true) {
+                state.finishedTask = state.tasks.first { $0.id == finished } ?? state.focusTask
                 expandIfNeeded(to: .finished)
                 #if !APPSTORE
                 // The local brain turns the last message into a short « what is done »; the card updates.
@@ -944,6 +945,7 @@ final class HookServer: @unchecked Sendable {
                             system: "Résume en une ou deux phrases courtes (30 mots au plus) ce que cette session vient de terminer. Pas de liste, pas de préambule.",
                             prompt: String(rawFinal.prefix(3000)), maxTokens: 90, timeout: 15), !what.isEmpty else { return }
                         self.board.amend(pill: agentId, session: key) { if $0.endedAt == now { $0.finalLine = DiffEngine.toOneLine(what) } }
+                        if AppState.shared.finishedTask?.id == finished { AppState.shared.finishedTask?.finalLine = DiffEngine.toOneLine(what) }
                         self.syncPill(agentId)
                     }
                 }
