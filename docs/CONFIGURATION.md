@@ -30,7 +30,7 @@ Bobby ouvre une fenêtre de bienvenue une seule fois. Pour la revoir : Hub → P
 
 Réglages → **Agents**.
 
-- **Claude Code** : « Installer » pose un petit relais (`~/.claude/bobby/nb-hook`) et ajoute les hooks dans `~/.claude/settings.json`. Bobby montre le changement avant de l'écrire : relis-le et confirme.
+- **Claude Code** : « Installer » pose un petit relais (`~/Library/Application Support/NotchBuddy/nb-hook`) et ajoute les hooks dans `~/.claude/settings.json`. Bobby montre le changement avant de l'écrire : relis-le et confirme.
 - **Codex, Gemini, Antigravity, Copilot, OpenCode, Amp, Hermes, Muse** : même principe, un bouton par outil, uniquement pour ceux que tu utilises.
 - Une fois branché, Bobby montre chaque session dans l'encoche :
   - ce que l'agent est en train de faire ;

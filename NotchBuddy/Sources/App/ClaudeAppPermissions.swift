@@ -18,6 +18,10 @@ final class ClaudeAppPermissions {
     private var timer: Timer?
     /// Requests waiting for an answer: id → tool.
     private var pending: [String: String] = [:]
+    /// When each request was seen. A session stopped or closed while asking never logs an answer:
+    /// without this, its question stayed on the notch for days.
+    private var seen: [String: Date] = [:]
+    static let staleAfter: TimeInterval = 10 * 60
 
     func start() {
         guard timer == nil else { return }
@@ -32,6 +36,17 @@ final class ClaudeAppPermissions {
     }
 
     private func read() {
+        let before = pending
+        let old = seen.filter { Date().timeIntervalSince($0.value) > Self.staleAfter }.map(\.key)
+        for id in old { pending[id] = nil; seen[id] = nil }
+        readNewLines()
+        seen = seen.filter { pending[$0.key] != nil }
+        for id in pending.keys where seen[id] == nil { seen[id] = Date() }
+        guard pending != before else { return }
+        publish()
+    }
+
+    private func readNewLines() {
         guard let size = (try? FileManager.default.attributesOfItem(atPath: log.path)[.size] as? UInt64) else { return }
         if size < offset { offset = 0 }            // the app started a new log
         guard size > offset, let h = try? FileHandle(forReadingFrom: log) else { return }
@@ -41,11 +56,12 @@ final class ClaudeAppPermissions {
         // Up to the last full line; the rest is read next time.
         guard let lastNewline = data.lastIndex(of: 0x0A) else { return }
         offset += UInt64(lastNewline + 1)
-        let before = pending
         for line in String(decoding: data[..<(lastNewline + 1)], as: UTF8.self).split(separator: "\n") {
             Self.apply(String(line), to: &pending)
         }
-        guard pending != before else { return }
+    }
+
+    private func publish() {
         if let tool = pending.values.first {
             appendAppLog("nb.log", "[ClaudeApp] permission waiting (\(tool)), \(pending.count) in all")
             let text = tool == "AskUserQuestion"

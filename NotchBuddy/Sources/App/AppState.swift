@@ -9,7 +9,7 @@ final class AppState: ObservableObject {
 
     // Island state
     @Published var mode: IslandMode = .hidden {
-        didSet { if mode != .expanded { finishedTask = nil } }   // the next finish brings its own report
+        didSet { if mode != .expanded { finishedTask = nil; finishedAsk = nil } }   // the next finish brings its own report
     }
     @Published var view: IslandView = .overview
 
@@ -364,6 +364,8 @@ final class AppState: ObservableObject {
     /// The session whose report the finish card shows, frozen when it finished: the pill may
     /// move on to a sibling session meanwhile, the report stays.
     @Published var finishedTask: AgentTask? = nil
+    /// The question a Claude app session ended its turn on (its « next step » box), shown on the finish card.
+    @Published var finishedAsk: ClaudeAppAsk? = nil
 
     // Absence interval — persisted
     @Published var absenceInterval: TimeInterval = 3 * 60 {
