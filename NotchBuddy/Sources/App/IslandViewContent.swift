@@ -866,10 +866,17 @@ struct FinishedView: View {
                     return String(localized: "Session finished")
                 }())
                     .font(.system(size: 13.5, weight: .semibold))
-                    .lineLimit(2)
+                    .lineLimit(state.finishedAsk == nil ? 2 : 1)
                     .truncationMode(.tail)
                     .fixedSize(horizontal: false, vertical: true)
-                if let made = Self.produced(report) {
+                if let ask = state.finishedAsk {
+                    // The session waits on a choice (its « next step » box in the Claude app).
+                    Text(ask.question + (ask.choices.isEmpty ? "" : "  " + ask.choices.joined(separator: " · ")))
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundColor(Color(hex: "#FF7A6B"))
+                        .lineLimit(2)
+                        .truncationMode(.tail)
+                } else if let made = Self.produced(report) {
                     Text(made)
                         .font(.system(size: 11.5))
                         .foregroundColor(Color(hex: "#A1A7B0"))
@@ -879,7 +886,7 @@ struct FinishedView: View {
                 HStack(spacing: 8) {
                     if isClaudeAppSession(report) {
                         // Sessions from the Claude desktop app live there, not in a terminal.
-                        PrimaryButton("Open Claude") {
+                        PrimaryButton(state.finishedAsk == nil ? "Open Claude" : "Reply in Claude") {
                             openClaudeDesktopApp()
                             NotificationCenter.default.post(name: .islandCollapse, object: nil)
                         }

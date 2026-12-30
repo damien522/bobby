@@ -936,6 +936,8 @@ final class HookServer: @unchecked Sendable {
             // Every finish opens the notch on its card (what is done, what it produced), whichever pill.
             if !terminalInFront && showsAlert(for: finished, focused: state.focusId == finished, always: true) {
                 state.finishedTask = state.tasks.first { $0.id == finished } ?? state.focusTask
+                state.finishedAsk = (payload["transcript_path"] as? String).flatMap { ClaudeAppAsk.read(transcript: $0) }
+                if let ask = state.finishedAsk { nbLog("Stop \(sessionId.prefix(8)) ends on a question: \(ask.question)") }
                 expandIfNeeded(to: .finished)
                 #if !APPSTORE
                 // The local brain turns the last message into a short « what is done »; the card updates.
