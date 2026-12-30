@@ -96,6 +96,7 @@
 		63B87D9E49F228ADCEC4C293 /* WakeSpotter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC1DE3225F5239394398E6B6 /* WakeSpotter.swift */; };
 		66B3C5EABD130B851AC93A44 /* HubAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6413D2133C1F19C31C080723 /* HubAppearance.swift */; };
 		6716AEF61EF8583A153284DE /* ConnectorRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = F214851CFDF82CEE888837E5 /* ConnectorRules.swift */; };
+		68B01C249B43D1DDAB9A1E86 /* ClaudeAppAsk.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC48B63EE918F3816019A2E7 /* ClaudeAppAsk.swift */; };
 		697C358F1160A146D5E0676E /* ServiceDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = A251822C9824E30675B2D26D /* ServiceDetail.swift */; };
 		6A7AA429AFE90F38547FBC46 /* ReviewPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAEEB5AEE85B9F20457D68DC /* ReviewPolicy.swift */; };
 		6AB2EDACB4E80F218AC2A156 /* WhatsAppProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = D59FE9B117259A7B1E44FC75 /* WhatsAppProvider.swift */; };
@@ -354,6 +355,7 @@
 		A87F39805C78722F614295B4 /* VoiceAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceAudio.swift; sourceTree = "<group>"; };
 		A8AB165A6984691158F0E138 /* BobbydoroController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BobbydoroController.swift; sourceTree = "<group>"; };
 		ABD7A2C29B15EFFAF67FF2DE /* VoiceWakeFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceWakeFilter.swift; sourceTree = "<group>"; };
+		AC48B63EE918F3816019A2E7 /* ClaudeAppAsk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeAppAsk.swift; sourceTree = "<group>"; };
 		AD88FB0222D3F8893AF1D33D /* FlowPill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowPill.swift; sourceTree = "<group>"; };
 		ADC663D1C8F67C4A0C5B50CA /* AppReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppReview.swift; sourceTree = "<group>"; };
 		AEF5BD66B00BB64BB80AF38C /* DemoEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoEngine.swift; sourceTree = "<group>"; };
@@ -464,6 +466,7 @@
 				D797CC384B5BC70D34F121BC /* ChatMarkdown.swift */,
 				BFE88A53AEAA637F866D479D /* ChatMarkdownView.swift */,
 				A4A3A030C5163D3418C87221 /* ChatSubscription.swift */,
+				AC48B63EE918F3816019A2E7 /* ClaudeAppAsk.swift */,
 				0A1DF59252E447CE25BDBA4A /* ClaudeAppLauncher.swift */,
 				13D356C3BBCDD68999EE3B07 /* ClaudeAppPermissions.swift */,
 				5A5CB029F97C5F050CCF9A79 /* ClaudeDesktopChat.swift */,
@@ -834,6 +837,7 @@
 				8FC5907E9506DC79EB1DDC3C /* ChatMarkdown.swift in Sources */,
 				4976F8BF814D6F817370F1D8 /* ChatMarkdownView.swift in Sources */,
 				7BB6BE4E2F247849662B663C /* ChatSubscription.swift in Sources */,
+				68B01C249B43D1DDAB9A1E86 /* ClaudeAppAsk.swift in Sources */,
 				09295DE4C6166B9FF2DA0A7F /* ClaudeAppLauncher.swift in Sources */,
 				02B8C0E8E9731F0B2A3DE639 /* ClaudeAppPermissions.swift in Sources */,
 				2C14F1DB0449CEB5F29DFB4A /* ClaudeDesktopChat.swift in Sources */,
