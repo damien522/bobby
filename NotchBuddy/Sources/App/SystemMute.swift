@@ -2,6 +2,7 @@
 import AppKit
 import CoreAudio
 import Foundation
+import ScriptingBridge
 
 /// Silences everything the Mac plays while Flow listens (a video, music, a call…), so the
 /// microphone hears only your voice; the sound comes back as it was once the listen ends.
@@ -258,10 +259,19 @@ enum MeetMute {
     static func unmute() { run(want: "unmute") }
 
     private static func run(want: String) {
-        guard NSRunningApplication.runningApplications(withBundleIdentifier: "com.google.Chrome").first != nil else { return }
+        // Every Chrome, by process: an agent's own Chrome (chrome-devtools-mcp, Playwright) has the
+        // same bundle identifier, and "tell application" may reach that one instead of yours.
+        let pids = NSRunningApplication.runningApplications(withBundleIdentifier: "com.google.Chrome")
+            .map(\.processIdentifier).filter { $0 > 0 }
+        guard !pids.isEmpty else { return }
         queue.async {
             if want == "unmute", !mutedByBobby { return }
-            let result = execute(script(want: want))
+            var result = "none"
+            for pid in pids {
+                let answer = click(want: want, inChrome: pid)
+                if answer != "none" { result = answer }
+                if answer == "done" || answer == "same" { break }
+            }
             // A second listen finds it already off: keep remembering that Bobby turned it off.
             if want == "mute" { if result == "done" { mutedByBobby = true } } else { mutedByBobby = false }
             if result != "none" { appendAppLog("nb.log", "[Meet] \(want): \(result)") }
@@ -276,31 +286,39 @@ enum MeetMute {
         """
     }
 
-    private static func script(want: String) -> String {
-        let js = javascript(want: want).replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-        return """
-        tell application "Google Chrome"
-            repeat with w in windows
-                repeat with t in tabs of w
-                    if URL of t contains "meet.google.com/" then
-                        set r to execute t javascript "\(js)"
-                        if r is not "none" then return r
-                    end if
-                end repeat
-            end repeat
-        end tell
-        return "none"
-        """
+    /// "done", "same" (already so), "none" (no Meet tab there) or what went wrong.
+    private static func click(want: String, inChrome pid: pid_t) -> String {
+        guard let chrome = SBApplication(processIdentifier: pid) else { return "none" }
+        chrome.timeout = 120   // ticks: 2 s, so a stuck Chrome doesn't hold the next one
+        var result = "none"
+        for case let window as SBObject in elements("windows", of: chrome) {
+            for case let tab as SBObject in elements("tabs", of: window) {
+                guard tab.responds(to: NSSelectorFromString("URL")),
+                      (tab.value(forKey: "URL") as? String)?.contains("meet.google.com/") == true else { continue }
+                let answer = (tab as ChromeTab).executeJavascript?(javascript(want: want)) as? String
+                if let answer, answer != "none" { return answer }
+                if let error = tab.lastError() ?? chrome.lastError() {
+                    let message = error.localizedDescription
+                    result = "error " + (message.contains("JavaScript") ? "(Chrome: View → Developer → Allow JavaScript from Apple Events)" : message)
+                } else {
+                    result = "no mic button in the Meet tab"
+                }
+            }
+        }
+        if result == "none", let error = chrome.lastError() { return "error " + error.localizedDescription }
+        return result
     }
 
-    private static func execute(_ source: String) -> String {
-        var error: NSDictionary?
-        let out = NSAppleScript(source: source)?.executeAndReturnError(&error)
-        if let error {
-            let message = error[NSAppleScript.errorMessage] as? String ?? "\(error)"
-            return "error " + (message.contains("JavaScript") ? "(Chrome: View → Developer → Allow JavaScript from Apple Events)" : message)
-        }
-        return out?.stringValue ?? "none"
+    /// Empty when Chrome quit meanwhile: asking for a key it lacks would crash Bobby.
+    private static func elements(_ key: String, of object: SBObject) -> [Any] {
+        guard object.responds(to: NSSelectorFromString(key)) else { return [] }
+        return (object.value(forKey: key) as? SBElementArray)?.get() ?? []
     }
 }
+
+/// Chrome's own scripting command, found at run time by Scripting Bridge.
+@objc private protocol ChromeTab {
+    @objc optional func executeJavascript(_ javascript: String) -> Any?
+}
+extension SBObject: ChromeTab {}
 #endif
